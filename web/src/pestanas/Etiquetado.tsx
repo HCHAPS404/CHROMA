@@ -89,7 +89,7 @@ export function VisorEtiquetado() {
     const alTecla = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null
       if (t && (t.closest('input, select, textarea, [cmdk-root], [role="dialog"]') || t.isContentEditable)) return
-      if (e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
       const s = useEtiquetado.getState()
       if (s.dialogoAbierto) return
       const k = e.key.toLowerCase()

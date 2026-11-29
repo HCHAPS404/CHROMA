@@ -9,6 +9,7 @@ const LS_CLAVE = 'pdi-coca-clave'
 const LS_PENDIENTES = 'pdi-coca-etiquetas-pendientes'
 const PRECARGA = 10
 const MINIMO_COLA = 3
+const TIEMPO_MINIMO_MS = 800
 
 export type Composicion = 'falso_color' | 'color_verdadero'
 
@@ -211,6 +212,12 @@ export const useEtiquetado = create<EstadoEtiquetado>((set, get) => {
       const item = s.cola[0]
       if (!item || !s.anotador) return
       const ahora = Date.now()
+      // Nadie decide bien en menos de ~1 s: evita ráfagas de teclas accidentales (p. ej. al escribir
+      // fuera de un campo de texto), que guardaban una etiqueta por tecla.
+      if (ahora - s.inicio < TIEMPO_MINIMO_MS) {
+        set({ aviso: 'Muy rápido: observa el objeto antes de decidir (tecla ignorada).' })
+        return
+      }
       const nota = s.nota.trim()
       const etiqueta: EtiquetaEnvio = {
         ventana: item.ventana,

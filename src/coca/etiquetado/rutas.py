@@ -109,6 +109,8 @@ def guardar(e: Etiqueta, x_clave: str | None = Header(default=None)) -> dict:
     _verificar_clave(x_clave)
     if e.clase not in IDS:
         raise HTTPException(status_code=422, detail=f"Clase desconocida: {e.clase}")
+    if 0 <= e.segundos < 0.5:  # ráfagas de teclas accidentales, no decisiones
+        raise HTTPException(status_code=422, detail="Etiqueta demasiado rápida (< 0,5 s): se descarta")
     if not any(o["ventana"] == e.ventana and o["objeto_id"] == e.objeto_id for o in _muestra()):
         raise HTTPException(status_code=404, detail="El objeto no está en la muestra")
     almacen().guardar(e)
