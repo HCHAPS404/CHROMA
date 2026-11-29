@@ -1,0 +1,45 @@
+# Ventanas de trabajo. Mover una ventana no requiere tocar código.
+# lon/lat = centro (WGS84); km = lado del cuadrado; epsg = zona UTM de la ventana.
+# rol: coca (municipio con coca en el censo) | control (municipio sin coca, paisaje parecido).
+catatumbo_a:
+  titulo: "Catatumbo A — Tibú (Norte de Santander)"
+  region: catatumbo
+  lon: -72.85
+  lat: 8.75
+  km: 5
+  epsg: 32618
+  rol: coca
+  nota: "Tibú: 25.911 ha de coca en el censo 2024 (2.º municipio del país)."
+
+catatumbo_b:
+  titulo: "Catatumbo B — Tibú occidental (Norte de Santander)"
+  region: catatumbo
+  lon: -72.92
+  lat: 8.62
+  km: 5
+  epsg: 32618
+  rol: coca
+  nota: "≈ 15 km de Catatumbo A: ningún píxel de prueba es vecino de uno de entrenamiento."
+
+putumayo_a:
+  titulo: "Putumayo A — Puerto Asís (Putumayo)"
+  region: putumayo
+  lon: -76.40
+  lat: 0.38
+  km: 5
+  epsg: 32618
+  rol: coca
+  nota: "Puerto Asís: 9.893 ha de coca en el censo 2024 (4.º municipio del país)."
+
+control_a:
+  titulo: "Control — Sabana de Torres (Santander)"
+  region: control
+  lon: -73.55
+  lat: 7.42
+  km: 5
+  epsg: 32618
+  rol: control
+  nota: >-
+    Llanura húmeda del Magdalena Medio (potreros, palma, bosque remanente), parecida al Catatumbo.
+    PENDIENTE: confirmar 0 ha en la tabla municipal del informe SIMCI 2024. Verificado (29-nov): no aparece en el
+    resumen ejecutivo del Monitoreo 2023 (22 p., sin anexo municipal); falta el anexo por municipio.

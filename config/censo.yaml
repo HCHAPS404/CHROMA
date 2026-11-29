@@ -1,0 +1,10 @@
+# Hectáreas de coca por municipio (censo SIMCI/UNODC). SOLO puntos verificados en prensa/informes;
+# no se interpolan los años faltantes. PENDIENTE: completar con las tablas municipales de los
+# informes de Monitoreo de Territorios con Presencia de Cultivos de Coca (UNODC/SIMCI).
+Tibú:
+  - {anio: 2020, ha: 19334, fuente: "El Tiempo, informe UNODC 2020"}
+  - {anio: 2022, ha: 22000, fuente: "UNODC, Monitoreo 2022 (aprox.)"}
+  - {anio: 2024, ha: 25911, fuente: "UNODC/SIMCI, Monitoreo 2024"}
+Puerto Asís:
+  - {anio: 2022, ha: 11504, fuente: "Noticias RCN, Monitoreo 2022"}
+  - {anio: 2024, ha: 9893, fuente: "UNODC/SIMCI, Monitoreo 2024"}

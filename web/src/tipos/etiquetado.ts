@@ -1,0 +1,57 @@
+/* Tipos de la API de etiquetado (src/coca/etiquetado/rutas.py). Escritos a mano: no forman parte
+   del manifiesto de las corridas. Si cambia el backend, actualizar aquí. */
+
+export interface ClaseEtiqueta {
+  id: string
+  nombre: string
+  tecla: string
+  color: string
+  descripcion: string
+  pistas: string[]
+}
+
+export interface ConfigEtiquetado {
+  ciclo: string
+  clases: ClaseEtiqueta[]
+  requiere_clave: boolean
+  total_muestra: number
+}
+
+export interface ItemCola {
+  ventana: string
+  ciclo: string
+  objeto_id: number
+  /** [oeste, sur, este, norte] en WGS84 */
+  bbox: number[]
+  area_ha: number
+  doble: boolean
+  ya_etiquetado_por: number
+}
+
+export type Certeza = 'alta' | 'baja'
+
+export interface EtiquetaEnvio {
+  ventana: string
+  objeto_id: number
+  anotador: string
+  clase: string
+  certeza: Certeza
+  segundos: number
+  nota?: string | null
+  fondo_fecha?: string | null
+}
+
+export interface ProgresoEtiquetado {
+  total_muestra: number
+  objetos_etiquetados: number
+  etiquetas: number
+  dobles_objetivo: number
+  dobles_completos: number
+  por_anotador: Record<string, number>
+  por_ventana: Record<string, { muestra: number; etiquetados: number }>
+  por_clase: Record<string, number>
+  kappa: number | null
+  acuerdo_observado: number | null
+  pares_kappa: number
+  segundos_medios: number | null
+}

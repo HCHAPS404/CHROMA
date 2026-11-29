@@ -1,0 +1,150 @@
+// Prueba de humo sin dependencias: abre cada pestaña en Edge/Chrome sin interfaz vía DevTools Protocol,
+// espera en tiempo real, verifica el estado del mapa y falla si hay errores de consola o excepciones.
+// Uso:  node scripts/humo.mjs [url-base] [carpeta-capturas]
+import { spawn } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+const BASE = process.argv[2] ?? 'http://localhost:4173'
+const CAPTURAS = process.argv[3] ?? join(tmpdir(), 'pdi-coca-humo')
+const PUERTO = 9333
+const NAVEGADORES = [
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+]
+const exe = NAVEGADORES.find((p) => existsSync(p))
+if (!exe) throw new Error('No se encontró Edge ni Chrome')
+mkdirSync(CAPTURAS, { recursive: true })
+
+const perfil = mkdtempSync(join(tmpdir(), 'pdi-coca-perfil-'))
+const nav = spawn(exe, [
+  '--headless=new', `--remote-debugging-port=${PUERTO}`, `--user-data-dir=${perfil}`, '--no-first-run',
+  '--use-angle=swiftshader', '--enable-unsafe-swiftshader', `--window-size=${process.env.HUMO_TAM ?? '1440,900'}`, '--hide-scrollbars',
+  '--disable-extensions', 'about:blank',
+], { stdio: 'ignore' })
+
+const esperar = (ms) => new Promise((r) => setTimeout(r, ms))
+
+async function objetivo() {
+  for (let i = 0; i < 50; i++) {
+    try {
+      const lista = await (await fetch(`http://127.0.0.1:${PUERTO}/json/list`)).json()
+      const p = lista.find((t) => t.type === 'page')
+      if (p) return p.webSocketDebuggerUrl
+    } catch { /* aún arrancando */ }
+    await esperar(200)
+  }
+  throw new Error('El navegador no expuso DevTools')
+}
+
+const ws = new WebSocket(await objetivo())
+await new Promise((r, j) => { ws.onopen = r; ws.onerror = j })
+let sig = 0
+const pendientes = new Map()
+const problemas = []
+ws.onmessage = (ev) => {
+  const m = JSON.parse(ev.data)
+  if (m.id && pendientes.has(m.id)) { pendientes.get(m.id)(m); pendientes.delete(m.id); return }
+  if (m.method === 'Runtime.consoleAPICalled' && (m.params.type === 'error' || m.params.type === 'warning')) {
+    problemas.push(`[console.${m.params.type}] ${m.params.args.map((a) => a.value ?? a.description ?? '').join(' ')}`)
+  } else if (m.method === 'Runtime.exceptionThrown') {
+    const d = m.params.exceptionDetails
+    problemas.push(`[excepción] ${d.exception?.description ?? d.text}`)
+  } else if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') {
+    const e = m.params.entry
+    // La imagen base de Esri puede fallar sin conexión: la app lo maneja con un aviso.
+    if (!/arcgisonline/.test(e.url ?? '')) problemas.push(`[log] ${e.text} ${e.url ?? ''}`)
+  }
+}
+const cdp = (method, params = {}) => new Promise((r) => { const id = ++sig; pendientes.set(id, r); ws.send(JSON.stringify({ id, method, params })) })
+const evaluar = async (expr) => (await cdp('Runtime.evaluate', { expression: expr, returnByValue: true })).result?.result?.value
+
+await cdp('Runtime.enable'); await cdp('Log.enable'); await cdp('Page.enable')
+
+// Casos sobre la corrida real (por defecto) o sobre el fixture sintético (HUMO_FIXTURE=1)
+const fixture = process.env.HUMO_FIXTURE === '1'
+const casos = [
+  { nombre: 'proceso', url: '/?pestana=proceso', texto: 'Etapas del procesamiento' },
+  fixture
+    ? { nombre: 'proceso-etapa', url: '/?pestana=proceso&etapa=ndvi', texto: 'NDVI y umbral' }
+    : { nombre: 'proceso-etapa', url: '/?pestana=proceso&etapa=fourier', texto: 'Transformada de Fourier 2D' },
+  fixture
+    ? { nombre: 'capas', url: '/?pestana=capas', texto: 'Capa 2', mapa: true }
+    : { nombre: 'capas', url: '/?pestana=capas', texto: 'Capa 1: terreno', mapa: true },
+  ...(fixture ? [] : [
+    { nombre: 'proceso-segm', url: '/?pestana=proceso&etapa=segmentacion', texto: 'Segmentación en objetos' },
+    { nombre: 'proceso-indice', url: '/?pestana=proceso&etapa=indice', texto: 'Índice heurístico' },
+  ]),
+  ...(fixture ? [] : [
+    // Etiquetado: mapa doble propio (atributo data-etiquetado-estado), no el mapa principal
+    { nombre: 'etiquetado', url: '/?pestana=etiquetado&anotador=humo', texto: 'Clase del objeto', mapa: true,
+      selector: '[data-etiquetado-estado]', diag: false },
+  ]),
+  ...(fixture ? [] : [
+    { nombre: 'resumen', url: '/?pestana=resumen', texto: 'Alcance de los resultados', selector: '[data-pestana="resumen"]', diag: false },
+    { nombre: 'resumen-c1', url: '/?pestana=resumen&ciclo=c1_sintetico', texto: 'Modelos e hipótesis', selector: '[data-pestana="resumen"]', diag: false },
+    { nombre: 'modelos-c0', url: '/?pestana=modelos&ciclo=c0', texto: 'no tiene resultados de modelos', selector: '[data-pestana="modelos"]', diag: false },
+    { nombre: 'modelos', url: '/?pestana=modelos&ciclo=c1_sintetico', texto: 'Comparación de modelos', selector: '[data-pestana="modelos"]', diag: false },
+    { nombre: 'modelos-medio', url: '/?pestana=modelos&ciclo=c1_sintetico', texto: 'Ablación por familia', selector: '[data-pestana="modelos"]', diag: false, antes: `(() => { const e = document.querySelector('[data-pestana="modelos"]'); if (e) e.scrollTop = e.scrollHeight * 0.33; })()` },
+    { nombre: 'modelos-abajo', url: '/?pestana=modelos&ciclo=c1_sintetico&tema=claro', texto: 'Áreas con intervalo', selector: '[data-pestana="modelos"]', diag: false, antes: `(() => { const e = document.querySelector('[data-pestana="modelos"]'); if (e) e.scrollTop = e.scrollHeight * 0.62; })()` },
+    { nombre: 'modelos-fin', url: '/?pestana=modelos&ciclo=c1_sintetico', texto: 'Importancia de rasgos', selector: '[data-pestana="modelos"]', diag: false, antes: `(() => { const e = document.querySelector('[data-pestana="modelos"]'); if (e) e.scrollTop = e.scrollHeight * 1; })()` },
+    { nombre: 'zonas-c1', url: '/?pestana=zonas&ciclo=c1_sintetico', texto: 'Lotes «compatible con coca» (modelo)', mapa: true },
+    // Movimiento satelital: mapa propio dentro de [data-pestana="movimiento"]
+    { nombre: 'movimiento', url: '/?pestana=movimiento', texto: 'Regiones · vista macro', mapa: true,
+      selector: '[data-pestana="movimiento"] [data-estado]', diag: false },
+    { nombre: 'movimiento-ventana', url: '/?pestana=movimiento&linea=temporal/ventana_catatumbo_a/linea.json', texto: 'Ventana · 10 m/píxel', mapa: true,
+      selector: '[data-pestana="movimiento"] [data-estado]', diag: false },
+    { nombre: 'movimiento-comparar', url: '/?pestana=movimiento', texto: 'Mismo estiramiento en todos los años', mapa: true,
+      selector: '[data-pestana="movimiento"] [data-estado]', diag: false,
+      preparar: `(() => { const b = [...document.querySelectorAll('button')].find(x => x.textContent.trim() === 'Comparar'); b && b.click(); })()` },
+    { nombre: 'movimiento-serie', url: '/?pestana=movimiento&tema=claro', texto: 'Censo de coca', mapa: true,
+      selector: '[data-pestana="movimiento"] [data-estado]', diag: false,
+      antes: `(() => { const e = document.querySelector('aside .overflow-y-auto'); if (e) e.scrollTop = e.scrollHeight; })()` },
+    // Reproducción con capas perezosas (cambio del embedding y pérdida acumulada) encendidas
+    { nombre: 'movimiento-reproducir', url: '/?pestana=movimiento', texto: 'Pausa', mapa: true,
+      selector: '[data-pestana="movimiento"] [data-estado]', diag: false,
+      preparar: `(() => { const sw = [...document.querySelectorAll('button[role="switch"]')];
+        const por = (t) => sw.find(b => (b.getAttribute('aria-label') || '').includes(t));
+        por('Cambio del embedding')?.click(); por('Pérdida acumulada')?.click();
+        [...document.querySelectorAll('button')].find(b => (b.getAttribute('aria-label') || '').startsWith('Reproducir'))?.click(); })()` },
+    // Predios: mapa principal visible
+    { nombre: 'predios', url: '/?pestana=predios&ciclo=c0&corrida=c0/catatumbo_a/manifest.json', texto: 'Predios con señal', mapa: true },
+    { nombre: 'predios-putumayo', url: '/?pestana=predios&ciclo=c0&corrida=c0/putumayo_a/manifest.json', texto: 'Catastro escaso', mapa: true },
+  ]),
+  { nombre: 'zonas', url: '/?pestana=zonas', texto: 'Cifras de la ventana', mapa: true },
+  { nombre: 'zonas-claro', url: '/?pestana=zonas&tema=claro', texto: 'Cifras de la ventana', mapa: true },
+]
+let fallos = 0
+const solo = process.env.HUMO_SOLO ? process.env.HUMO_SOLO.split(',') : null
+for (const c of casos.filter((x) => !solo || solo.includes(x.nombre))) {
+  const antes = problemas.length
+  await cdp('Page.navigate', { url: BASE + c.url })
+  if (c.preparar) { for (let i = 0; i < 40; i++) { await esperar(250); if (await evaluar(`!!document.querySelector('[data-pestana]') || document.readyState === 'complete'`)) break } await esperar(1200); await evaluar(c.preparar) }
+  let estado = null
+  for (let i = 0; i < 40; i++) {
+    await esperar(250)
+    estado = await evaluar(`(() => { const m = document.querySelector(${JSON.stringify(c.selector ?? '[data-estado]')}); return { mapa: m?.dataset.estado ?? m?.dataset.etiquetadoEstado ?? null, texto: document.body.textContent.includes(${JSON.stringify(c.texto)}) } })()`)
+    if (estado?.texto && (!c.mapa || estado.mapa === 'listo')) break
+  }
+  await esperar(1500) // dejar cargar imágenes y teselas
+  if (c.antes) { await evaluar(c.antes); await esperar(900) } // p. ej. desplazar antes de capturar
+  const shot = await cdp('Page.captureScreenshot', { format: 'png' })
+  writeFileSync(join(CAPTURAS, `${c.nombre}.png`), Buffer.from(shot.result.data, 'base64'))
+  if (c.mapa && c.diag !== false) {
+    const diag = await evaluar(`(() => { const m = window.__pdiCoca?.actual; if (!m) return 'sin mapa';
+      const c = m.getCenter(); const capas = m.getStyle().layers.filter(l => (l.layout?.visibility ?? 'visible') === 'visible').map(l => l.id);
+      const cv = m.getCanvas();
+      return { centro: [+c.lng.toFixed(4), +c.lat.toFixed(4)], zoom: +m.getZoom().toFixed(2), lienzo: [cv.width, cv.height],
+        estiloCargado: m.isStyleLoaded(), teselasCargadas: m.areTilesLoaded(), visibles: capas, bbox: window.__pdiCoca.bbox } })()`)
+    console.log('      mapa:', JSON.stringify(diag))
+  }
+  const nuevos = problemas.slice(antes)
+  const ok = estado?.texto && (!c.mapa || estado.mapa === 'listo') && nuevos.length === 0
+  if (!ok) fallos++
+  console.log(`${ok ? 'OK  ' : 'FALLA'} ${c.nombre.padEnd(14)} texto=${estado?.texto} mapa=${estado?.mapa}${nuevos.length ? `\n      ${nuevos.join('\n      ')}` : ''}`)
+}
+ws.close(); nav.kill()
+console.log(`\nCapturas en ${CAPTURAS}`)
+process.exit(fallos ? 1 : 0)

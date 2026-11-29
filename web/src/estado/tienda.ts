@@ -1,0 +1,149 @@
+import { create } from 'zustand'
+import { useMovimiento } from './movimiento'
+
+export type Pestana = 'resumen' | 'proceso' | 'capas' | 'zonas' | 'modelos' | 'etiquetado' | 'predios' | 'movimiento'
+
+/** Pestañas que ocupan el área principal con su propio visor (el mapa queda oculto). */
+export function mapaOculto(p: Pestana): boolean {
+  return p === 'proceso' || p === 'etiquetado' || p === 'modelos' || p === 'resumen' || p === 'movimiento'
+}
+export type Tema = 'oscuro' | 'claro'
+
+/** Clave de capa en el mapa: «r:<id>» para ráster, «v:<id>» para vector (los id pueden coincidir). */
+export type ClaveCapa = `r:${string}` | `v:${string}`
+
+export interface Seleccion {
+  capa: string
+  id: string | number | undefined
+  propiedades: Record<string, unknown>
+}
+
+interface Estado {
+  pestana: Pestana
+  corrida: string | null
+  /** Ciclo pedido en la URL (`?ciclo=`) mientras no haya una corrida de ese ciclo elegida. */
+  cicloPedido: string | null
+  etapa: string | null
+  visibles: ClaveCapa[]
+  /** Corrida para la que ya se aplicaron las capas visibles por defecto (o vinieron en la URL). */
+  visiblesDe: string | null
+  opacidades: Record<string, number>
+  tema: Tema
+  panelAbierto: boolean
+  paletaAbierta: boolean
+  seleccion: Seleccion | null
+  baseSatelital: boolean
+
+  irA: (p: Pestana) => void
+  elegirCorrida: (ruta: string) => void
+  pedirCiclo: (ciclo: string | null) => void
+  elegirEtapa: (id: string | null) => void
+  alternarCapa: (clave: ClaveCapa, visible?: boolean) => void
+  fijarVisibles: (claves: ClaveCapa[], deCorrida: string) => void
+  fijarOpacidad: (clave: ClaveCapa, valor: number) => void
+  alternarTema: () => void
+  alternarPanel: (abierto?: boolean) => void
+  abrirPaleta: (abierta: boolean) => void
+  seleccionar: (s: Seleccion | null) => void
+  alternarBase: () => void
+}
+
+const PESTANAS: Pestana[] = ['resumen', 'proceso', 'capas', 'zonas', 'modelos', 'etiquetado', 'predios', 'movimiento']
+
+function leerUrl() {
+  const p = new URLSearchParams(window.location.search)
+  const pestana = p.get('pestana')
+  const capas = p.get('capas')
+  const tema = p.get('tema') ?? localStorage.getItem('pdi-coca-tema')
+  const corrida = p.get('corrida')
+  return {
+    pestana: PESTANAS.includes(pestana as Pestana) ? (pestana as Pestana) : 'proceso',
+    corrida,
+    cicloPedido: p.get('ciclo'),
+    etapa: p.get('etapa'),
+    visibles: capas
+      ? (capas.split(',').filter((c) => /^[rv]:.+/.test(c)) as ClaveCapa[])
+      : ([] as ClaveCapa[]),
+    // Si la URL trae capas, se respetan y no se sobrescriben con los valores por defecto.
+    visiblesDe: capas !== null ? corrida : null,
+    tema: (tema === 'claro' ? 'claro' : 'oscuro') as Tema,
+    capasEnUrl: capas !== null,
+  }
+}
+
+const { capasEnUrl, ...inicial } = leerUrl()
+
+export const useTienda = create<Estado>((set, get) => ({
+  ...inicial,
+  opacidades: {},
+  panelAbierto: true,
+  paletaAbierta: false,
+  seleccion: null,
+  baseSatelital: true,
+
+  irA: (pestana) => set({ pestana }),
+  elegirCorrida: (corrida) => {
+    const previa = get().corrida
+    if (corrida === previa) return
+    if (previa === null) {
+      // Primera corrida (la URL no traía una válida): conservar etapa y capas pedidas en la URL.
+      set({ corrida, cicloPedido: null, visiblesDe: capasEnUrl ? corrida : null })
+      return
+    }
+    set({ corrida, cicloPedido: null, etapa: null, seleccion: null, visiblesDe: null, visibles: [] })
+  },
+  pedirCiclo: (cicloPedido) => set({ cicloPedido }),
+  elegirEtapa: (etapa) => set({ etapa }),
+  alternarCapa: (clave, visible) => {
+    const actual = new Set(get().visibles)
+    const mostrar = visible ?? !actual.has(clave)
+    if (mostrar) actual.add(clave)
+    else actual.delete(clave)
+    const s = get().seleccion
+    set({
+      visibles: [...actual],
+      seleccion: !mostrar && s && `v:${s.capa}` === clave ? null : s,
+    })
+  },
+  fijarVisibles: (claves, deCorrida) => set({ visibles: claves, visiblesDe: deCorrida }),
+  fijarOpacidad: (clave, valor) => set({ opacidades: { ...get().opacidades, [clave]: valor } }),
+  alternarTema: () => set({ tema: get().tema === 'oscuro' ? 'claro' : 'oscuro' }),
+  alternarPanel: (abierto) => set({ panelAbierto: abierto ?? !get().panelAbierto }),
+  abrirPaleta: (paletaAbierta) => set({ paletaAbierta }),
+  seleccionar: (seleccion) => set({ seleccion }),
+  alternarBase: () => set({ baseSatelital: !get().baseSatelital }),
+}))
+
+/** Mantiene la URL y el tema del documento sincronizados con el estado. */
+export function sincronizarUrl(): () => void {
+  const escribir = (s: Estado) => {
+    const p = new URLSearchParams()
+    p.set('pestana', s.pestana)
+    if (s.corrida) {
+      p.set('ciclo', s.corrida.split('/')[0] ?? '')
+      p.set('corrida', s.corrida)
+    } else if (s.cicloPedido) p.set('ciclo', s.cicloPedido)
+    if (s.etapa) p.set('etapa', s.etapa)
+    if (s.visiblesDe !== null) p.set('capas', s.visibles.join(','))
+    if (s.tema !== 'oscuro') p.set('tema', s.tema)
+    const linea = useMovimiento.getState().linea
+    if (s.pestana === 'movimiento' && linea) p.set('linea', linea)
+    const nueva = `${window.location.pathname}?${p.toString()}`
+    if (nueva !== `${window.location.pathname}${window.location.search}`) {
+      window.history.replaceState(null, '', nueva)
+    }
+    document.documentElement.dataset.tema = s.tema
+    try {
+      localStorage.setItem('pdi-coca-tema', s.tema)
+    } catch {
+      /* almacenamiento no disponible: el tema sigue en la URL */
+    }
+  }
+  escribir(useTienda.getState())
+  const quitar1 = useTienda.subscribe(escribir)
+  const quitar2 = useMovimiento.subscribe(() => escribir(useTienda.getState()))
+  return () => {
+    quitar1()
+    quitar2()
+  }
+}

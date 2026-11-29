@@ -1,0 +1,1715 @@
+{
+  "$defs": {
+    "CampoVector": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "titulo": {
+          "title": "Titulo",
+          "type": "string"
+        },
+        "tipo": {
+          "enum": [
+            "numero",
+            "texto",
+            "categoria"
+          ],
+          "title": "Tipo",
+          "type": "string"
+        },
+        "unidad": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unidad"
+        },
+        "decimales": {
+          "default": 2,
+          "title": "Decimales",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "titulo",
+        "tipo"
+      ],
+      "title": "CampoVector",
+      "type": "object"
+    },
+    "CapaRaster": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "titulo": {
+          "title": "Titulo",
+          "type": "string"
+        },
+        "grupo": {
+          "enum": [
+            "base",
+            "indices",
+            "terreno",
+            "patron",
+            "contexto",
+            "control"
+          ],
+          "title": "Grupo",
+          "type": "string"
+        },
+        "archivo": {
+          "description": "PNG RGBA alineado con esquinas_wgs84 de la ventana",
+          "title": "Archivo",
+          "type": "string"
+        },
+        "leyenda": {
+          "$ref": "#/$defs/Leyenda"
+        },
+        "descripcion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Descripcion"
+        },
+        "opacidad": {
+          "default": 0.85,
+          "title": "Opacidad",
+          "type": "number"
+        },
+        "visible": {
+          "default": false,
+          "title": "Visible",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "titulo",
+        "grupo",
+        "archivo",
+        "leyenda"
+      ],
+      "title": "CapaRaster",
+      "type": "object"
+    },
+    "CapaVector": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "titulo": {
+          "title": "Titulo",
+          "type": "string"
+        },
+        "grupo": {
+          "enum": [
+            "objetos",
+            "patron",
+            "nucleos",
+            "predios"
+          ],
+          "title": "Grupo",
+          "type": "string"
+        },
+        "archivo": {
+          "description": "GeoJSON en EPSG:4326",
+          "title": "Archivo",
+          "type": "string"
+        },
+        "geometria": {
+          "default": "poligono",
+          "enum": [
+            "poligono",
+            "punto"
+          ],
+          "title": "Geometria",
+          "type": "string"
+        },
+        "campos": {
+          "items": {
+            "$ref": "#/$defs/CampoVector"
+          },
+          "title": "Campos",
+          "type": "array"
+        },
+        "campo_color": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Campo Color"
+        },
+        "leyenda": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Leyenda"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "descripcion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Descripcion"
+        },
+        "visible": {
+          "default": false,
+          "title": "Visible",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "titulo",
+        "grupo",
+        "archivo"
+      ],
+      "title": "CapaVector",
+      "type": "object"
+    },
+    "Cifra": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "titulo": {
+          "title": "Titulo",
+          "type": "string"
+        },
+        "valor": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Valor"
+        },
+        "unidad": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unidad"
+        },
+        "nota": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Nota"
+        }
+      },
+      "required": [
+        "id",
+        "titulo",
+        "valor"
+      ],
+      "title": "Cifra",
+      "type": "object"
+    },
+    "EntradaLeyenda": {
+      "properties": {
+        "valor": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Valor"
+        },
+        "color": {
+          "title": "Color",
+          "type": "string"
+        },
+        "etiqueta": {
+          "title": "Etiqueta",
+          "type": "string"
+        }
+      },
+      "required": [
+        "valor",
+        "color",
+        "etiqueta"
+      ],
+      "title": "EntradaLeyenda",
+      "type": "object"
+    },
+    "Etapa": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "orden": {
+          "title": "Orden",
+          "type": "integer"
+        },
+        "titulo": {
+          "title": "Titulo",
+          "type": "string"
+        },
+        "grupo": {
+          "enum": [
+            "adquisicion",
+            "realce",
+            "indices",
+            "segmentacion",
+            "objetos",
+            "frecuencia",
+            "modelo",
+            "salida"
+          ],
+          "title": "Grupo",
+          "type": "string"
+        },
+        "tema_temario": {
+          "title": "Tema Temario",
+          "type": "string"
+        },
+        "semana": {
+          "description": "Semanas del temario que aplica",
+          "items": {
+            "type": "integer"
+          },
+          "title": "Semana",
+          "type": "array"
+        },
+        "descripcion": {
+          "title": "Descripcion",
+          "type": "string"
+        },
+        "formula": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Expresión en texto plano / LaTeX ligero",
+          "title": "Formula"
+        },
+        "parametros": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Parametros",
+          "type": "object"
+        },
+        "metricas": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Metricas",
+          "type": "object"
+        },
+        "vistas": {
+          "items": {
+            "$ref": "#/$defs/Vista"
+          },
+          "title": "Vistas",
+          "type": "array"
+        },
+        "histogramas": {
+          "items": {
+            "$ref": "#/$defs/Histograma"
+          },
+          "title": "Histogramas",
+          "type": "array"
+        },
+        "duracion_s": {
+          "default": 0.0,
+          "title": "Duracion S",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "orden",
+        "titulo",
+        "grupo",
+        "tema_temario",
+        "descripcion"
+      ],
+      "title": "Etapa",
+      "type": "object"
+    },
+    "Histograma": {
+      "properties": {
+        "etiqueta": {
+          "title": "Etiqueta",
+          "type": "string"
+        },
+        "bordes": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Bordes",
+          "type": "array"
+        },
+        "conteos": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Conteos",
+          "type": "array"
+        },
+        "umbral": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Umbral"
+        },
+        "umbral_etiqueta": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Umbral Etiqueta"
+        }
+      },
+      "required": [
+        "etiqueta",
+        "bordes",
+        "conteos"
+      ],
+      "title": "Histograma",
+      "type": "object"
+    },
+    "Leyenda": {
+      "properties": {
+        "tipo": {
+          "enum": [
+            "continua",
+            "categorica"
+          ],
+          "title": "Tipo",
+          "type": "string"
+        },
+        "titulo": {
+          "title": "Titulo",
+          "type": "string"
+        },
+        "unidad": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unidad"
+        },
+        "minimo": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minimo"
+        },
+        "maximo": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maximo"
+        },
+        "colores": {
+          "description": "Rampa (continua), de mínimo a máximo",
+          "items": {
+            "type": "string"
+          },
+          "title": "Colores",
+          "type": "array"
+        },
+        "entradas": {
+          "description": "Clases (categórica)",
+          "items": {
+            "$ref": "#/$defs/EntradaLeyenda"
+          },
+          "title": "Entradas",
+          "type": "array"
+        }
+      },
+      "required": [
+        "tipo",
+        "titulo"
+      ],
+      "title": "Leyenda",
+      "type": "object"
+    },
+    "Ventana": {
+      "properties": {
+        "nombre": {
+          "title": "Nombre",
+          "type": "string"
+        },
+        "titulo": {
+          "title": "Titulo",
+          "type": "string"
+        },
+        "region": {
+          "title": "Region",
+          "type": "string"
+        },
+        "rol": {
+          "enum": [
+            "coca",
+            "control"
+          ],
+          "title": "Rol",
+          "type": "string"
+        },
+        "lon": {
+          "title": "Lon",
+          "type": "number"
+        },
+        "lat": {
+          "title": "Lat",
+          "type": "number"
+        },
+        "km": {
+          "title": "Km",
+          "type": "number"
+        },
+        "anio": {
+          "title": "Anio",
+          "type": "integer"
+        },
+        "epsg": {
+          "title": "Epsg",
+          "type": "integer"
+        },
+        "ancho": {
+          "description": "Columnas (píxeles)",
+          "title": "Ancho",
+          "type": "integer"
+        },
+        "alto": {
+          "description": "Filas (píxeles)",
+          "title": "Alto",
+          "type": "integer"
+        },
+        "resolucion_m": {
+          "title": "Resolucion M",
+          "type": "number"
+        },
+        "transform": {
+          "description": "Afín GDAL [a, b, c, d, e, f] en la proyección UTM",
+          "items": {
+            "type": "number"
+          },
+          "title": "Transform",
+          "type": "array"
+        },
+        "esquinas_wgs84": {
+          "description": "Cuatro esquinas [lon, lat] en orden: sup-izq, sup-der, inf-der, inf-izq",
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "title": "Esquinas Wgs84",
+          "type": "array"
+        },
+        "bbox_wgs84": {
+          "description": "[oeste, sur, este, norte]",
+          "items": {
+            "type": "number"
+          },
+          "title": "Bbox Wgs84",
+          "type": "array"
+        }
+      },
+      "required": [
+        "nombre",
+        "titulo",
+        "region",
+        "rol",
+        "lon",
+        "lat",
+        "km",
+        "anio",
+        "epsg",
+        "ancho",
+        "alto",
+        "resolucion_m",
+        "transform",
+        "esquinas_wgs84",
+        "bbox_wgs84"
+      ],
+      "title": "Ventana",
+      "type": "object"
+    },
+    "Vista": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "titulo": {
+          "title": "Titulo",
+          "type": "string"
+        },
+        "archivo": {
+          "description": "Ruta relativa al directorio de la corrida (PNG)",
+          "title": "Archivo",
+          "type": "string"
+        },
+        "rol": {
+          "default": "salida",
+          "enum": [
+            "entrada",
+            "salida",
+            "figura"
+          ],
+          "title": "Rol",
+          "type": "string"
+        },
+        "descripcion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Descripcion"
+        }
+      },
+      "required": [
+        "id",
+        "titulo",
+        "archivo"
+      ],
+      "title": "Vista",
+      "type": "object"
+    },
+    "EntradaIndice": {
+      "properties": {
+        "ciclo": {
+          "title": "Ciclo",
+          "type": "string"
+        },
+        "ventana": {
+          "title": "Ventana",
+          "type": "string"
+        },
+        "titulo": {
+          "title": "Titulo",
+          "type": "string"
+        },
+        "creado": {
+          "title": "Creado",
+          "type": "string"
+        },
+        "ruta": {
+          "description": "Ruta relativa a /data del manifest.json",
+          "title": "Ruta",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ciclo",
+        "ventana",
+        "titulo",
+        "creado",
+        "ruta"
+      ],
+      "title": "EntradaIndice",
+      "type": "object"
+    },
+    "Indice": {
+      "properties": {
+        "corridas": {
+          "items": {
+            "$ref": "#/$defs/EntradaIndice"
+          },
+          "title": "Corridas",
+          "type": "array"
+        },
+        "modelos": {
+          "description": "Rutas (relativas a /data) de resultados de modelos: <ciclo>/modelos/resultado.json",
+          "items": {
+            "type": "string"
+          },
+          "title": "Modelos",
+          "type": "array"
+        },
+        "temporales": {
+          "description": "Rutas (relativas a /data) de líneas de tiempo: temporal/<id>/linea.json",
+          "items": {
+            "type": "string"
+          },
+          "title": "Temporales",
+          "type": "array"
+        }
+      },
+      "required": [
+        "corridas"
+      ],
+      "title": "Indice",
+      "type": "object"
+    },
+    "Ablacion": {
+      "properties": {
+        "familia": {
+          "title": "Familia",
+          "type": "string"
+        },
+        "modo": {
+          "enum": [
+            "sin",
+            "solo",
+            "todas"
+          ],
+          "title": "Modo",
+          "type": "string"
+        },
+        "f1_macro": {
+          "title": "F1 Macro",
+          "type": "number"
+        },
+        "f1_coca": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "F1 Coca"
+        }
+      },
+      "required": [
+        "familia",
+        "modo",
+        "f1_macro"
+      ],
+      "title": "Ablacion",
+      "type": "object"
+    },
+    "AreaVentana": {
+      "properties": {
+        "ventana": {
+          "title": "Ventana",
+          "type": "string"
+        },
+        "titulo": {
+          "title": "Titulo",
+          "type": "string"
+        },
+        "rol": {
+          "title": "Rol",
+          "type": "string"
+        },
+        "ha": {
+          "description": "Área de referencia «coca» estimada con el diseño muestral",
+          "title": "Ha",
+          "type": "number"
+        },
+        "ic95": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Ic95",
+          "type": "array"
+        },
+        "ee": {
+          "title": "Ee",
+          "type": "number"
+        },
+        "n": {
+          "title": "N",
+          "type": "integer"
+        },
+        "ha_mapa": {
+          "description": "Área que el mapa clasifica como coca (sin corregir)",
+          "title": "Ha Mapa",
+          "type": "number"
+        }
+      },
+      "required": [
+        "ventana",
+        "titulo",
+        "rol",
+        "ha",
+        "ic95",
+        "ee",
+        "n",
+        "ha_mapa"
+      ],
+      "title": "AreaVentana",
+      "type": "object"
+    },
+    "FilaTamano": {
+      "properties": {
+        "rango": {
+          "title": "Rango",
+          "type": "string"
+        },
+        "n": {
+          "title": "N",
+          "type": "integer"
+        },
+        "exactitud": {
+          "title": "Exactitud",
+          "type": "number"
+        },
+        "f1_coca": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "F1 Coca"
+        }
+      },
+      "required": [
+        "rango",
+        "n",
+        "exactitud"
+      ],
+      "title": "FilaTamano",
+      "type": "object"
+    },
+    "Generalizacion": {
+      "properties": {
+        "entrena": {
+          "title": "Entrena",
+          "type": "string"
+        },
+        "prueba": {
+          "title": "Prueba",
+          "type": "string"
+        },
+        "n_prueba": {
+          "title": "N Prueba",
+          "type": "integer"
+        },
+        "metricas": {
+          "$ref": "#/$defs/MetricasModelo"
+        }
+      },
+      "required": [
+        "entrena",
+        "prueba",
+        "n_prueba",
+        "metricas"
+      ],
+      "title": "Generalizacion",
+      "type": "object"
+    },
+    "Hipotesis": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "enunciado": {
+          "title": "Enunciado",
+          "type": "string"
+        },
+        "resultado": {
+          "enum": [
+            "se_sostiene",
+            "no_se_sostiene",
+            "no_concluyente"
+          ],
+          "title": "Resultado",
+          "type": "string"
+        },
+        "evidencia": {
+          "title": "Evidencia",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "enunciado",
+        "resultado",
+        "evidencia"
+      ],
+      "title": "Hipotesis",
+      "type": "object"
+    },
+    "Importancia": {
+      "properties": {
+        "rasgo": {
+          "title": "Rasgo",
+          "type": "string"
+        },
+        "familia": {
+          "title": "Familia",
+          "type": "string"
+        },
+        "valor": {
+          "title": "Valor",
+          "type": "number"
+        }
+      },
+      "required": [
+        "rasgo",
+        "familia",
+        "valor"
+      ],
+      "title": "Importancia",
+      "type": "object"
+    },
+    "MetricasModelo": {
+      "properties": {
+        "exactitud": {
+          "title": "Exactitud",
+          "type": "number"
+        },
+        "f1_macro": {
+          "title": "F1 Macro",
+          "type": "number"
+        },
+        "kappa": {
+          "title": "Kappa",
+          "type": "number"
+        },
+        "f1_por_clase": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "F1 Por Clase",
+          "type": "object"
+        },
+        "f1_coca": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "F1 Coca"
+        },
+        "precision_coca": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Precision Coca"
+        },
+        "exhaustividad_coca": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exhaustividad Coca"
+        },
+        "iou_coca": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Iou Coca"
+        },
+        "dice_coca": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dice Coca"
+        },
+        "ece": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ece"
+        }
+      },
+      "required": [
+        "exactitud",
+        "f1_macro",
+        "kappa",
+        "f1_por_clase"
+      ],
+      "title": "MetricasModelo",
+      "type": "object"
+    },
+    "PuntoCalibracion": {
+      "properties": {
+        "confianza": {
+          "title": "Confianza",
+          "type": "number"
+        },
+        "exactitud": {
+          "title": "Exactitud",
+          "type": "number"
+        },
+        "n": {
+          "title": "N",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "confianza",
+        "exactitud",
+        "n"
+      ],
+      "title": "PuntoCalibracion",
+      "type": "object"
+    },
+    "PuntoCobertura": {
+      "properties": {
+        "umbral": {
+          "title": "Umbral",
+          "type": "number"
+        },
+        "cobertura": {
+          "title": "Cobertura",
+          "type": "number"
+        },
+        "exactitud": {
+          "title": "Exactitud",
+          "type": "number"
+        }
+      },
+      "required": [
+        "umbral",
+        "cobertura",
+        "exactitud"
+      ],
+      "title": "PuntoCobertura",
+      "type": "object"
+    },
+    "PuntoCurva": {
+      "properties": {
+        "x": {
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "title": "Y",
+          "type": "number"
+        },
+        "y_lo": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Y Lo"
+        },
+        "y_hi": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Y Hi"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "title": "PuntoCurva",
+      "type": "object"
+    },
+    "ResultadoModelo": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "nombre": {
+          "title": "Nombre",
+          "type": "string"
+        },
+        "descripcion": {
+          "title": "Descripcion",
+          "type": "string"
+        },
+        "metricas": {
+          "$ref": "#/$defs/MetricasModelo"
+        },
+        "ic95": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "title": "Ic95",
+          "type": "object"
+        },
+        "matriz": {
+          "description": "Filas = referencia, columnas = predicción, en el orden de `clases`",
+          "items": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "title": "Matriz",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "nombre",
+        "descripcion",
+        "metricas",
+        "matriz"
+      ],
+      "title": "ResultadoModelo",
+      "type": "object"
+    },
+    "ResultadoModelos": {
+      "properties": {
+        "ciclo": {
+          "title": "Ciclo",
+          "type": "string"
+        },
+        "creado": {
+          "title": "Creado",
+          "type": "string"
+        },
+        "sintetico": {
+          "description": "True si las etiquetas son sintéticas (solo prueba de mecánica)",
+          "title": "Sintetico",
+          "type": "boolean"
+        },
+        "n_etiquetas": {
+          "title": "N Etiquetas",
+          "type": "integer"
+        },
+        "n_objetos": {
+          "title": "N Objetos",
+          "type": "integer"
+        },
+        "clases": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Clases",
+          "type": "array"
+        },
+        "por_clase": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Por Clase",
+          "type": "object"
+        },
+        "kappa_anotadores": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Kappa Anotadores"
+        },
+        "mejor_modelo": {
+          "title": "Mejor Modelo",
+          "type": "string"
+        },
+        "temperatura": {
+          "title": "Temperatura",
+          "type": "number"
+        },
+        "umbral_incierto": {
+          "title": "Umbral Incierto",
+          "type": "number"
+        },
+        "modelos": {
+          "items": {
+            "$ref": "#/$defs/ResultadoModelo"
+          },
+          "title": "Modelos",
+          "type": "array"
+        },
+        "generalizacion": {
+          "items": {
+            "$ref": "#/$defs/Generalizacion"
+          },
+          "title": "Generalizacion",
+          "type": "array"
+        },
+        "control": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "title": "Control",
+          "type": "object"
+        },
+        "ablacion": {
+          "items": {
+            "$ref": "#/$defs/Ablacion"
+          },
+          "title": "Ablacion",
+          "type": "array"
+        },
+        "curva_aprendizaje": {
+          "items": {
+            "$ref": "#/$defs/PuntoCurva"
+          },
+          "title": "Curva Aprendizaje",
+          "type": "array"
+        },
+        "por_tamano": {
+          "items": {
+            "$ref": "#/$defs/FilaTamano"
+          },
+          "title": "Por Tamano",
+          "type": "array"
+        },
+        "calibracion_antes": {
+          "items": {
+            "$ref": "#/$defs/PuntoCalibracion"
+          },
+          "title": "Calibracion Antes",
+          "type": "array"
+        },
+        "calibracion_despues": {
+          "items": {
+            "$ref": "#/$defs/PuntoCalibracion"
+          },
+          "title": "Calibracion Despues",
+          "type": "array"
+        },
+        "cobertura": {
+          "items": {
+            "$ref": "#/$defs/PuntoCobertura"
+          },
+          "title": "Cobertura",
+          "type": "array"
+        },
+        "importancias": {
+          "items": {
+            "$ref": "#/$defs/Importancia"
+          },
+          "title": "Importancias",
+          "type": "array"
+        },
+        "areas": {
+          "items": {
+            "$ref": "#/$defs/AreaVentana"
+          },
+          "title": "Areas",
+          "type": "array"
+        },
+        "hipotesis": {
+          "items": {
+            "$ref": "#/$defs/Hipotesis"
+          },
+          "title": "Hipotesis",
+          "type": "array"
+        },
+        "advertencias": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Advertencias",
+          "type": "array"
+        }
+      },
+      "required": [
+        "ciclo",
+        "creado",
+        "sintetico",
+        "n_etiquetas",
+        "n_objetos",
+        "clases",
+        "por_clase",
+        "kappa_anotadores",
+        "mejor_modelo",
+        "temperatura",
+        "umbral_incierto",
+        "modelos",
+        "generalizacion",
+        "control",
+        "ablacion",
+        "curva_aprendizaje",
+        "por_tamano",
+        "calibracion_antes",
+        "calibracion_despues",
+        "cobertura",
+        "importancias",
+        "areas",
+        "hipotesis"
+      ],
+      "title": "ResultadoModelos",
+      "type": "object"
+    },
+    "Fotograma": {
+      "properties": {
+        "anio": {
+          "title": "Anio",
+          "type": "integer"
+        },
+        "color": {
+          "description": "PNG del compuesto anual (mismo estiramiento en todos los años)",
+          "title": "Color",
+          "type": "string"
+        },
+        "perdida": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "PNG RGBA: pérdida de bosque de ese año (Hansen)",
+          "title": "Perdida"
+        },
+        "cambio": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "PNG RGBA: cambio del embedding frente al año anterior",
+          "title": "Cambio"
+        },
+        "ha_perdida": {
+          "title": "Ha Perdida",
+          "type": "number"
+        },
+        "ndvi_medio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ndvi Medio"
+        },
+        "cambio_medio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cambio Medio"
+        },
+        "escenas": {
+          "default": 0,
+          "title": "Escenas",
+          "type": "integer"
+        },
+        "cobertura": {
+          "default": 1.0,
+          "description": "Fracción de píxeles con dato válido en el compuesto",
+          "title": "Cobertura",
+          "type": "number"
+        },
+        "confiable": {
+          "default": true,
+          "description": "False si hay pocas escenas o cobertura < 90 %",
+          "title": "Confiable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "anio",
+        "color",
+        "ha_perdida"
+      ],
+      "title": "Fotograma",
+      "type": "object"
+    },
+    "PuntoCenso": {
+      "properties": {
+        "anio": {
+          "title": "Anio",
+          "type": "integer"
+        },
+        "ha": {
+          "title": "Ha",
+          "type": "number"
+        },
+        "fuente": {
+          "title": "Fuente",
+          "type": "string"
+        }
+      },
+      "required": [
+        "anio",
+        "ha",
+        "fuente"
+      ],
+      "title": "PuntoCenso",
+      "type": "object"
+    },
+    "LineaTiempo": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "titulo": {
+          "title": "Titulo",
+          "type": "string"
+        },
+        "escala": {
+          "enum": [
+            "ventana",
+            "region"
+          ],
+          "title": "Escala",
+          "type": "string"
+        },
+        "resolucion_m": {
+          "title": "Resolucion M",
+          "type": "number"
+        },
+        "esquinas_wgs84": {
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "title": "Esquinas Wgs84",
+          "type": "array"
+        },
+        "bbox_wgs84": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Bbox Wgs84",
+          "type": "array"
+        },
+        "anios": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Anios",
+          "type": "array"
+        },
+        "fotogramas": {
+          "items": {
+            "$ref": "#/$defs/Fotograma"
+          },
+          "title": "Fotogramas",
+          "type": "array"
+        },
+        "ha_bosque_2000": {
+          "title": "Ha Bosque 2000",
+          "type": "number"
+        },
+        "municipio_censo": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Municipio Censo"
+        },
+        "censo": {
+          "items": {
+            "$ref": "#/$defs/PuntoCenso"
+          },
+          "title": "Censo",
+          "type": "array"
+        },
+        "ventanas": {
+          "description": "Ventanas de trabajo contenidas (para dibujar sus recuadros)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Ventanas",
+          "type": "array"
+        },
+        "nota": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Nota"
+        }
+      },
+      "required": [
+        "id",
+        "titulo",
+        "escala",
+        "resolucion_m",
+        "esquinas_wgs84",
+        "bbox_wgs84",
+        "anios",
+        "fotogramas",
+        "ha_bosque_2000"
+      ],
+      "title": "LineaTiempo",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "version_esquema": {
+      "const": "1",
+      "default": "1",
+      "title": "Version Esquema",
+      "type": "string"
+    },
+    "ciclo": {
+      "title": "Ciclo",
+      "type": "string"
+    },
+    "presupuesto": {
+      "title": "Presupuesto",
+      "type": "string"
+    },
+    "creado": {
+      "title": "Creado",
+      "type": "string"
+    },
+    "duracion_total_s": {
+      "title": "Duracion Total S",
+      "type": "number"
+    },
+    "ventana": {
+      "$ref": "#/$defs/Ventana"
+    },
+    "etapas": {
+      "items": {
+        "$ref": "#/$defs/Etapa"
+      },
+      "title": "Etapas",
+      "type": "array"
+    },
+    "capas": {
+      "items": {
+        "$ref": "#/$defs/CapaRaster"
+      },
+      "title": "Capas",
+      "type": "array"
+    },
+    "vectores": {
+      "items": {
+        "$ref": "#/$defs/CapaVector"
+      },
+      "title": "Vectores",
+      "type": "array"
+    },
+    "cifras": {
+      "items": {
+        "$ref": "#/$defs/Cifra"
+      },
+      "title": "Cifras",
+      "type": "array"
+    },
+    "advertencias": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Advertencias",
+      "type": "array"
+    },
+    "fuentes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Fuentes",
+      "type": "array"
+    }
+  },
+  "required": [
+    "ciclo",
+    "presupuesto",
+    "creado",
+    "duracion_total_s",
+    "ventana",
+    "etapas",
+    "capas",
+    "vectores",
+    "cifras"
+  ],
+  "title": "Manifiesto",
+  "type": "object"
+}

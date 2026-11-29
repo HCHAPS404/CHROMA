@@ -1,0 +1,285 @@
+\documentclass[journal]{IEEEtran}
+\usepackage{amsmath,amssymb}
+\usepackage{fontspec}
+\usepackage{unicode-math}
+\setmainfont{LibertinusSerif}[Extension=.otf,UprightFont=*-Regular,BoldFont=*-Bold,ItalicFont=*-Italic,BoldItalicFont=*-BoldItalic]
+\setsansfont{LibertinusSans}[Extension=.otf,UprightFont=*-Regular,BoldFont=*-Bold,ItalicFont=*-Italic]
+\setmonofont{DejaVuSansMono}[Extension=.ttf,UprightFont=*,BoldFont=*-Bold,Scale=0.85]
+\setmathfont{LibertinusMath-Regular.otf}
+\usepackage[spanish,es-noindentfirst,es-tabla]{babel}
+\decimalpoint
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{caption}
+\captionsetup{font=small,labelsep=period}
+\usepackage[hidelinks]{hyperref}
+\extrafloats{150}
+\makeatletter\renewcommand{\@cite}[2]{#1\if@tempswa , #2\fi}\makeatother
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.1}
+\begin{document}
+\title{Detección de patrones compatibles con cultivos de coca en imágenes Sentinel-2: procesamiento digital de imágenes, segmentación en objetos y clasificación calibrada}
+\author{Helmut Chaparro Sandoval, Diego Alejandro Molano Bayona, Daniel Andrés López Parra\\Procesamiento Digital de Imágenes, Universidad Distrital Francisco José de Caldas, Bogotá D.\,C.}
+\maketitle
+\begin{abstract}Se presenta un programa parametrizado por ventana que, a partir de compuestos Sentinel-2 y Sentinel-1 de 2024, delimita el terreno agropecuario, lo segmenta en objetos y señala lotes con patrones compatibles con cultivos de coca como candidatos a revisión. La cadena aplica 22 etapas de procesamiento sobre 4 ventanas de 5\ensuremath{\times}5 km (Catatumbo, Putumayo y una ventana de control sin coca) y produce 1 589 objetos. En este ciclo no hay etiquetas de referencia: se reporta un índice heurístico explícito, sin calibrar, y su comportamiento en la ventana de control. \end{abstract}
+\begin{IEEEkeywords}Sentinel-2, Sentinel-1, segmentación por cuenca, morfología matemática, transformada de Fourier, GLCM, bosque aleatorio, ResNet-18, transformer temporal, calibración, cultivos de coca.\end{IEEEkeywords}
+\section{Introducción}
+La identificación remota de la coca es difícil porque se confunde con cultivos lícitos (plátano, yuca, cacao, palma, pastos) y con la vegetación nativa. El censo SIMCI de 2024 registra 261 386 ha de coca en Colombia; Tibú (Norte de Santander) aporta 25 911 ha y Puerto Asís (Putumayo) 9 893 ha [\cite{unodc}]. El lote interpretado mide en promedio 1,27 ha y el 64 \% de los lotes está por debajo de una hectárea.
+Cada píxel de Sentinel-2 mide 10 m de lado: una hectárea ocupa 100 píxeles y el surco de la coca, de cerca de un metro, queda muy por debajo de lo que el sensor resuelve. Por eso el programa no reconoce la planta: caracteriza patrones del paisaje (forma, fenología, textura y contexto), declara cuándo no puede decidir y entrega la clase «compatible con coca» como candidato a revisión con imagen de muy alta resolución, nunca como identificación ni acusación.
+El trabajo cubre las técnicas del curso (Gonzalez y Woods [\cite{gonzalez}]): formación de imagen, umbralización, momentos, convolución, correlación, Fourier, morfología, bordes, Hough, puntos de interés, RANSAC, perceptrón, redes convolucionales y transferencia, y las integra con aprendizaje automático y estimación de áreas con diseño muestral [\cite{olofsson}].
+\section{Zonas de trabajo y datos}
+El programa recibe coordenada, tamaño y año, y construye una malla UTM exacta (EPSG:32618, 10 m) sobre la que se piden todas las fuentes, de modo que quedan alineadas píxel a píxel. La tabla \ref{tab:ventanas} resume las ventanas; la compuerta temporal elige la agrupación más fina cuya cobertura útil mínima alcance el 70 \%.
+\begin{table}[!htb]\centering\caption{Ventanas de trabajo (c0).}\label{tab:ventanas}\small
+\begin{tabular}{@{}p{2.55cm}lrrr@{}}\toprule Ventana & Rol & Compuestos & Cob. mín. & Objetos\\\midrule
+Catatumbo A & coca & bimestral & 99,4\,\% & 458\\
+Catatumbo B & coca & bimestral & 99,5\,\% & 512\\
+Control & control & bimestral & 99,2\,\% & 405\\
+Putumayo A & coca & trimestral & 99,0\,\% & 214\\
+\bottomrule\end{tabular}\end{table}
+Centros: Catatumbo A (8,750°\,N, 72,850°\,O); Catatumbo B (8,620°\,N, 72,920°\,O); Control (7,420°\,N, 73,550°\,O); Putumayo A (0,380°\,N, 76,400°\,O).
+La ventana de control (Control — Sabana de Torres (Santander)) está en un municipio sin coca registrada en el censo y con un paisaje parecido; mide la tasa de falsas alarmas.
+\textbf{Fuentes.}
+\begin{itemize}
+\item Copernicus Sentinel-2 L2A y Sentinel-1 GRD (ESA), vía Google Earth Engine
+\item Cloud Score+ (Google)
+\item AlphaEarth Foundations Satellite Embedding V1 (Google y Google DeepMind, CC-BY 4.0)
+\item Hansen/UMD/Google/USGS/NASA Global Forest Change v1.13
+\item Dynamic World V1 (Google, WRI)
+\item ESA WorldCover 10 m 2021 v200
+\item Copernicus DEM GLO-30
+\item Catastro IGAC (R\_TERRENO) y vías y ríos de OpenStreetMap como contexto.
+\end{itemize}
+\section{Métodos de procesamiento}
+Cada etapa entrega un producto que la siguiente usa. Las figuras corresponden a la ventana Catatumbo A — Tibú (Norte de Santander).
+\subsection{Adquisición: Sentinel-2 crudo}
+\noindent\emph{Temario: semanas 1, 2, 3 — Formación de imagen, sensores, resolución, ruido y rango dinámico.} Escena Sentinel-2 L2A sin procesar. El sensor MSI mide 13 bandas con cuantización de 12 bits; se usan 10 bandas (10 m: B2, B3, B4, B8; 20 m: B5, B6, B7, B8A, B11, B12). Las nubes y sus sombras son el ruido dominante en el Catatumbo; Cloud Score+ estima, por píxel, qué tan despejada está la observación.
+\noindent\textbf{Parámetros:} Sensor: Sentinel-2 MSI, nivel L2A (reflectancia de superficie); Escena: 2024-02-17; Bandas: B2, B3, B4, B5, B6, B7, B8, B8A, B11, B12; Resolución m: 10,00; Cuantización bits: 12; Malla: 500\ensuremath{\times}500 px · EPSG:32618.
+\textbf{Resultados:} Fracción nubosa escena: 0,367; Área ventana ha: 2 500.
+\begin{figure}[!htb]\centering\includegraphics[width=\columnwidth]{figuras/01_adquisicion_falso_color.png}
+\caption{Adquisición: Sentinel-2 crudo: Falso color infrarrojo (8-4-3): la vegetación se ve roja.}\label{fig:adquisicion}\end{figure}
+\subsection{Máscara de nubes y compuestos temporales}
+\noindent\emph{Temario: semanas 6, 7 — Procesamiento de píxeles; filtros no lineales (mediana en el tiempo).} Cada píxel con Cloud Score+ menor al umbral se descarta en cada escena, y con las observaciones restantes se toma la mediana temporal por periodo. La mediana es un filtro no lineal en el eje del tiempo: elimina nubes residuales y sombras sin promediar valores atípicos. La compuerta elige la agrupación más fina que alcance la cobertura mínima.
+\begin{equation}C(x,y)=\operatorname{mediana}\left\{I_t(x,y)\;:\;CS^{+}_t(x,y)\geq u\right\}\end{equation}
+\noindent\textbf{Parámetros:} Agrupación: bimestral; Periodos: 6; Umbral cloud score: 0,600; Cobertura minima: 0,700; Compuerta: bimestral: mín 99.4\%.
+\textbf{Resultados:} Cobertura B1: 1,00; Cobertura B2: 0,994; Cobertura B3: 1,00; Cobertura B4: 1,00; Cobertura B5: 1,00; Cobertura B6: 1,00.
+\begin{figure}[!htb]\centering\includegraphics[width=\columnwidth]{figuras/02_compuestos_compuesto_p1.png}
+\caption{Máscara de nubes y compuestos temporales: Compuesto B1 (2024-01-01 a 2024-03-01).}\label{fig:compuestos}\end{figure}
+\subsection{Remuestreo y aliasing}
+\noindent\emph{Temario: semana 10 — Muestreo, aliasing.} Las bandas de 20 m se llevan a la malla de 10 m por interpolación bilineal. Para mostrar el aliasing, el NDVI se submuestrea \ensuremath{\times}4 (a 40 m) de dos formas: tomando un píxel de cada 4 (sin filtro) y suavizando antes con un gaussiano (antialiasing). Sin filtro previo, las frecuencias por encima del nuevo Nyquist se pliegan y aparecen patrones falsos.
+\begin{equation}f_{\max}=\frac{1}{2\,\Delta x},\qquad \Delta x=10\ \text{m}\;\Rightarrow\; f_{\max}=0{,}05\ \text{ciclos/m}\end{equation}
+\noindent\textbf{Parámetros:} Factor: 4; Sigma prefiltro px: 2,00; Interpolación 20m: bilineal.
+\textbf{Resultados:} Rmse sin filtro: 0,045; Rmse con filtro: 0,032; Reduccion error: 30\%.
+\begin{figure}[!htb]\centering\includegraphics[width=\columnwidth]{figuras/03_muestreo_sin_filtro.png}
+\caption{Remuestreo y aliasing: Submuestreo \ensuremath{\times}4 sin filtro (aliasing).}\label{fig:muestreo}\end{figure}
+\subsection{Realce de contraste (solo visualización)}
+\noindent\emph{Temario: semanas 3, 6 — Color, rango dinámico y operaciones de punto.} La reflectancia ocupa un rango estrecho (0–0,3), así que mostrada tal cual se ve oscura. Se comparan tres transformaciones de punto: estiramiento lineal por percentiles 2–98, ecualización global del histograma y CLAHE (ecualización adaptativa con límite de contraste) sobre la luminancia en espacio Lab, para no alterar el matiz. Los índices y la clasificación NUNCA usan la imagen realzada: el valor físico se conserva.
+\begin{equation}s=\frac{r-p_{2}}{p_{98}-p_{2}}\end{equation}
+\noindent\textbf{Parámetros:} Percentiles: 2–98; Clahe limite: 0,010; Espacio: CIE Lab (canal L).
+\textbf{Resultados:} Rango dinamico usado sin realce: 23\%.
+\begin{figure}[!htb]\centering\includegraphics[width=\columnwidth]{figuras/04_realce_percentiles.png}
+\caption{Realce de contraste (solo visualización): Estiramiento por percentiles 2–98.}\label{fig:realce}\end{figure}
+\subsection{Reducción de ruido: mediana, gaussiano y Lee}
+\noindent\emph{Temario: semana 7 — Convolución; filtros lineales y no lineales.} Tres filtros con propósitos distintos. Mediana 3\ensuremath{\times}3 (no lineal): elimina valores aislados sin difuminar bordes. Gaussiano \ensuremath{\sigma} = 1 px (lineal, convolución): suaviza el NDVI antes de extraer bordes. Lee 7\ensuremath{\times}7 (adaptativo): el radar tiene ruido multiplicativo (moteado); el filtro suaviza donde la escena es homogénea y respeta los bordes donde la varianza local es alta.
+\begin{equation}\hat{x}=\mu+k\,(x-\mu),\qquad k=\frac{\sigma_x^{2}}{\sigma_x^{2}+\mu^{2}/L}\end{equation}
+\noindent\textbf{Parámetros:} Mediana: 3\ensuremath{\times}3; Gaussiano sigma px: 1,00; Lee ventana: 7\ensuremath{\times}7; Lee looks: 4,40; Órbita s1: DESCENDING; Escenas s1: 30.
+\textbf{Resultados:} Moteado vh antes: 0,248; Moteado vh despues: 0,109.
+\begin{figure}[!htb]\centering\includegraphics[width=\columnwidth]{figuras/05_ruido_vh_lee.png}
+\caption{Reducción de ruido: mediana, gaussiano y Lee: VH tras filtro de Lee 7\ensuremath{\times}7.}\label{fig:ruido}\end{figure}
+\subsection{Índices espectrales y fenología}
+\noindent\emph{Temario: semana 6 — Procesamiento de píxeles (aritmética entre bandas).} Seis índices normalizados por periodo y sus estadísticas anuales. La amplitud del NDVI mide cuánto cambia el verdor en el año: un arbusto perenne cosechado varias veces no sigue la estacionalidad de lluvias de un pasto (hipótesis H1). El radar aporta estructura del dosel aunque haya nubes.
+\begin{equation}\mathrm{NDVI}=\frac{B_8-B_4}{B_8+B_4},\quad \mathrm{NDWI}=\frac{B_3-B_8}{B_3+B_8},\quad \mathrm{NDMI}=\frac{B_8-B_{11}}{B_8+B_{11}}\end{equation}
+\begin{equation}\mathrm{SAVI}=1{,}5\,\frac{B_8-B_4}{B_8+B_4+0{,}5},\qquad \mathrm{EVI}=2{,}5\,\frac{B_8-B_4}{B_8+6B_4-7{,}5B_2+1}\end{equation}
+\noindent\textbf{Parámetros:} Indices: NDVI, NDWI, NDMI, NDRE, SAVI, EVI; Periodos: 6; Radar: VV, VH, VH/VV (dB).
+\textbf{Resultados:} Ndvi medio ventana: 0,724; Amp media: 0,249.
+\begin{figure}[!htb]\centering\includegraphics[width=\columnwidth]{figuras/06_indices_fenologia.png}
+\caption{Índices espectrales y fenología: Perfil fenológico medio por cobertura.}\label{fig:indices}\end{figure}
+\subsection{Registro: correlación de fase, ORB y RANSAC}
+\noindent\emph{Temario: semanas 8, 12, 13 — Correlación, template matching; puntos de interés ORB; homografía, correspondencias y RANSAC.} Dos comprobaciones. (1) La correlación de fase estima, con precisión subpíxel, el desplazamiento entre el NDVI de cada periodo y el del primero: si los compuestos están bien alineados debe ser \ensuremath{\approx} 0 px. (2) Para medir el método de registro que se usa con imágenes de otra fuente, se deforma una copia de la banda NIR con una transformación conocida; ORB detecta puntos de interés invariantes a rotación, se emparejan sus descriptores binarios y RANSAC estima la transformación afín descartando correspondencias falsas. El error se mide contra la transformación real.
+\begin{equation}R(u,v)=\frac{F(u,v)\,G^{*}(u,v)}{\left|F(u,v)\,G^{*}(u,v)\right|}\;\xrightarrow{\;\mathcal{F}^{-1}\;}\;\delta(x-\Delta x,\,y-\Delta y)\end{equation}
+\noindent\textbf{Parámetros:} Rotación real deg: 4,00; Traslación real px: 14.3, -9.1; Orb puntos: 600; Residuo ransac px: 1,50.
+\textbf{Resultados:} Desplazamiento max entre periodos px: 0,141; Rotación estimada deg: 4,00; Traslación estimada px: 14.300138, -9.122657; Correspondencias: 380; Inliers: 362; Error medio px: 0,034.
+\begin{figure}[!htb]\centering\includegraphics[width=\columnwidth]{figuras/07_registro_correspondencias.png}
+\caption{Registro: correlación de fase, ORB y RANSAC: Correspondencias ORB y selección de RANSAC.}\label{fig:registro}\end{figure}
+\subsection{Umbralización: Otsu y umbral adaptativo}
+\noindent\emph{Temario: semana 4 — Segmentación binaria: umbral fijo, Otsu y adaptativo.} Otsu elige el umbral que maximiza la varianza entre clases del histograma del NDVI medio (vegetación / sin vegetación). Dentro de la vegetación, un segundo Otsu sobre el NDMI separa el dosel húmedo y continuo (bosque candidato), exigiendo además que el NDVI mínimo del año siga por encima del umbral (el bosque no se cosecha). El agua se marca con NDWI > 0,2. El umbral adaptativo compara cada píxel con la media gaussiana de su vecindario (51\ensuremath{\times}51).
+\begin{equation}t^{*}=\arg\max_{t}\;\omega_0(t)\,\omega_1(t)\,\bigl[\mu_0(t)-\mu_1(t)\bigr]^{2}\end{equation}
+\noindent\textbf{Parámetros:} Umbral partida ndvi: 0,350; Otsu ndvi: 0,684; Umbral ndvi usado: 0,500; Otsu ndmi: 0,201; Umbral ndwi: 0,200; Bloque adaptativo: 51.
+\textbf{Resultados:} Fracción vegetación: 0,954; Fracción bosque candidato: 0,604; Fracción agua: 0,000.
+\begin{figure}[!htb]\centering\includegraphics[width=\columnwidth]{figuras/08_umbral_vegetacion.png}
+\caption{Umbralización: Otsu y umbral adaptativo: Vegetación: NDVI > 0.500 (Otsu).}\label{fig:umbral}\end{figure}
+\subsection{Bordes: Sobel, gradiente multibanda y Canny}
+\noindent\emph{Temario: semana 11 — Bordes: Sobel y Canny; extracción de contornos.} Sobel estima el gradiente con dos máscaras 3\ensuremath{\times}3 (horizontal y vertical); su magnitud marca los cambios bruscos y su dirección la orientación del lindero. Un lindero entre lotes puede verse en una banda y no en otra, así que se combina el máximo de las magnitudes de cinco capas normalizadas. Canny (suavizado, supresión de no máximos e histéresis) produce bordes de un píxel de grosor.
+\begin{equation}\lvert\nabla I\rvert=\sqrt{G_x^{2}+G_y^{2}},\qquad \theta=\operatorname{atan2}(G_y,G_x)\end{equation}
+\noindent\textbf{Parámetros:} Sigma canny: 1,00; Cuantil bajo: 0,750; Cuantil alto: 0,920; Capas gradiente: NDVI medio, amplitud NDVI, NDMI medio, B11, VH.
+\textbf{Resultados:} Fracción bordes: 0,072.
+\begin{figure}[!htb]\centering\includegraphics[width=\columnwidth]{figuras/09_bordes_canny.png}
+\caption{Bordes: Sobel, gradiente multibanda y Canny: Bordes de Canny sobre color verdadero.}\label{fig:bordes}\end{figure}
+\subsection{Morfología matemática}
+\noindent\emph{Temario: semana 10 — Operaciones morfológicas.} Apertura (erosión \ensuremath{\rightarrow} dilatación) quita salientes y conexiones finas; cierre (dilatación \ensuremath{\rightarrow} erosión) rellena entradas y huecos pequeños. Con un disco de radio 2 px (20 m) se limpia la máscara de bosque, se descartan parches de bosque menores a 1 ha y objetos agropecuarios menores a 0,25 ha (25 px). El cierre de los bordes de Canny une los cortes del lindero. El relleno de huecos del bosque menos el bosque da los claros totalmente encerrados por bosque.
+\begin{equation}A\circ B=(A\ominus B)\oplus B,\qquad A\bullet B=(A\oplus B)\ominus B\end{equation}
+\noindent\textbf{Parámetros:} Elemento estructurante: disco r = 2 px (20 m); Bosque min ha: 1,00; Objeto min ha: 0,250; Claro min ha: 0,100; Claro max ha: 6,00.
+\textbf{Resultados:} Px bosque antes: 150 887; Px bosque despues: 146 060; Ha agropecuaria: 909,98; Claros encerrados: 37.
+\begin{figure}[!htb]\centering\includegraphics[width=\columnwidth]{figuras/10_morfologia_bosque_limpio.png}
+\caption{Morfología matemática: Bosque tras apertura, cierre y descarte < 1 ha.}\label{fig:morfologia}\end{figure}
+\subsection{Segmentación en objetos (cuenca + grafo de regiones)}
+\noindent\emph{Temario: semanas 4, 16 — Segmentación; detección de objetos e integración.} Dentro de la máscara agropecuaria, la transformada de cuenca (watershed) inunda el gradiente multibanda desde marcadores en sus mínimos locales; los bordes de Canny actúan como divisorias. Luego un grafo de adyacencia de regiones (RAG) une vecinos cuyo vector medio (NDVI, amplitud, NDMI, B11) difiere menos que el umbral. Los objetos menores a 0,25 ha se absorben en su vecino.
+\begin{equation}(i,j)\ \text{se fusionan}\iff \lVert \symbf{\mu}_i-\symbf{\mu}_j\rVert_2<\tau\end{equation}
+\noindent\textbf{Parámetros:} Separación marcadores px: 6; Umbral fusión rag: 0,120; Min objeto px: 25.
+\textbf{Resultados:} Marcadores: 553; Cuencas: 560; Tras fusión rag: 468; Absorbidos pequenos: 10; Objetos finales: 458.
+\begin{figure}[!htb]\centering\includegraphics[width=\columnwidth]{figuras/11_segmentacion_objetos.png}
+\caption{Segmentación en objetos (cuenca + grafo de regiones): 458 objetos (lindero en amarillo).}\label{fig:segmentacion}\end{figure}
+\subsection{Contornos y poligonización}
+\noindent\emph{Temario: semana 11 — Extracción de contornos.} Cada objeto se convierte en un polígono georreferenciado siguiendo su contorno de píxeles. El contorno ráster es una escalera; la simplificación de Douglas-Peucker con tolerancia de medio píxel (5 m) elimina vértices redundantes sin deformar el lindero.
+\begin{center}\small\texttt{Douglas-Peucker: se conserva un vértice si su distancia a la cuerda supera \ensuremath{\varepsilon} = 5 m}\end{center}
+\noindent\textbf{Parámetros:} Vértices raster: 27 268; Vértices simplificados: 20 334; Tolerancia m: 5,00.
+\textbf{Resultados:} Polígonos: 458; Reduccion vértices: 25\%.
+\begin{figure}[!htb]\centering\includegraphics[width=\columnwidth]{figuras/12_poligonos_simplificacion.png}
+\caption{Contornos y poligonización: Contorno ráster frente a polígono simplificado (recorte 500\ensuremath{\times}500 m).}\label{fig:poligonos}\end{figure}
+\subsection{Propiedades geométricas y momentos invariantes}
+\noindent\emph{Temario: semana 5 — Propiedades geométricas y momentos invariantes.} Por objeto: área, perímetro, compacidad (1 = círculo), rectangularidad (área sobre el rectángulo mínimo rotado; 1 = rectángulo perfecto), excentricidad, solidez (área sobre la envolvente convexa) y los siete momentos de Hu, invariantes a traslación, escala y rotación. La parcela estructurada concentra rectangularidad alta; el lote irregular, baja.
+\begin{equation}C=\frac{4\pi A}{P^{2}},\qquad R=\frac{A}{A_{\text{rect.\,mín}}},\qquad S=\frac{A}{A_{\text{convexa}}}\end{equation}
+\textbf{Resultados:} Área media ha: 1,99; Área mediana ha: 1,40; Fracción menor 1ha: 0,345; Rectangularidad media: 0,619.
+\begin{figure}[!htb]\centering\includegraphics[width=\columnwidth]{figuras/13_forma_compacidad.png}
+\caption{Propiedades geométricas y momentos invariantes: Compacidad por objeto.}\label{fig:forma}\end{figure}
+\subsection{Transformada de Hough: rectas y orientación de linderos}
+\noindent\emph{Temario: semana 12 — Transformada de Hough.} Cada píxel de borde vota por todas las rectas (\ensuremath{\rho}, \ensuremath{\theta}) que pasan por él; los máximos del acumulador son rectas. Sobre toda la ventana, el Hough probabilístico extrae los segmentos rectos de los bordes de Canny (linderos, vías, cercas). Por objeto, se suma la energía del acumulador por ángulo (plegado a 90°, porque linderos perpendiculares forman la misma retícula): la concentración alta indica parcela estructurada; la baja, lote irregular.
+\begin{equation}\rho=x\cos\theta+y\sin\theta\end{equation}
+\noindent\textbf{Parámetros:} Umbral votos: 12; Largo mínimo px: 12; Hueco px: 2; Ángulos: 90.
+\textbf{Resultados:} Segmentos: 223; Largo medio m: 163,83; Concentración media: 1,17.
+\begin{figure}[!htb]\centering\includegraphics[width=\columnwidth]{figuras/14_hough_rectas.png}
+\caption{Transformada de Hough: rectas y orientación de linderos: 223 segmentos rectos (Hough probabilístico).}\label{fig:hough}\end{figure}
+\subsection{Capa 1: terreno (4 clases) y control externo}
+\noindent\emph{Temario: semanas 4, 5, 10, 16 — Integración de umbral, morfología y objetos.} Bosque y superficie sin vegetación o agua salen de las máscaras; cada objeto agropecuario es parcela estructurada si mide al menos 0,5 ha y su rectangularidad es \ensuremath{\geq} 0,65, y mosaico no estructurado en otro caso. Como control externo (nunca como entrenamiento) se compara el bosque con Dynamic World y ESA WorldCover, que tienen otra leyenda y otra fecha.
+\noindent\textbf{Parámetros:} Estructurada min ha: 0,500; Estructurada min rect: 0,650.
+\textbf{Resultados:} Ha bosque: 1 461; Ha parcela estructurada: 221,47; Ha mosaico no estructurado: 703,00; Ha sin vegetación o agua: 114,93; Bosque vs dw dice: 0,835; Bosque vs dw precisión: 1,000.
+\begin{figure}[!htb]\centering\includegraphics[width=\columnwidth]{figuras/15_capa1_capa1.png}
+\caption{Capa 1: terreno (4 clases) y control externo: Capa 1: bosque · parcela estructurada · mosaico · sin vegetación o agua.}\label{fig:capa1}\end{figure}
+\subsection{Textura: matriz de coocurrencia (GLCM)}
+\noindent\emph{Temario: semanas 5, 7 — Complemento: descriptores de textura.} La GLCM cuenta con qué frecuencia un nivel de gris i aparece junto a un nivel j a 1 píxel de distancia, en cuatro direcciones. Se calcula dentro de cada lote (los píxeles de fuera usan un nivel reservado que se descarta) sobre el NDVI medio cuantizado a 32 niveles. Contraste alto: variaciones bruscas (mosaico, rastrojo); homogeneidad y energía altas: cobertura uniforme (potrero, bloque).
+\begin{equation}\text{Contraste}=\sum_{i,j}(i-j)^{2}P(i,j)\end{equation}
+\begin{equation}\text{Homogeneidad}=\sum_{i,j}\frac{P(i,j)}{1+\lvert i-j\rvert}\end{equation}
+\begin{equation}\text{Energía}=\sqrt{\textstyle\sum_{i,j}P(i,j)^{2}}\end{equation}
+\noindent\textbf{Parámetros:} Niveles: 32; Distancia px: 1; Ángulos: 0°, 45°, 90°, 135°; Imagen: NDVI medio anual.
+\textbf{Resultados:} Contraste medio: 15,75; Homogeneidad media: 0,358.
+\begin{figure}[!htb]\centering\includegraphics[width=\columnwidth]{figuras/16_textura_glcm_contraste.png}
+\caption{Textura: matriz de coocurrencia (GLCM): Contraste por objeto.}\label{fig:textura}\end{figure}
+\subsection{Desmezcla espectral lineal (dosel, suelo, cultivo)}
+\noindent\emph{Temario: semana 6 — Complemento: modelo lineal de mezcla.} Un píxel de 10 m suele contener varias coberturas. Se modela su espectro como combinación lineal no negativa de tres miembros puros —dosel continuo, suelo desnudo y cultivo homogéneo— elegidos automáticamente como la mediana de 15 píxeles extremos de cada tipo. Si ninguna fracción supera 0,60 el píxel es mezcla: ahí caen el lote pequeño, el rastrojo y los cultivos asociados.
+\begin{equation}\mathbf{x}=M\,\mathbf{f}+\symbf{\varepsilon},\qquad \mathbf{f}\geq 0,\qquad \textstyle\sum f_k\approx 1\end{equation}
+\noindent\textbf{Parámetros:} Miembros: dosel, suelo, cultivo; Pixeles por miembro: 15; Umbral puro: 0,600; Peso suma uno: 1,00.
+\textbf{Resultados:} Fracción mezcla agro: 0,104; Dosel medio: 0,057; Suelo medio: 0,184; Cultivo medio: 0,759.
+\begin{figure}[!htb]\centering\includegraphics[width=\columnwidth]{figuras/17_desmezcla_miembros.png}
+\caption{Desmezcla espectral lineal (dosel, suelo, cultivo): Firmas de los miembros puros.}\label{fig:desmezcla}\end{figure}
+\subsection{Transformada de Fourier 2D y límite de resolución}
+\noindent\emph{Temario: semana 9 — Transformada de Fourier 2D y filtrado en frecuencia.} El espectro de magnitud muestra cómo se reparte la energía de la imagen por frecuencia y orientación. Con píxel de 10 m la frecuencia máxima representable (Nyquist) es 0,05 ciclos/m: ningún patrón con periodo menor a 20 m existe en la imagen. El surco de la coca (\textasciitilde{}1 m, 1 ciclo/m) está 20 veces más allá del borde del espectro: por eso el proyecto no promete ver la planta y caracteriza forma, fenología, textura y contexto. La energía angular revela si los linderos tienen orientaciones dominantes. El filtrado gaussiano en frecuencia separa la estructura gruesa (paso bajo) de los bordes y detalles (paso alto).
+\begin{equation}F(u,v)=\sum_{x=0}^{M-1}\sum_{y=0}^{N-1} f(x,y)\,e^{-j2\pi\left(\frac{ux}{M}+\frac{vy}{N}\right)}\end{equation}
+\begin{equation}H_{\text{bajo}}(u,v)=e^{-D^{2}(u,v)/2D_0^{2}},\qquad H_{\text{alto}}=1-H_{\text{bajo}}\end{equation}
+\noindent\textbf{Parámetros:} Recorte px: 256; Ventana: Hann; Corte d0: 0,080.
+\textbf{Resultados:} Nyquist ciclos m: 0,050; Periodo mínimo m: 20,00; Periodo surco m: 1,00; Orientación dominante deg: 162,50; Concentración angular: 2,34.
+\begin{figure}[!htb]\centering\includegraphics[width=\columnwidth]{figuras/18_fourier_perfil_radial.png}
+\caption{Transformada de Fourier 2D y límite de resolución: Perfil radial de potencia y límite de Nyquist.}\label{fig:fourier}\end{figure}
+\section{Modelos y salidas}
+Las etapas siguientes integran los rasgos por objeto: representación aprendida (embedding), reglas explícitas como línea de base, propensión a ocultamiento, mapa de calor y núcleos y, cuando hay etiquetas, el clasificador calibrado.
+\subsection{Embedding AlphaEarth y agrupamiento no supervisado}
+\noindent\emph{Temario: semanas 14, 15 — Redes neuronales y transferencia (representación aprendida).} AlphaEarth Foundations es una red entrenada por Google DeepMind sobre óptico, radar y otras fuentes que resume un año de observaciones de cada píxel de 10 m en un vector de 64 dimensiones. Es transferencia de aprendizaje sin entrenar: el vector ya separa coberturas. PCA a tres componentes lo vuelve color (píxeles parecidos, color parecido) y K-medias agrupa el paisaje sin etiquetas. En el Ciclo 1 este vector entra como rasgo de los clasificadores.
+\noindent\textbf{Parámetros:} Modelo: GOOGLE/SATELLITE\_EMBEDDING/V1/ANNUAL; Dimensiones: 64; Año: 2 024; K: 12; Muestra px: 60 000; Semilla: 0.
+\textbf{Resultados:} Varianza pca: 53.7\%, 7.7\%, 6.1\%; K: 12; Inercia: 5 987; Silueta coseno: 0,144.
+\begin{figure}[!htb]\centering\includegraphics[width=\columnwidth]{figuras/19_embedding_pca.png}
+\caption{Embedding AlphaEarth y agrupamiento no supervisado: Embedding \ensuremath{\rightarrow} PCA RGB (varianza explicada 67\%).}\label{fig:embedding}\end{figure}
+\subsection{Índice heurístico de patrón compatible (sin calibrar)}
+\noindent\emph{Temario: semana 16 — Integración: reglas como línea de base.} Cuatro componentes explícitos en [0, 1], ponderados: tamaño de lote típico, borde irregular, contacto del borde con el bosque y fracción del lote abierta recientemente (pérdida de bosque Hansen 2021–2025); el resultado se multiplica por un filtro de vegetación activa. En este frente de deforestación casi todo lote está cerca del bosque y de alguna pérdida, así que las distancias no discriminan: se usan fracciones dentro del lote. No es una probabilidad ni una identificación: ordena objetos para revisión. Es el método 1 («reglas») de la propuesta y la línea de base de los clasificadores del Ciclo 1.
+\begin{center}\small\texttt{Índice = (0.25·tamano + 0.20·irregularidad + 0.30·bosque + 0.25·apertura) \ensuremath{\times} filtro\_vegetación}\end{center}
+\noindent\textbf{Parámetros:} Peso tamaño: 0,250; Peso irregularidad: 0,200; Peso bosque: 0,300; Peso apertura: 0,250; Umbral candidato: 0,750; Pérdida reciente: 2021–2025.
+\textbf{Resultados:} Objetos: 458; Candidatos: 153; Índice medio: 0,676; Grupos embedding con mayor índice: G6 (0.89), G11 (0.83), G1 (0.77).
+\begin{figure}[!htb]\centering\includegraphics[width=\columnwidth]{figuras/20_indice_indice.png}
+\caption{Índice heurístico de patrón compatible (sin calibrar): Índice por objeto.}\label{fig:indice}\end{figure}
+\subsection{Índice de propensión a ocultamiento}
+\noindent\emph{Temario: semanas 4, 10, 16 — Componentes conexas, transformada de distancia e integración.} Mapa de DÓNDE MIRAR, no de qué hay. Combina, por media geométrica (deben cumplirse varios criterios a la vez): qué tan adentro del bosque está el lote respecto al paisaje abierto principal (componentes conexas sin bosque \ensuremath{\geq} 50 ha y transformada de distancia), tamaño típico, contacto con el bosque, lejanía a vías y ríos de OpenStreetMap, apertura reciente y pendiente moderada. OpenStreetMap está muy incompleto en estas zonas rurales, por eso su peso es bajo y el criterio principal se deriva de la propia imagen. Lo que el sensor no ve (cultivo bajo dosel cerrado) no aparece aquí: queda como límite declarado.
+\begin{equation}O=\exp\Bigl(\sum_k w_k\log(c_k+0{,}05)\Bigr)\end{equation}
+\noindent\textbf{Parámetros:} Peso adentro: 0,300; Peso tamaño: 0,150; Peso bosque: 0,200; Peso acceso: 0,100; Peso apertura: 0,150; Peso pendiente: 0,100.
+\textbf{Resultados:} Objetos ocultamiento alto: 95; Componentes abiertos: 71; Fracción en abierto principal: 0,320.
+\begin{figure}[!htb]\centering\includegraphics[width=\columnwidth]{figuras/21_ocultamiento_ocultamiento.png}
+\caption{Índice de propensión a ocultamiento: Propensión a ocultamiento por objeto.}\label{fig:ocultamiento}\end{figure}
+\subsection{Mapa de calor, núcleos y agregación}
+\noindent\emph{Temario: semana 16 — Integración: detección de objetos y salida.} Los objetos con índice \ensuremath{\geq} umbral son candidatos. Su densidad espacial se estima con un núcleo gaussiano (\ensuremath{\sigma} = 150 m) ponderado por el índice: el mapa de calor. Un grafo une candidatos a \ensuremath{\leq} 100 m; cada componente conexa es aislado (1 lote), agrupación (2–5) o núcleo (> 5 lotes o \ensuremath{\geq} 5 ha). Además se agregan las hectáreas candidatas en celdas de 500 m.
+\begin{equation}Q(\mathbf{x})=\sum_i s_i\,\mathbf{1}[i\ \text{candidato}]\;G_{\sigma}(\mathbf{x}-\mathbf{x}_i)\end{equation}
+\noindent\textbf{Parámetros:} Umbral candidato: 0,750; Sigma calor m: 150; Distancia grafo m: 100; Ha nucleo: 5,00; Celda m: 500.
+\textbf{Resultados:} Candidatos: 153; Ha candidatas: 230,08; Aristas: 149; Grupos: 49; Aislados: 21; Agrupaciones: 15.
+\begin{figure}[!htb]\centering\includegraphics[width=\columnwidth]{figuras/22_calor_nucleos.png}
+\caption{Mapa de calor, núcleos y agregación: Candidatos por tipo de grupo: aislado · agrupación · núcleo.}\label{fig:calor}\end{figure}
+\subsection{Clasificadores y validación}
+Se comparan sobre la misma partición: reglas (índice heurístico), bosque aleatorio de 200 árboles [\cite{breiman}], XGBoost [\cite{xgboost}], perceptrón multicapa, ResNet-18 por transferencia con cuerpo fijo [\cite{resnet}] y un transformer temporal propio [\cite{transformer}] sobre la secuencia de periodos de cada objeto. La validación usa bloques espaciales de 1 km como unidad de partición [\cite{roberts}], nunca píxeles al azar. Las probabilidades se calibran por temperatura y el área de cada clase se estima con el estimador estratificado del diseño muestral:
+\begin{equation}\hat{A}=\sum_h N_h\,\bar{y}_h,\qquad \widehat{\operatorname{Var}}(\hat{A})=\sum_h N_h^{2}\Bigl(1-\frac{n_h}{N_h}\Bigr)\frac{s_h^{2}}{n_h}\end{equation}
+donde $\bar{y}_h$ es la media de $\mathbf{1}[\text{clase}]\cdot\text{área}$ entre los objetos etiquetados del estrato $h$, $N_h$ el número de objetos del estrato y $n_h$ el de etiquetados.
+\section{Resultados}
+\subsection{Índice heurístico (línea de base, Ciclo 0)}
+\begin{table}[!htb]\centering\caption{Índice heurístico por ventana (sin calibrar).}\label{tab:indice}\small
+\begin{tabular}{@{}lrrrrr@{}}\toprule Ventana & Objetos & Cand. & ha cand. & \% & Ocult. alto\\\midrule
+Catatumbo A & 458 & 153 & 230,1 & 33\,\% & 95\\
+Catatumbo B & 512 & 63 & 80,1 & 12\,\% & 21\\
+Control & 405 & 18 & 25,5 & 4\,\% & 7\\
+Putumayo A & 214 & 42 & 56,6 & 20\,\% & 85\\
+\bottomrule\end{tabular}\end{table}
+La proporción de candidatos en la ventana de control frente a las ventanas con coca es la primera verificación de que el índice no se activa igual en cualquier paisaje; no es una métrica de exactitud.
+\subsection{Clasificación supervisada}
+Este ciclo no tiene etiquetas de referencia: la comparación de modelos, la calibración, la generalización entre regiones y las áreas con intervalo quedan pendientes hasta completar la fotointerpretación de la muestra estratificada (550 objetos, 20 \% con doble lectura).
+\section{Movimiento satelital 2018--2025}
+Para cada región de 50\ensuremath{\times}50 km a 50 m se calcularon compuestos anuales sin nubes, la pérdida de bosque de cada año (Hansen GFC [\cite{hansen}]) y el cambio del embedding AlphaEarth [\cite{alphaearth}] entre años consecutivos. Los años marcados con † tienen pocas escenas o cobertura menor al 90 \% y no son comparables.
+\begin{figure}[!htb]\centering\includegraphics[width=\columnwidth]{figuras/perdida.png}
+\caption{Pérdida de bosque por año en cada región (ha).}\label{fig:perdida}\end{figure}
+\begin{table}[!htb]\centering\caption{Pérdida de bosque por año (ha) y bosque en 2000.}\label{tab:perdida}\small
+\begin{tabular}{@{}lrrr@{}}\toprule Año & Catatumbo & Magdalena Medio & Bajo Putumayo\\\midrule
+2018 & 9 797\,† & 1 508\,† & 4 375\,†\\
+2019 & 9 429 & 1 602 & 6 594\\
+2020 & 8 963 & 1 320 & 7 116\\
+2021 & 12 051 & 1 519 & 5 052\\
+2022 & 7 226 & 1 444 & 7 761\\
+2023 & 5 166 & 2 028 & 3 116\\
+2024 & 4 295 & 2 188 & 2 945\\
+2025 & 3 262 & 1 720 & 3 496\\
+\midrule Bosque 2000 & 219 935 & 127 693 & 229 694\\
+\bottomrule\end{tabular}\end{table}
+Serie municipal del censo disponible (solo años verificados, sin interpolar): Tibú: 2020 → 19 334 ha, 2022 → 22 000 ha, 2024 → 25 911 ha; Puerto Asís: 2022 → 11 504 ha, 2024 → 9 893 ha.
+\section{Discusión y limitaciones}
+\begin{itemize}
+\item Resolución: a 10 m el sensor no resuelve el surco ni la planta (el espectro confirma que la longitud de onda mínima es 20 m); la clase «compatible con coca» describe un patrón de paisaje.
+\item Referencia: la verdad de terreno es fotointerpretación sobre imagen de muy alta resolución de fecha variable; su incertidumbre se mide con el acuerdo entre anotadores.
+\item Cobertura catastral desigual: Catatumbo A 100\,\%, Catatumbo B 28\,\%, Control 99\,\%, Putumayo A 11\,\%. Donde no hay predio formado, el análisis usa las unidades de la segmentación.
+\item OpenStreetMap está incompleto en zonas rurales (trazos por ventana: Catatumbo A 5, Catatumbo B 49, Control 39, Putumayo A 3); por eso el ocultamiento se apoya sobre todo en la distancia al paisaje abierto, derivada de la imagen.
+\item Años con pocas escenas o cobertura baja en la serie anual: Catatumbo 2018, Magdalena Medio 2018, Bajo Putumayo 2018.
+\item Fuera del alcance del sensor: cultivo bajo dosel cerrado, intercalado y lotes menores de 0,25 ha; se asignan a «incierto» y nunca se declaran ausentes.
+\end{itemize}
+\textbf{Uso responsable.} El producto apoya la interpretación y no acusa a predios ni a personas. Cada polígono publicado lleva su probabilidad calibrada e incertidumbre; los derivados del catastro heredan la licencia CC BY-SA 4.0 del IGAC [\cite{igac}].
+\section{Conclusiones}
+\begin{itemize}\item La cadena procesa una ventana de 5\ensuremath{\times}5 km en 42 s con datos en caché y deja trazabilidad de cada una de sus 22 etapas.\item Sin etiquetas, el índice heurístico ordena lotes para revisión y su comportamiento en la ventana de control es la única verificación disponible.\end{itemize}
+\begin{thebibliography}{99}
+\bibitem{unodc} Oficina de las Naciones Unidas contra la Droga y el Delito y Ministerio de Justicia y del Derecho, \emph{Monitoreo de territorios con presencia de cultivos de coca, Colombia 2024}, SIMCI/Observatorio de Drogas de Colombia.
+\bibitem{dw} C. F. Brown y otros, ``Dynamic World, near real-time global 10 m land use land cover mapping,'' \emph{Scientific Data}, vol.~9, art.~251, 2022.
+\bibitem{wc} D. Zanaga y otros, ``ESA WorldCover 10 m 2021 v200,'' Zenodo, 2022, doi:10.5281/zenodo.7254221.
+\bibitem{mapbiomas} MapBiomas Colombia, colección anual de cobertura y uso del suelo. https://colombia.mapbiomas.org
+\bibitem{albarracin} C. A. Albarracín Barrera, \emph{Coca crop classification and mapping using spectral, temporal and spatial features from satellite imagery}, Universidad Nacional de Colombia, 2023.
+\bibitem{nino} A. M. Niño Flórez, \emph{Inteligencia artificial, coberturas del suelo y cultivos de coca en Norte de Santander}, monografía, Universidad Distrital Francisco José de Caldas, 2022.
+\bibitem{olofsson} P. Olofsson y otros, ``Good practices for estimating area and assessing accuracy of land change,'' \emph{Remote Sensing of Environment}, vol.~148, pp.~42--57, 2014.
+\bibitem{roberts} D. R. Roberts y otros, ``Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure,'' \emph{Ecography}, vol.~40, pp.~913--929, 2017.
+\bibitem{indices} C. J. Tucker, \emph{Remote Sens. Environ.}, vol.~8, pp.~127--150, 1979; A. Huete y otros, ibid., vol.~83, pp.~195--213, 2002; S. K. McFeeters, \emph{Int. J. Remote Sens.}, vol.~17, pp.~1425--1432, 1996; B.-C. Gao, \emph{Remote Sens. Environ.}, vol.~58, pp.~257--266, 1996.
+\bibitem{keshava} N. Keshava y J. F. Mustard, ``Spectral unmixing,'' \emph{IEEE Signal Processing Magazine}, vol.~19, n.\textsuperscript{o}~1, pp.~44--57, 2002.
+\bibitem{breiman} L. Breiman, ``Random forests,'' \emph{Machine Learning}, vol.~45, pp.~5--32, 2001.
+\bibitem{planet} Planet Labs, programa de educación e investigación, cuenta de estudiante.
+\bibitem{indepaz} Indepaz, Observatorio: resumen de los datos de coca 2024 del informe SIMCI, 2026.
+\bibitem{hansen} M. C. Hansen y otros, ``High-resolution global maps of 21st-century forest cover change,'' \emph{Science}, vol.~342, pp.~850--853, 2013 (versión GFC v1.13).
+\bibitem{xgboost} T. Chen y C. Guestrin, ``XGBoost: a scalable tree boosting system,'' en \emph{Proc. KDD}, pp.~785--794, 2016.
+\bibitem{sampleearth} Alliance Bioversity International--CIAT, \emph{Sample Earth 2026, Colombia y Ghana}, Source Cooperative.
+\bibitem{amazoncrime} AmazonCRIME: conjunto de datos y punto de referencia de inteligencia geoespacial, Asociación Española de Teledetección.
+\bibitem{postconflicto} ``The post-conflict expansion of coca farming and illicit cattle ranching in Colombia,'' \emph{Scientific Reports}, vol.~13, art.~1965, 2023.
+\bibitem{alphaearth} C. F. Brown y otros, ``AlphaEarth Foundations: an embedding field model for accurate and efficient global mapping from sparse label data,'' Google y Google DeepMind, 2025; conjunto Satellite Embedding V1 bajo licencia CC-BY 4.0.
+\bibitem{cloudscore} K. Pasquarella y otros, ``Cloud Score+: a cloud and cloud shadow detection method for Sentinel-2,'' Google, 2023.
+\bibitem{igac} Instituto Geográfico Agustín Codazzi, Base Catastral Pública, capa R\_TERRENO, licencia CC BY-SA 4.0.
+\bibitem{osm} Colaboradores de OpenStreetMap, datos bajo licencia ODbL, consulta mediante Overpass API.
+\bibitem{resnet} K. He, X. Zhang, S. Ren y J. Sun, ``Deep residual learning for image recognition,'' en \emph{Proc. IEEE CVPR}, pp.~770--778, 2016.
+\bibitem{transformer} A. Vaswani y otros, ``Attention is all you need,'' en \emph{Advances in Neural Information Processing Systems}, vol.~30, 2017.
+\bibitem{gonzalez} R. C. Gonzalez y R. E. Woods, \emph{Digital Image Processing}, 4.\textsuperscript{a} ed., Pearson, 2018.
+\bibitem{copernicus} Programa Copernicus de la Unión Europea, Sentinel-1 GRD, Sentinel-2 L2A y Copernicus DEM GLO-30, consultados mediante Google Earth Engine.
+\end{thebibliography}
+\end{document}

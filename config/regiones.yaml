@@ -1,0 +1,25 @@
+# Regiones para la vista macro (pestaña «Movimiento satelital»): cuadros grandes a resolución gruesa.
+catatumbo:
+  titulo: "Catatumbo — Tibú y alrededores"
+  lon: -72.78
+  lat: 8.66
+  km: 50
+  resolucion_m: 50
+  epsg: 32618
+  municipio_censo: "Tibú"
+putumayo:
+  titulo: "Bajo Putumayo — Puerto Asís y alrededores"
+  lon: -76.45
+  lat: 0.45
+  km: 50
+  resolucion_m: 50
+  epsg: 32618
+  municipio_censo: "Puerto Asís"
+control:
+  titulo: "Magdalena Medio — Sabana de Torres (control)"
+  lon: -73.55
+  lat: 7.42
+  km: 50
+  resolucion_m: 50
+  epsg: 32618
+  municipio_censo: null

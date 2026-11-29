@@ -1,0 +1,15 @@
+# Presupuesto por ciclo: controla cuánto se calcula. Siempre se produce un resultado completo.
+S:
+  descripcion: "Ciclo 0 — una ventana, sin etiquetas"
+  periodos: bimestral      # se degrada a trimestral/semestral si la cobertura útil < umbral
+  cobertura_minima: 0.70
+  cs_umbral: 0.60          # Cloud Score+ (cs_cdf) mínimo para aceptar un píxel
+  k_clusters: 12
+  min_objeto_px: 25        # 0,25 ha a 10 m
+M:
+  descripcion: "Ciclo 1 — 4 ventanas, etiquetas"
+  periodos: bimestral
+  cobertura_minima: 0.70
+  cs_umbral: 0.60
+  k_clusters: 16
+  min_objeto_px: 25

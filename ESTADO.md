@@ -1,0 +1,80 @@
+# ESTADO del proyecto — leer primero al retomar
+
+Última actualización: domingo 29-nov-2026, ~19:00. Plan completo en `PLAN.md` (§10 ciclos, §14 auditoría).
+Guía para el equipo: `GUIA_ETIQUETADO.md`.
+
+## Resumen
+- **Ciclo 0 completo** en 4 ventanas (Catatumbo A y B, Putumayo A, Control Sabana de Torres), **22 etapas PDI**
+  (incluye registro ORB/RANSAC, Hough, GLCM, desmezcla y ocultamiento).
+- **Herramienta de etiquetado publicada** en Modal y probada: https://helmut-chs--pdi-coca.us-east.modal.run/?pestana=etiquetado
+  (clave de acceso del equipo en `.env` → `COCA_CLAVE`; base real vacía, lista para el lunes).
+- **Ciclo 1 implementado con 6 modelos** (reglas, bosque aleatorio, XGBoost, MLP, **ResNet-18 por transferencia**,
+  **transformer temporal**), E1–E5, control, calibración, áreas con IC e hipótesis H1–H3; probado de punta a punta con
+  etiquetas SINTÉTICAS (`c1_sintetico`, nunca se publica; 4 min). Falta: etiquetas reales → `entrenar --fuente modal`.
+- **Ciclo 2 adelantado:** líneas de tiempo 2018–2025 (3 regiones de 50 km + 4 ventanas) en `runs/temporal/`;
+  catastro IGAC cruzado con candidatos (capa Predios); índice de propensión a ocultamiento (OSM + componentes conexas).
+- Interfaz: Proceso, Capas, Zonas, Etiquetado, Modelos, Resumen listas; Movimiento satelital y Predios en construcción
+  (agente de interfaz) al escribir esto.
+- PyTorch CPU instalado en el venv (`torch 2.15+cpu`, `torchvision`); los pesos de ResNet-18 ImageNet ya están en caché.
+
+## Comandos (desde la raíz del repo, PowerShell)
+```powershell
+$P = "C:\datos\pdi-coca\.venv\Scripts\python.exe"        # usar este python (uv run falla si coca.exe está en uso)
+& $P -m coca.cli correr --ventana catatumbo_a          # pipeline de una ventana (~20 s con caché)
+& $P -m coca.cli muestra                               # regenerar muestras (¡invalida etiquetas existentes!)
+& $P -m coca.cli entrenar --fuente modal               # Ciclo 1 con etiquetas reales → runs/c1
+& $P -m coca.cli entrenar --fuente sinteticas          # prueba de mecánica → runs/c1_sintetico
+& $P -m coca.cli etiquetas-bajar                       # copia de seguridad de las etiquetas de Modal (.jsonl)
+& $P -m coca.cli temporal                              # líneas de tiempo 2018–2025 (~12 min; caché)
+& $P -m coca.cli predios --ciclo c1                    # catastro × candidatos (también corre solo tras correr/entrenar)
+& $P -m coca.cli publicar --ciclos c0,c1               # sube a Modal y redespliega (rechaza sintéticos)
+& $P -m coca.cli servir --puerto 8000                  # app local en http://127.0.0.1:8000
+& $P -m pytest -q                                      # 19 pruebas
+& $P -m coca.cli esquema; cd web; pnpm tipos; pnpm build   # tras cambiar manifiesto.py
+node web/scripts/humo.mjs http://127.0.0.1:8000 C:\datos\pdi-coca\capturas   # prueba de humo
+```
+
+## Dónde está cada cosa
+| Qué | Dónde |
+|---|---|
+| Pipeline | `src/coca/pipeline.py` (21 etapas), `pdi/` (operaciones, fourier, textura GLCM, desmezcla, hough, registro), `objetos/`, `salidas/` |
+| Etiquetado | `src/coca/etiquetado/` (clases, muestra estratificada, almacén SQLite/Modal Dict, rutas API) |
+| Ciclo 1 | `src/coca/modelos/` (datos, clasificar = E1–E5 + control + hipótesis, evaluar = métricas/calibración/áreas, aplicar) |
+| Nube | `src/coca/remoto/modal_app.py` (app `pdi-coca`, volumen `pdi-coca-runs`, dict `pdi-coca-etiquetas`) |
+| Contrato app | `src/coca/manifiesto.py` → `web/src/tipos/manifiesto.gen.ts` (generado) |
+| Artefactos | `C:\datos\pdi-coca\runs\{c0,c1_sintetico}\<ventana>\` (+ `muestra.json` en c0, `rasters.npz`, `objetos.parquet`) |
+| Config | `config/ventanas.yaml` (4 ventanas), `config/presupuestos.yaml` |
+
+## Resultados del Ciclo 0
+| Ventana | Objetos | Candidatos (índice ≥ 0,75) | % | Compuestos |
+|---|---|---|---|---|
+| Catatumbo A (Tibú) | 458 | 153 · 230 ha | 33 % | bimestral |
+| Catatumbo B (Tibú) | 512 | 63 · 80 ha | 12 % | bimestral |
+| Putumayo A (Puerto Asís) | 214 | 42 · 57 ha | 20 % | **trimestral** (compuerta por nubes) |
+| Control (Sabana de Torres) | 405 | 18 · 26 ha | **4 %** | bimestral |
+Registro ORB+RANSAC: rotación 4° estimada 4,002°, error medio 0,03 px. Desplazamiento entre periodos ≤ 0,14 px.
+
+## Decisiones (no deshacer sin motivo)
+1. Earth Engine = motor de ventanas (computePixels sobre malla UTM exacta). Hansen `2025_v1_13`. Bilineal 20→10 m.
+2. RAG propio (`fusion_rag`); segmentación `SEP_MARCADORES=6`, `UMBRAL_FUSION=0.12`. **No cambiar sin regenerar muestras**: las etiquetas se refieren a `objeto_id`. El pipeline avisa si la segmentación cambió.
+3. Índice heurístico con fracciones dentro del lote (las distancias no discriminan en el frente de deforestación); umbral 0,75 sin calibrar.
+4. Leyenda de etiquetado: se añadieron «Pasto o rastrojo» y «No es lote» a las 4 clases de la propuesta (ver `etiquetado/clases.py`).
+5. Muestra: 6 estratos (capa 1 × banda del índice), 150 obj/ventana con coca y 100 en control, 20 % doble lectura, orden intercalado, lectura ciega.
+6. Ciclo 1: mejor modelo por F1 «coca» en validación por bloques de 1 km; temperatura sobre fuera-de-pliegue; incierto si p máx < 0,50; áreas por estimador estratificado (principio de Olofsson).
+7. Publicación: solo `coca publicar` (redespliega siempre; nunca sintéticos).
+
+## Hallazgos del Ciclo 2 (datos reales)
+- Pérdida de bosque región Catatumbo (50 km): 9.797 ha (2018) → pico 12.051 ha (2021) → 3.262 ha (2025).
+- 2018 poco confiable (10 escenas S2 L2A en la región): marcado `confiable=false`.
+- Cobertura catastral: Catatumbo A 100 % (43 predios grandes), Control 99 %, Catatumbo B 28 %, Putumayo A 11 %.
+- OSM casi vacío en zonas cocaleras (5 vías en Catatumbo A, 0 en Putumayo A): por eso el ocultamiento usa sobre todo
+  la distancia al paisaje abierto principal (derivada de la imagen).
+- Objetos con propensión a ocultamiento alta: Catatumbo A 95, Putumayo A 85, Catatumbo B 21, **Control 7**.
+
+## Pendiente (en orden)
+1. Revisar pestañas Movimiento/Predios del agente de interfaz → `publicar --ciclos c0` (sube también `temporal`).
+2. **Lunes temprano: etiquetado del equipo** (≈1 h por persona). Vigilar κ ≥ 0,6 en el panel.
+3. `entrenar --fuente modal` → revisar resultados → `publicar --ciclos c0,c1`.
+4. Informe LaTeX con figuras desde `runs/`; ensayo de la demo; modo sin conexión.
+5. Confirmar que Sabana de Torres tiene 0 ha en la tabla municipal SIMCI 2024; completar `config/censo.yaml`.
+6. Congelación A: lunes 30-nov 22:00. Aún no hay commits en git (repo inicializado; commits solo con autorización).

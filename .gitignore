@@ -1,0 +1,25 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.env
+node_modules/
+web/dist/
+web/src/tipos/manifiesto.gen.ts.bak
+data/
+runs/
+*.tif
+*.npz
+# LaTeX (el PDF y el .tex del informe sí se versionan)
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.xdv
+*.out
+*.synctex.gz
+*.toc
+
+# Corridas e informes con etiquetas sintéticas: nunca se publican
+informe/*sintetico*/

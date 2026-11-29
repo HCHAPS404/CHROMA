@@ -1,0 +1,259 @@
+"""CLI: ``coca correr``, ``coca servir``, ``coca esquema``."""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import typer
+from rich.console import Console
+
+# La consola de Windows usa cp1252 por defecto; los textos del pipeline llevan → · ≥ etc.
+for _flujo in (sys.stdout, sys.stderr):
+    if hasattr(_flujo, "reconfigure"):
+        _flujo.reconfigure(encoding="utf-8", errors="replace")
+
+app = typer.Typer(add_completion=False, help="Pipeline PDI-COCA")
+con = Console()
+
+
+@app.command()
+def correr(
+    ventana: str = typer.Option("catatumbo_a", help="Nombre en config/ventanas.yaml"),
+    anio: int = typer.Option(2024),
+    ciclo: str = typer.Option("c0"),
+    presupuesto: str = typer.Option("S"),
+    sin_cache: bool = typer.Option(False, help="Volver a descargar de Earth Engine"),
+):
+    """Ejecuta el pipeline completo sobre una ventana y escribe runs/<ciclo>/<ventana>/."""
+    from .pipeline import ejecutar
+
+    ejecutar(ventana=ventana, anio=anio, ciclo=ciclo, presupuesto=presupuesto, usar_cache=not sin_cache)
+
+
+@app.command()
+def muestra(
+    ventanas: str = typer.Option("catatumbo_a,catatumbo_b,putumayo_a,control_a", help="Separadas por coma"),
+    ciclo: str = typer.Option("c0"),
+    n: int = typer.Option(150, help="Objetos por ventana con coca"),
+    n_control: int = typer.Option(100, help="Objetos por ventana de control"),
+):
+    """Genera la muestra estratificada para fotointerpretación (runs/<ciclo>/<ventana>/muestra.json)."""
+    from . import config
+    from .etiquetado.muestra import generar
+
+    total = 0
+    for v in [x.strip() for x in ventanas.split(",") if x.strip()]:
+        rol = config.ventana(v).rol
+        r = generar(ciclo, v, n=n_control if rol == "control" else n)
+        total += r["n"]
+        con.print(f"{v:14s} {r['n']:4d} objetos · {r['n_doble']} doble lectura · estratos "
+                  + ", ".join(f"{h} {d['n_h']}/{d['N_h']}" for h, d in r["estratos"].items()))
+    con.print(f"[green]Total {total} objetos en la muestra")
+
+
+@app.command("etiquetas-bajar")
+def etiquetas_bajar(salida: Path = typer.Option(None, help="Archivo .jsonl de destino")):
+    """Descarga las etiquetas del almacén de Modal a un archivo local (copia de seguridad y entrenamiento)."""
+    from datetime import datetime
+
+    from .config import ajustes
+    from .etiquetado.almacen import AlmacenModal, exportar_jsonl
+
+    salida = salida or ajustes().data / "etiquetas" / f"etiquetas_{datetime.now():%Y%m%d_%H%M}.jsonl"
+    n = exportar_jsonl(AlmacenModal(), salida)
+    con.print(f"[green]{n} etiquetas → {salida}")
+
+
+@app.command()
+def entrenar(
+    fuente: str = typer.Option("modal", help="modal | local | sinteticas | ruta a un .jsonl"),
+    ventanas: str = typer.Option("catatumbo_a,catatumbo_b,putumayo_a,control_a"),
+    origen: str = typer.Option("c0", help="Ciclo cuyas corridas y muestras se usan"),
+    destino: str = typer.Option("c1", help="Ciclo nuevo donde se escriben los resultados"),
+):
+    """Entrena y evalúa los clasificadores (E1–E5, control), calibra y aplica el mejor a todas las ventanas."""
+    from . import config
+    from .etiquetado.rutas import cohen_kappa
+    from .modelos import aplicar as ap
+    from .modelos import clasificar as cl
+    from .modelos import datos as D
+    from .pipeline import _actualizar_indice
+    from .config import ajustes
+
+    lista = [x.strip() for x in ventanas.split(",") if x.strip()]
+    sintetico = fuente == "sinteticas"
+    if sintetico:
+        etiquetas = D.sinteticas(origen, lista)
+        destino = destino if destino != "c1" else "c1_sintetico"
+    elif fuente == "modal":
+        from .etiquetado.almacen import AlmacenModal, exportar_jsonl
+
+        etiquetas = AlmacenModal().todas()
+        exportar_jsonl(AlmacenModal(), ajustes().data / "etiquetas" / f"entreno_{destino}.jsonl")
+    elif fuente == "local":
+        from .etiquetado.almacen import AlmacenSQLite
+
+        etiquetas = AlmacenSQLite(ajustes().data / "etiquetas.db").todas()
+    else:
+        etiquetas = D.leer_jsonl(Path(fuente))
+    con.print(f"{len(etiquetas)} etiquetas ({fuente})")
+    pares = {}
+    for e in sorted(etiquetas, key=lambda x: x.creado):
+        pares.setdefault((e.ventana, e.objeto_id), []).append(e.clase)
+    kappa, _ = cohen_kappa([(c[0], c[1]) for c in pares.values() if len(c) >= 2])
+
+    df = D.conjunto(origen, lista, etiquetas)
+    titulos = {v: config.ventana(v).titulo for v in lista}
+    roles = {v: config.ventana(v).rol for v in lista}
+    res, final = cl.experimentos(df, destino, sintetico, kappa, titulos, roles, {})
+    ha_mapa = ap.aplicar(final["modelo"], final["temperatura"], final["clases"], lista, origen, destino,
+                         cl.UMBRAL_INCIERTO, sintetico)
+    for a in res.areas:
+        a.ha_mapa = round(ha_mapa.get(a.ventana, 0.0), 2)
+    ap.guardar_resultado(res, destino)
+    from .salidas import predios as pr
+
+    for v in lista:  # la señal por predio se recalcula con los candidatos del modelo
+        try:
+            pr.actualizar_ventana(destino, v)
+        except Exception as exc:  # el catastro es contexto: su falla no invalida el entrenamiento
+            con.print(f"[yellow]Predios de {v} no actualizados: {exc}")
+    _actualizar_indice(ajustes().runs)
+    con.print(f"[green]Mejor modelo: {res.mejor_modelo} · T = {res.temperatura:.3f} → runs/{destino}/")
+    for h in res.hipotesis:
+        con.print(f"  {h.id} {h.resultado}: {h.evidencia}")
+    for a in res.areas:
+        con.print(f"  {a.ventana:12s} coca (referencia) {a.ha:7.1f} ha IC95 [{a.ic95[0]:.1f}, {a.ic95[1]:.1f}] · mapa {a.ha_mapa:.1f} ha")
+
+
+@app.command()
+def predios(
+    ciclo: str = typer.Option("c0"),
+    ventanas: str = typer.Option("catatumbo_a,catatumbo_b,putumayo_a,control_a"),
+):
+    """Descarga el catastro IGAC, lo cruza con los lotes candidatos del ciclo y lo añade a cada manifiesto."""
+    from .salidas import predios as pr
+
+    for v in [x.strip() for x in ventanas.split(",") if x.strip()]:
+        info = pr.actualizar_ventana(ciclo, v)
+        con.print(f"{v:12s} {info['predios']:4d} predios · cobertura {info['cobertura_catastral']:.0%} · "
+                  f"{info['predios_con_senal']} con señal · agro sin catastro {info['frac_agro_sin_catastro']:.0%}")
+
+
+@app.command()
+def temporal(
+    regiones: str = typer.Option("catatumbo,putumayo,control", help="Claves de config/regiones.yaml"),
+    ventanas: str = typer.Option("catatumbo_a,catatumbo_b,putumayo_a,control_a", help="Ventanas a 10 m"),
+    desde: int = typer.Option(2018),
+    hasta: int = typer.Option(2025),
+):
+    """Genera la línea de tiempo anual (movimiento satelital) de regiones y ventanas."""
+    import yaml
+
+    from . import config
+    from .config import RAIZ, ajustes
+    from .malla import Malla
+    from .pipeline import _actualizar_indice
+    from .salidas.temporal import generar
+
+    anios = list(range(desde, hasta + 1))
+    regs = yaml.safe_load((RAIZ / "config" / "regiones.yaml").read_text(encoding="utf-8"))
+    vent = [v.strip() for v in ventanas.split(",") if v.strip()]
+    for r in [x.strip() for x in regiones.split(",") if x.strip()]:
+        c = regs[r]
+        m = Malla.desde_centro(c["lon"], c["lat"], c["km"], c["epsg"], c["resolucion_m"])
+        dentro = [v for v in vent if config.ventana(v).region == r]
+        generar(f"region_{r}", c["titulo"], "region", m, anios, c.get("municipio_censo"), dentro)
+    for v in vent:
+        cfg = config.ventana(v)
+        m = Malla.desde_centro(cfg.lon, cfg.lat, cfg.km, cfg.epsg, 10)
+        muni = {"catatumbo": "Tibú", "putumayo": "Puerto Asís"}.get(cfg.region)
+        generar(f"ventana_{v}", cfg.titulo, "ventana", m, anios, muni, [v])
+    _actualizar_indice(ajustes().runs)
+    con.print("[green]Líneas de tiempo listas en runs/temporal/")
+
+
+@app.command()
+def informe(
+    ciclo: str = typer.Option("c1", help="Ciclo cuyos artefactos se usan"),
+    ventana: str = typer.Option("catatumbo_a", help="Ventana principal para la sección de métodos"),
+    compilar: bool = typer.Option(True, help="Compilar con latexmk -xelatex"),
+):
+    """Genera el informe técnico (LaTeX/PDF) a partir de los artefactos del ciclo."""
+    from .informe import generar
+
+    ruta = generar(ciclo, ventana_principal=ventana, compilar=compilar)
+    con.print(f"[green]Informe → {ruta}")
+
+
+@app.command()
+def publicar(
+    ciclos: str = typer.Option("c0", help="Ciclos a publicar, separados por coma (p. ej. c0,c1)"),
+):
+    """Sube artefactos a Modal y redespliega. Las corridas sintéticas nunca se publican.
+
+    El redespliegue es obligatorio: el contenedor solo ve los archivos nuevos del volumen al
+    reiniciarse. Las etiquetas no se pierden (viven en un modal.Dict); las reservas de la cola sí.
+    """
+    import subprocess
+    import tempfile
+
+    from .config import RAIZ, ajustes
+    from .manifiesto import Indice
+
+    lista = [c.strip() for c in ciclos.split(",") if c.strip()]
+    if any("sintetico" in c for c in lista):
+        con.print("[red]Las corridas sintéticas no se publican.")
+        raise typer.Exit(1)
+    modal = str(Path(sys.executable).parent / ("modal.exe" if sys.platform == "win32" else "modal"))
+    runs = ajustes().runs
+    indice = Indice.model_validate_json((runs / "index.json").read_text(encoding="utf-8"))
+    filtrado = Indice(corridas=[c for c in indice.corridas if c.ciclo in lista],
+                      modelos=[m for m in indice.modelos if m.split("/")[0] in lista],
+                      temporales=indice.temporales)
+    if indice.temporales:
+        lista = [*lista, "temporal"]
+    for c in lista:
+        if not (runs / c).exists():
+            con.print(f"[red]No existe runs/{c}")
+            raise typer.Exit(1)
+        con.print(f"Subiendo runs/{c} …")
+        subprocess.run([modal, "volume", "put", "pdi-coca-runs", str(runs / c), f"/runs/{c}", "--force"], check=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        ruta = Path(tmp) / "index.json"
+        ruta.write_text(filtrado.model_dump_json(indent=1), encoding="utf-8")
+        subprocess.run([modal, "volume", "put", "pdi-coca-runs", str(ruta), "/runs/index.json", "--force"], check=True)
+    con.print(f"[green]Índice publicado: {len(filtrado.corridas)} corridas, {len(filtrado.modelos)} resultados de modelos")
+    subprocess.run([modal, "deploy", str(RAIZ / "src" / "coca" / "remoto" / "modal_app.py")], check=True)
+
+
+@app.command()
+def servir(puerto: int = 8000, recargar: bool = False):
+    """Sirve la API y los artefactos en http://localhost:<puerto>."""
+    import uvicorn
+
+    uvicorn.run("coca.api:app", host="127.0.0.1", port=puerto, reload=recargar)
+
+
+@app.command()
+def esquema(salida: Path = typer.Option(Path("web/src/tipos/manifiesto.schema.json"))):
+    """Exporta el JSON Schema del manifiesto (fuente de los tipos TypeScript)."""
+    from .manifiesto import Indice, LineaTiempo, Manifiesto, ResultadoModelos
+
+    esquema = Manifiesto.model_json_schema()
+    extra = {}
+    for nombre, modelo in (("Indice", Indice), ("ResultadoModelos", ResultadoModelos), ("LineaTiempo", LineaTiempo)):
+        s = modelo.model_json_schema()
+        # Las definiciones anidadas se suben al nivel superior para que las $ref resuelvan
+        extra.update(s.pop("$defs", {}))
+        extra[nombre] = s
+    esquema["$defs"] = {**esquema.get("$defs", {}), **extra}
+    salida.parent.mkdir(parents=True, exist_ok=True)
+    salida.write_text(json.dumps(esquema, ensure_ascii=False, indent=2), encoding="utf-8")
+    con.print(f"[green]Esquema escrito en {salida}")
+
+
+if __name__ == "__main__":
+    app()

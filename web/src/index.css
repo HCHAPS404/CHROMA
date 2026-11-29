@@ -1,0 +1,168 @@
+@import 'tailwindcss';
+/* En una capa de cascada: si no, sus reglas (p. ej. position: relative) ganarían a las utilidades. */
+@import 'maplibre-gl/dist/maplibre-gl.css' layer(base);
+
+/* Tokens de diseño: un solo acento, superficies escalonadas, texto en tres niveles.
+   Los valores cambian con [data-tema]; las utilidades de Tailwind apuntan a las variables. */
+:root,
+[data-tema='oscuro'] {
+  --fondo: #0a0f17;
+  --superficie: #111824;
+  --superficie-2: #172030;
+  --superficie-3: #1e293b;
+  --borde: #243044;
+  --borde-fuerte: #334155;
+  --texto: #e6ebf2;
+  --texto-2: #a3afc2;
+  --texto-3: #6b778a;
+  --acento: #2dd4bf;
+  --acento-texto: #04201d;
+  --acento-suave: rgb(45 212 191 / 0.14);
+  --aviso: #f5b84c;
+  --aviso-suave: rgb(245 184 76 / 0.12);
+  --peligro: #f87171;
+  --peligro-suave: rgb(248 113 113 / 0.12);
+  --sombra: 0 8px 32px rgb(0 0 0 / 0.45);
+  color-scheme: dark;
+}
+
+[data-tema='claro'] {
+  --fondo: #eef1f5;
+  --superficie: #ffffff;
+  --superficie-2: #f5f7fa;
+  --superficie-3: #e9edf2;
+  --borde: #dce2ea;
+  --borde-fuerte: #c3ccd8;
+  --texto: #0f1724;
+  --texto-2: #475467;
+  --texto-3: #6b7686;
+  --acento: #0d9488;
+  --acento-texto: #ffffff;
+  --acento-suave: rgb(13 148 136 / 0.1);
+  --aviso: #b45309;
+  --aviso-suave: rgb(180 83 9 / 0.09);
+  --peligro: #dc2626;
+  --peligro-suave: rgb(220 38 38 / 0.08);
+  --sombra: 0 8px 28px rgb(15 23 36 / 0.12);
+  color-scheme: light;
+}
+
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', 'Consolas', monospace;
+  --color-fondo: var(--fondo);
+  --color-superficie: var(--superficie);
+  --color-superficie-2: var(--superficie-2);
+  --color-superficie-3: var(--superficie-3);
+  --color-borde: var(--borde);
+  --color-borde-fuerte: var(--borde-fuerte);
+  --color-texto: var(--texto);
+  --color-texto-2: var(--texto-2);
+  --color-texto-3: var(--texto-3);
+  --color-acento: var(--acento);
+  --color-acento-texto: var(--acento-texto);
+  --color-acento-suave: var(--acento-suave);
+  --color-aviso: var(--aviso);
+  --color-aviso-suave: var(--aviso-suave);
+  --color-peligro: var(--peligro);
+  --color-peligro-suave: var(--peligro-suave);
+  --shadow-flotante: var(--sombra);
+  --animate-entrar: entrar 180ms ease-out;
+  --animate-brillo: brillo 1.4s ease-in-out infinite;
+
+  @keyframes entrar {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes brillo {
+    0%,
+    100% {
+      opacity: 0.5;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+}
+
+@layer base {
+  html,
+  body,
+  #raiz {
+    height: 100%;
+  }
+  body {
+    @apply bg-fondo text-texto font-sans antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+    overflow: hidden;
+  }
+  :focus-visible {
+    outline: 2px solid var(--acento);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--acento-suave);
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--borde-fuerte) transparent;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility pixelado {
+  image-rendering: pixelated;
+}
+
+/* Controles de MapLibre armonizados con el tema */
+.maplibregl-ctrl-group {
+  background: var(--superficie) !important;
+  border: 1px solid var(--borde);
+  box-shadow: var(--sombra) !important;
+}
+.maplibregl-ctrl-group button + button {
+  border-top-color: var(--borde) !important;
+}
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: var(--icono-filtro, none);
+}
+[data-tema='oscuro'] .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: invert(0.9);
+}
+.maplibregl-ctrl-attrib {
+  background: color-mix(in srgb, var(--superficie) 80%, transparent) !important;
+  color: var(--texto-3) !important;
+  font-size: 10px;
+}
+.maplibregl-ctrl-attrib a {
+  color: var(--texto-2) !important;
+}
+.maplibregl-ctrl-attrib-button {
+  filter: var(--icono-filtro, none);
+}
+[data-tema='oscuro'] .maplibregl-ctrl-attrib-button {
+  filter: invert(0.85);
+}
+.maplibregl-ctrl-scale {
+  background: color-mix(in srgb, var(--superficie) 80%, transparent);
+  border-color: var(--texto-2);
+  color: var(--texto-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

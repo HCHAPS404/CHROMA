@@ -1,0 +1,440 @@
+{
+  "version_esquema": "1",
+  "ciclo": "c0",
+  "presupuesto": "S",
+  "creado": "2026-11-29T21:26:19+00:00",
+  "duracion_total_s": 12.3,
+  "ventana": {
+    "nombre": "fixture",
+    "titulo": "Fixture sintético — Tibú",
+    "region": "catatumbo",
+    "rol": "coca",
+    "lon": -72.85,
+    "lat": 8.75,
+    "km": 5.0,
+    "anio": 2024,
+    "epsg": 32618,
+    "ancho": 500,
+    "alto": 500,
+    "resolucion_m": 10.0,
+    "transform": [
+      10.0,
+      0.0,
+      734020.0,
+      0.0,
+      -10.0,
+      970390.0
+    ],
+    "esquinas_wgs84": [
+      [
+        -72.87266131492365,
+        8.772740661848845
+      ],
+      [
+        -72.82723144529218,
+        8.772481886442854
+      ],
+      [
+        -72.82749361099572,
+        8.727288549827879
+      ],
+      [
+        -72.87291800925554,
+        8.727545972012956
+      ]
+    ],
+    "bbox_wgs84": [
+      -72.87291800925554,
+      8.727288549827879,
+      -72.82723144529218,
+      8.772740661848845
+    ]
+  },
+  "etapas": [
+    {
+      "id": "compuesto",
+      "orden": 1,
+      "titulo": "Compuesto y realce",
+      "grupo": "realce",
+      "tema_temario": "Operaciones de punto y color",
+      "semana": [
+        3,
+        6
+      ],
+      "descripcion": "Estiramiento por percentiles y gamma sobre el compuesto RGB. Solo para visualización.",
+      "formula": null,
+      "parametros": {
+        "percentil_bajo": 2,
+        "percentil_alto": 98,
+        "gamma": 0.8
+      },
+      "metricas": {
+        "contraste_rms": 0.21
+      },
+      "vistas": [
+        {
+          "id": "rgb",
+          "titulo": "Compuesto RGB",
+          "archivo": "etapas/compuesto/rgb.png",
+          "rol": "entrada",
+          "descripcion": null
+        },
+        {
+          "id": "realce",
+          "titulo": "Realzado",
+          "archivo": "etapas/compuesto/realce.png",
+          "rol": "salida",
+          "descripcion": null
+        }
+      ],
+      "histogramas": [],
+      "duracion_s": 1.2
+    },
+    {
+      "id": "ndvi",
+      "orden": 2,
+      "titulo": "NDVI y umbral de Otsu",
+      "grupo": "segmentacion",
+      "tema_temario": "Umbral fijo, Otsu y adaptativo",
+      "semana": [
+        4
+      ],
+      "descripcion": "Índice de vegetación y separación vegetación / no vegetación por Otsu.",
+      "formula": "NDVI = (B8 − B4) / (B8 + B4)",
+      "parametros": {
+        "metodo": "otsu",
+        "bins": 256
+      },
+      "metricas": {
+        "umbral": 0.55,
+        "fraccion_vegetacion": 0.515584
+      },
+      "vistas": [
+        {
+          "id": "ndvi",
+          "titulo": "NDVI",
+          "archivo": "etapas/ndvi/ndvi.png",
+          "rol": "entrada",
+          "descripcion": null
+        },
+        {
+          "id": "mascara",
+          "titulo": "Máscara Otsu",
+          "archivo": "etapas/ndvi/mascara.png",
+          "rol": "salida",
+          "descripcion": null
+        }
+      ],
+      "histogramas": [
+        {
+          "etiqueta": "NDVI medio anual",
+          "bordes": [
+            -0.2,
+            -0.17500000000000002,
+            -0.15000000000000002,
+            -0.125,
+            -0.10000000000000002,
+            -0.07500000000000002,
+            -0.05000000000000002,
+            -0.025000000000000022,
+            -2.7755575615628914e-17,
+            0.024999999999999967,
+            0.04999999999999996,
+            0.07499999999999996,
+            0.09999999999999998,
+            0.12499999999999994,
+            0.14999999999999997,
+            0.17499999999999993,
+            0.19999999999999996,
+            0.22499999999999998,
+            0.24999999999999994,
+            0.27499999999999997,
+            0.29999999999999993,
+            0.3249999999999999,
+            0.3499999999999999,
+            0.37499999999999994,
+            0.39999999999999997,
+            0.425,
+            0.4499999999999999,
+            0.4749999999999999,
+            0.49999999999999994,
+            0.5249999999999999,
+            0.5499999999999998,
+            0.575,
+            0.5999999999999999,
+            0.625,
+            0.6499999999999999,
+            0.6749999999999998,
+            0.7,
+            0.7249999999999999,
+            0.75,
+            0.7749999999999999,
+            0.7999999999999998,
+            0.825,
+            0.8499999999999999,
+            0.875,
+            0.8999999999999999,
+            0.925,
+            0.95,
+            0.9749999999999999,
+            1.0
+          ],
+          "conteos": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            6,
+            26,
+            72,
+            181,
+            287,
+            401,
+            494,
+            537,
+            535,
+            562,
+            552,
+            646,
+            714,
+            770,
+            861,
+            924,
+            965,
+            871,
+            809,
+            725,
+            614,
+            613,
+            597,
+            604,
+            602,
+            525,
+            484,
+            348,
+            199,
+            73,
+            23,
+            3,
+            1,
+            0
+          ],
+          "umbral": 0.55,
+          "umbral_etiqueta": "Otsu"
+        }
+      ],
+      "duracion_s": 0.4
+    },
+    {
+      "id": "fourier",
+      "orden": 3,
+      "titulo": "Espectro de Fourier",
+      "grupo": "frecuencia",
+      "tema_temario": "Transformada de Fourier 2D",
+      "semana": [
+        9,
+        10
+      ],
+      "descripcion": "Magnitud logarítmica del espectro 2D del NDVI.",
+      "formula": "F(u,v) = Σ f(x,y) e^(−j2π(ux/M + vy/N))",
+      "parametros": {},
+      "metricas": {},
+      "vistas": [
+        {
+          "id": "espectro",
+          "titulo": "log |F(u,v)|",
+          "archivo": "etapas/fourier/espectro.png",
+          "rol": "figura",
+          "descripcion": null
+        }
+      ],
+      "histogramas": [],
+      "duracion_s": 0.3
+    }
+  ],
+  "capas": [
+    {
+      "id": "rgb",
+      "titulo": "Color verdadero 2024",
+      "grupo": "base",
+      "archivo": "capas/rgb.png",
+      "leyenda": {
+        "tipo": "categorica",
+        "titulo": "Compuesto",
+        "unidad": null,
+        "minimo": null,
+        "maximo": null,
+        "colores": [],
+        "entradas": [
+          {
+            "valor": "rgb",
+            "color": "#4a6a3a",
+            "etiqueta": "B4-B3-B2"
+          }
+        ]
+      },
+      "descripcion": null,
+      "opacidad": 1.0,
+      "visible": true
+    },
+    {
+      "id": "ndvi",
+      "titulo": "NDVI medio",
+      "grupo": "indices",
+      "archivo": "capas/ndvi.png",
+      "leyenda": {
+        "tipo": "continua",
+        "titulo": "NDVI",
+        "unidad": null,
+        "minimo": -0.2,
+        "maximo": 0.95,
+        "colores": [
+          "#a50026",
+          "#f46d43",
+          "#fee08b",
+          "#a6d96a",
+          "#1a9850"
+        ],
+        "entradas": []
+      },
+      "descripcion": "NDVI medio anual.",
+      "opacidad": 0.85,
+      "visible": false
+    },
+    {
+      "id": "calor",
+      "titulo": "Mapa de calor (heurístico)",
+      "grupo": "patron",
+      "archivo": "capas/calor.png",
+      "leyenda": {
+        "tipo": "continua",
+        "titulo": "Intensidad",
+        "unidad": null,
+        "minimo": 0.0,
+        "maximo": 1.0,
+        "colores": [
+          "#0d0887",
+          "#7e03a8",
+          "#cc4778",
+          "#f89540",
+          "#f0f921"
+        ],
+        "entradas": []
+      },
+      "descripcion": "Densidad del puntaje heurístico de patrón compatible.",
+      "opacidad": 0.85,
+      "visible": false
+    }
+  ],
+  "vectores": [
+    {
+      "id": "lotes",
+      "titulo": "Lotes candidatos",
+      "grupo": "patron",
+      "archivo": "vectores/lotes.geojson",
+      "geometria": "poligono",
+      "campos": [
+        {
+          "id": "id",
+          "titulo": "Objeto",
+          "tipo": "numero",
+          "unidad": null,
+          "decimales": 0
+        },
+        {
+          "id": "area_ha",
+          "titulo": "Área",
+          "tipo": "numero",
+          "unidad": "ha",
+          "decimales": 2
+        },
+        {
+          "id": "puntaje",
+          "titulo": "Puntaje heurístico",
+          "tipo": "numero",
+          "unidad": null,
+          "decimales": 2
+        },
+        {
+          "id": "rectangularidad",
+          "titulo": "Rectangularidad",
+          "tipo": "numero",
+          "unidad": null,
+          "decimales": 2
+        },
+        {
+          "id": "clase",
+          "titulo": "Clase",
+          "tipo": "texto",
+          "unidad": null,
+          "decimales": 2
+        }
+      ],
+      "campo_color": "puntaje",
+      "leyenda": {
+        "tipo": "continua",
+        "titulo": "Puntaje heurístico",
+        "unidad": null,
+        "minimo": 0.0,
+        "maximo": 1.0,
+        "colores": [
+          "#0d0887",
+          "#7e03a8",
+          "#cc4778",
+          "#f89540",
+          "#f0f921"
+        ],
+        "entradas": []
+      },
+      "descripcion": null,
+      "visible": false
+    }
+  ],
+  "cifras": [
+    {
+      "id": "lotes",
+      "titulo": "Lotes candidatos",
+      "valor": 4,
+      "unidad": null,
+      "nota": null
+    },
+    {
+      "id": "area",
+      "titulo": "Área candidata",
+      "valor": 3.21,
+      "unidad": "ha",
+      "nota": "Sin corregir por matriz de confusión."
+    },
+    {
+      "id": "objetos",
+      "titulo": "Objetos segmentados",
+      "valor": 1243,
+      "unidad": null,
+      "nota": null
+    },
+    {
+      "id": "veg",
+      "titulo": "Fracción vegetada",
+      "valor": 0.62,
+      "unidad": null,
+      "nota": null
+    }
+  ],
+  "advertencias": [
+    "Patrón compatible con coca: candidato a revisión, no identificación.",
+    "Ciclo 0 sin etiquetas: no hay métricas de desempeño todavía."
+  ],
+  "fuentes": [
+    "Fixture sintético generado por web/scripts/fixture.py"
+  ]
+}
