@@ -3,6 +3,11 @@
 Última actualización: domingo 29-nov-2026, ~19:00. Plan completo en `PLAN.md` (§10 ciclos, §14 auditoría).
 Guía para el equipo: `GUIA_ETIQUETADO.md`.
 
+## Repositorio
+- **CHROMA** (nombre del proyecto): https://github.com/HCHAPS404/CHROMA (público), rama `main`.
+- Identidad git local: `hchaps404 <helmut.chs@gmail.com>`. Etiqueta `ciclo-0` = estado del 29-nov (noche).
+- Nunca se versionan: `.env` (clave), datos (`C:\datos\pdi-coca`), corridas e informes sintéticos.
+
 ## Resumen
 - **Ciclo 0 completo** en 4 ventanas (Catatumbo A y B, Putumayo A, Control Sabana de Torres), **22 etapas PDI**
   (incluye registro ORB/RANSAC, Hough, GLCM, desmezcla y ocultamiento).
@@ -72,9 +77,10 @@ Registro ORB+RANSAC: rotación 4° estimada 4,002°, error medio 0,03 px. Despla
 - Objetos con propensión a ocultamiento alta: Catatumbo A 95, Putumayo A 85, Catatumbo B 21, **Control 7**.
 
 ## Pendiente (en orden)
-1. Revisar pestañas Movimiento/Predios del agente de interfaz → `publicar --ciclos c0` (sube también `temporal`).
+1. ~~Pestañas Movimiento/Predios~~ — listas y publicadas (8 pestañas, 23/23 casos de humo).
 2. **Lunes temprano: etiquetado del equipo** (≈1 h por persona). Vigilar κ ≥ 0,6 en el panel.
 3. `entrenar --fuente modal` → revisar resultados → `publicar --ciclos c0,c1`.
-4. Informe LaTeX con figuras desde `runs/`; ensayo de la demo; modo sin conexión.
+4. Informe: `coca informe --ciclo c1` (generador listo; c0 = 11 p.). Revisar figuras de fondo oscuro para impresión.
+   Ensayo de la demo; modo sin conexión.
 5. Confirmar que Sabana de Torres tiene 0 ha en la tabla municipal SIMCI 2024; completar `config/censo.yaml`.
-6. Congelación A: lunes 30-nov 22:00. Aún no hay commits en git (repo inicializado; commits solo con autorización).
+6. Congelación A: lunes 30-nov 22:00 → commit + etiqueta `congelacion-a` y push a CHROMA.
