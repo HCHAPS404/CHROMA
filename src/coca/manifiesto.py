@@ -249,6 +249,81 @@ class ResultadoModelos(BaseModel):
     advertencias: list[str] = Field(default_factory=list)
 
 
+# ---------------------------------------------------------------------------- patrones de textura
+class RasgoClave(BaseModel):
+    rasgo: str
+    titulo: str
+    familia: str
+    efecto: float = Field(description="Diferencia grupo − resto, en desviaciones estándar (d de Cohen)")
+    frase: str = Field(description="Cómo se ve ese rasgo en palabras")
+
+
+class PrototipoPatron(BaseModel):
+    ventana: str
+    objeto_id: int
+    distancia: float = Field(description="Distancia al centro del grupo (0 = el más típico)")
+
+
+class GrupoPatron(BaseModel):
+    id: int
+    n: int
+    fraccion: float
+    clase_asignada: str | None = Field(default=None, description="Clase visual asignada a este grupo (por mayoría humana)")
+    pureza: float | None = Field(default=None, description="Fracción de lotes etiquetados por humanos que coinciden")
+    n_etiquetados: int = 0
+    resumen: str = Field(description="El patrón en una frase")
+    descripcion: list[str]
+    rasgos_clave: list[RasgoClave]
+    prototipos: list[PrototipoPatron]
+
+
+class PruebaRepresentacion(BaseModel):
+    representacion: str
+    k: int
+    silueta: float
+    estabilidad: float
+    puntaje: float
+    elegida: bool = False
+
+
+class RasgoGlobal(BaseModel):
+    rasgo: str
+    titulo: str
+    familia: str
+    F: float
+
+
+class ValidacionPatrones(BaseModel):
+    n: int = Field(description="Lotes con etiqueta humana a ciegas usados (4 clases visuales)")
+    exactitud: float
+    ic95: list[float]
+    kappa: float
+    por_clase: dict[str, float]
+    matriz: list[list[int]]
+    clases: list[str]
+    exactitud_rf: float = Field(description="Referencia: bosque aleatorio sobre los mismos rasgos de textura")
+    ic95_rf: list[float]
+    n_excluidos: int = Field(description="Lotes humanos «incierto» o «no es lote», fuera de esta medida")
+    nota: str
+
+
+class ResultadoPatrones(BaseModel):
+    ciclo: str
+    creado: str
+    n_objetos: int
+    n_sin_foto: int
+    representacion: str
+    k: int
+    n_rasgos: int
+    grupos: list[GrupoPatron]
+    pruebas: list[PruebaRepresentacion]
+    rasgos_globales: list[RasgoGlobal]
+    umbral_rareza: float
+    n_raros: int
+    validacion: ValidacionPatrones | None = None
+    advertencias: list[str] = Field(default_factory=list)
+
+
 # ---------------------------------------------------------------------------- movimiento satelital
 class Fotograma(BaseModel):
     anio: int
@@ -299,3 +374,5 @@ class Indice(BaseModel):
                                description="Rutas (relativas a /data) de resultados de modelos: <ciclo>/modelos/resultado.json")
     temporales: list[str] = Field(default_factory=list,
                                   description="Rutas (relativas a /data) de líneas de tiempo: temporal/<id>/linea.json")
+    patrones: list[str] = Field(default_factory=list,
+                                description="Rutas (relativas a /data) de resultados de patrones: <ciclo>/patrones/resumen.json")

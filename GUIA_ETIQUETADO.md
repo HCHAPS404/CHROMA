@@ -58,8 +58,16 @@ paréntesis) la hace el análisis después.
 5. Unos **10–15 s por objeto**. Si tardas más de 30 s, decide con certeza baja o salta.
 6. Trabaja en **bloques de 45 minutos** con pausa: después de eso la calidad cae.
 
-## Meta
-550 objetos en 4 ventanas (110 con doble lectura) ≈ 660 lecturas. Con tres personas, **~1 hora cada una**.
+## Meta (cambió el 30-nov)
+Ya no hace falta etiquetar los 550. El análisis automático de textura propone la clase de cada lote y **tu
+etiquetado a ciegas sirve para medir qué tan bien acierta**: con **100–150 lotes** (≈ 30–40 min) alcanza para
+medir su exactitud con intervalo de confianza. La cola ya viene ordenada para que cualquier tramo inicial sea
+una muestra equilibrada, así que puedes parar cuando quieras. Más etiquetas = intervalos más estrechos.
+Los lotes «raros» (que el sistema no logra ubicar en ningún grupo) se revisan aparte, en la pestaña
+**Patrones**, viendo las referencias; esa revisión no cuenta para la medida a ciegas.
+
+Referencia original (si se quisiera etiquetar todo): 550 objetos (110 con doble lectura) ≈ 660 lecturas,
+**~1 hora cada una** con tres personas.
 El panel derecho muestra el avance del equipo, tu ritmo y el acuerdo κ (objetivo ≥ 0,6; si queda por
 debajo, se revisa la leyenda antes de entrenar).
 

@@ -30,6 +30,9 @@ $P = "C:\datos\pdi-coca\.venv\Scripts\python.exe"        # usar este python (uv 
 & $P -m coca.cli entrenar --fuente modal               # Ciclo 1 con etiquetas reales → runs/c1
 & $P -m coca.cli entrenar --fuente sinteticas          # prueba de mecánica → runs/c1_sintetico
 & $P -m coca.cli etiquetas-bajar                       # copia de seguridad de las etiquetas de Modal (.jsonl)
+& $P -m coca.cli alta-res                              # recortes Esri de cada lote (local; ~4 min)
+& $P -m coca.cli patrones --k 6                        # grupos de textura (rasgos en caché; sin --k corre las pruebas)
+& $P -m coca.cli patrones-validar --fuente modal       # exactitud vs etiquetas a ciegas; fija clase por grupo
 & $P -m coca.cli temporal                              # líneas de tiempo 2018–2025 (~12 min; caché)
 & $P -m coca.cli predios --ciclo c1                    # catastro × candidatos (también corre solo tras correr/entrenar)
 & $P -m coca.cli publicar --ciclos c0,c1               # sube a Modal y redespliega (rechaza sintéticos)
@@ -70,6 +73,30 @@ Registro ORB+RANSAC: rotación 4° estimada 4,002°, error medio 0,03 px. Despla
 5. Muestra: 6 estratos (capa 1 × banda del índice), 150 obj/ventana con coca y 100 en control, 20 % doble lectura, orden intercalado, lectura ciega.
 6. Ciclo 1: mejor modelo por F1 «coca» en validación por bloques de 1 km; temperatura sobre fuera-de-pliegue; incierto si p máx < 0,50; áreas por estimador estratificado (principio de Olofsson).
 7. Publicación: solo `coca publicar` (redespliega siempre; nunca sintéticos).
+
+## Patrones de textura en alta resolución (nuevo, 30-nov) — clasificador autónomo + humano solo en lo raro
+Idea: medir la textura de cada lote en imagen Esri (~0,6 m/px), descubrir grupos de patrones, dar sus prototipos
+y señalar los lotes raros; el humano valida una muestra y revisa solo lo raro. Etiquetar 550 deja de ser necesario:
+bastan ~100–150 a ciegas para medir el error.
+- `coca alta-res` descarga 1.589 recortes de 640 px a `C:\datos\pdi-coca\alta_res\` (164 MB, **nunca al repo**; teselas en caché).
+- `src/coca/pdi/textura_hr.py`: 75 rasgos en 7 familias (color y contraste con el vecino, variación local, GLCM,
+  LBP, Fourier con **periodicidad**, copas/sombras con DoG, Gabor). `modelos/patrones.py`: descubrimiento.
+- `coca patrones [--k N]`: prueba 3 representaciones × k = 4…12 (silueta + estabilidad por remuestreo), agrupa, describe
+  cada grupo en palabras, elige 8 prototipos diversos y marca raros. `coca patrones-validar` mide la exactitud contra las
+  etiquetas humanas a ciegas (validación cruzada por bloques de 1 km, referencia RF) y fija la clase de cada grupo por mayoría.
+- Etiquetas con `modo`: «ciego» (validación) o «revision» (con referencias a la vista; no entran a κ ni a la exactitud).
+- API: `/api/crops/{ventana}/{id}.jpg?contorno=1&tam=&k=` (exige la clave) y `/api/patrones/raros`.
+- **Resultado (c0, 1.586 lotes):** manual k = 6 (silueta 0,17, estabilidad 0,92); los rasgos manuales superan a la ResNet-18
+  (silueta 0,09). Rasgos que más separan: bordes internos, copas/ha, variación local. 276 raros.
+  Grupo 6 = palma/cuadrícula (limpio); G2 = potrero liso; G5 = vegetación densa/foto vieja; G4 = grano muy fino
+  (candidato a «textura fina», por validar). Silueta baja: las texturas son un continuo, no islas.
+- Nube: recortes en el volumen privado `pdi-coca-alta` (`/crops`), solo se sirven con la clave.
+
+## Trampas conocidas
+- **Git Bash convierte `/ruta` en `C:/Program Files/Git/ruta`** en los argumentos de `modal volume put/get/ls`. Usar PowerShell,
+  o `export MSYS_NO_PATHCONV=1` antes. `coca publicar` no tiene el problema (llama a modal desde Python).
+- `uv run`/`uv sync` fallan si `coca.exe` está en uso (servidor corriendo): usar `C:\datos\pdi-coca\.venv\Scripts\python.exe -m coca.cli …`.
+- Cambiar la segmentación invalida las etiquetas (se refieren a `objeto_id`): el pipeline avisa.
 
 ## Hallazgos del Ciclo 2 (datos reales)
 - Pérdida de bosque región Catatumbo (50 km): 9.797 ha (2018) → pico 12.051 ha (2021) → 3.262 ha (2025).

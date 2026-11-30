@@ -346,16 +346,19 @@ export function PanelEtiquetado() {
   )
 }
 
-function BotonClase({
+export function BotonClase({
   clase,
   habilitado,
   abierta,
   alAbrir,
+  alElegir,
 }: {
   clase: ClaseEtiqueta
   habilitado: boolean
   abierta: boolean
   alAbrir: () => void
+  /** Acción al elegir la clase; por defecto etiqueta a ciegas (lo que hace esta pestaña). */
+  alElegir?: () => void
 }) {
   return (
     <div className={clsx('overflow-hidden rounded-md border transition-colors', abierta ? 'border-borde-fuerte bg-superficie-2' : 'border-borde')}>
@@ -363,7 +366,7 @@ function BotonClase({
         <button
           type="button"
           disabled={!habilitado}
-          onClick={() => useEtiquetado.getState().etiquetar(clase.id)}
+          onClick={alElegir ?? (() => useEtiquetado.getState().etiquetar(clase.id))}
           title={clase.descripcion}
           className="group flex min-w-0 flex-1 items-center gap-2.5 px-2.5 py-1 text-left transition-colors hover:bg-superficie-3 disabled:cursor-not-allowed disabled:opacity-45"
         >
@@ -496,7 +499,7 @@ function Dato({ titulo, valor }: { titulo: string; valor: string }) {
 
 // ------------------------------------------------------------------ identificación
 
-function DialogoAnotador() {
+export function DialogoAnotador() {
   const abierto = useEtiquetado((s) => s.dialogoAbierto)
   const anotador = useEtiquetado((s) => s.anotador)
   const claveGuardada = useEtiquetado((s) => s.clave)

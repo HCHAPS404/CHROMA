@@ -175,6 +175,69 @@ def temporal(
     con.print("[green]Líneas de tiempo listas en runs/temporal/")
 
 
+@app.command("alta-res")
+def alta_res_cmd(
+    ciclo: str = typer.Option("c0"),
+    ventanas: str = typer.Option("catatumbo_a,catatumbo_b,putumayo_a,control_a"),
+):
+    """Descarga la imagen de muy alta resolución (Esri) de cada lote. Solo local: no se versiona ni se publica."""
+    from .ingesta import alta_res
+
+    meta = alta_res.descargar(ciclo, [v.strip() for v in ventanas.split(",") if v.strip()])
+    con.print(f"[green]{len(meta)} recortes · {int((meta['frac_teselas_validas'] < 1).sum())} con teselas faltantes")
+
+
+@app.command()
+def patrones(
+    ciclo: str = typer.Option("c0"),
+    ventanas: str = typer.Option("catatumbo_a,catatumbo_b,putumayo_a,control_a"),
+    k: int = typer.Option(0, help="Número de grupos (0 = elegir con las pruebas)"),
+    sin_cnn: bool = typer.Option(False, help="Solo rasgos manuales (sin la mirada de la ResNet-18)"),
+):
+    """Mide la textura de cada lote, prueba representaciones, descubre grupos de patrones y señala los raros."""
+    from .modelos import patrones as P
+
+    res = P.descubrir(ciclo, [v.strip() for v in ventanas.split(",") if v.strip()], k=k or None, con_cnn=not sin_cnn)
+    for g in res.grupos:
+        con.print(f"  grupo {g.id:2d} · {g.n:4d} lotes ({g.fraccion:5.1%}) · {g.resumen}")
+    con.print(f"[green]{res.n_objetos} lotes · {res.k} grupos ({res.representacion}) · {res.n_raros} patrones raros → "
+              f"runs/{ciclo}/patrones/")
+
+
+@app.command("patrones-validar")
+def patrones_validar(
+    ciclo: str = typer.Option("c0"),
+    fuente: str = typer.Option("modal", help="modal | local | ruta a .jsonl"),
+    ventanas: str = typer.Option("catatumbo_a,catatumbo_b,putumayo_a,control_a"),
+):
+    """Mide el clasificador automático de textura contra las etiquetas humanas a ciegas y fija la clase de cada grupo."""
+    from pathlib import Path as _P
+
+    from .config import ajustes
+    from .modelos import datos as D
+    from .modelos import patrones as P
+
+    if fuente == "modal":
+        from .etiquetado.almacen import AlmacenModal
+
+        et = AlmacenModal().todas()
+    elif fuente == "local":
+        from .etiquetado.almacen import AlmacenSQLite
+
+        et = AlmacenSQLite(ajustes().data / "etiquetas.db").todas()
+    else:
+        et = D.leer_jsonl(_P(fuente))
+    res = P.validar(ciclo, et, [v.strip() for v in ventanas.split(",") if v.strip()])
+    v = res.validacion
+    if v is None:
+        con.print("[yellow]" + " ".join(res.advertencias))
+        return
+    con.print(f"[green]n = {v.n} lotes · exactitud {v.exactitud:.1%} (IC95 {v.ic95[0]:.1%}–{v.ic95[1]:.1%}) · κ = {v.kappa:.2f} · "
+              f"referencia RF {v.exactitud_rf:.1%}")
+    for g in res.grupos:
+        con.print(f"  grupo {g.id:2d} → {g.clase_asignada or '—':8s} pureza {('%.0f%%' % (100 * g.pureza)) if g.pureza is not None else '—':>5s} ({g.n_etiquetados} etiquetados)")
+
+
 @app.command()
 def informe(
     ciclo: str = typer.Option("c1", help="Ciclo cuyos artefactos se usan"),
@@ -212,7 +275,8 @@ def publicar(
     indice = Indice.model_validate_json((runs / "index.json").read_text(encoding="utf-8"))
     filtrado = Indice(corridas=[c for c in indice.corridas if c.ciclo in lista],
                       modelos=[m for m in indice.modelos if m.split("/")[0] in lista],
-                      temporales=indice.temporales)
+                      temporales=indice.temporales,
+                      patrones=[m for m in indice.patrones if m.split("/")[0] in lista])
     if indice.temporales:
         lista = [*lista, "temporal"]
     for c in lista:
@@ -240,11 +304,12 @@ def servir(puerto: int = 8000, recargar: bool = False):
 @app.command()
 def esquema(salida: Path = typer.Option(Path("web/src/tipos/manifiesto.schema.json"))):
     """Exporta el JSON Schema del manifiesto (fuente de los tipos TypeScript)."""
-    from .manifiesto import Indice, LineaTiempo, Manifiesto, ResultadoModelos
+    from .manifiesto import Indice, LineaTiempo, Manifiesto, ResultadoModelos, ResultadoPatrones
 
     esquema = Manifiesto.model_json_schema()
     extra = {}
-    for nombre, modelo in (("Indice", Indice), ("ResultadoModelos", ResultadoModelos), ("LineaTiempo", LineaTiempo)):
+    for nombre, modelo in (("Indice", Indice), ("ResultadoModelos", ResultadoModelos), ("LineaTiempo", LineaTiempo),
+                    ("ResultadoPatrones", ResultadoPatrones)):
         s = modelo.model_json_schema()
         # Las definiciones anidadas se suben al nivel superior para que las $ref resuelvan
         extra.update(s.pop("$defs", {}))

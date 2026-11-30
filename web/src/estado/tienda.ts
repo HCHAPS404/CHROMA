@@ -1,11 +1,12 @@
 import { create } from 'zustand'
 import { useMovimiento } from './movimiento'
+import { usePatrones } from './patrones'
 
-export type Pestana = 'resumen' | 'proceso' | 'capas' | 'zonas' | 'modelos' | 'etiquetado' | 'predios' | 'movimiento'
+export type Pestana = 'resumen' | 'proceso' | 'capas' | 'zonas' | 'modelos' | 'patrones' | 'etiquetado' | 'predios' | 'movimiento'
 
 /** Pestañas que ocupan el área principal con su propio visor (el mapa queda oculto). */
 export function mapaOculto(p: Pestana): boolean {
-  return p === 'proceso' || p === 'etiquetado' || p === 'modelos' || p === 'resumen' || p === 'movimiento'
+  return p === 'proceso' || p === 'etiquetado' || p === 'modelos' || p === 'resumen' || p === 'movimiento' || p === 'patrones'
 }
 export type Tema = 'oscuro' | 'claro'
 
@@ -48,7 +49,7 @@ interface Estado {
   alternarBase: () => void
 }
 
-const PESTANAS: Pestana[] = ['resumen', 'proceso', 'capas', 'zonas', 'modelos', 'etiquetado', 'predios', 'movimiento']
+const PESTANAS: Pestana[] = ['resumen', 'proceso', 'capas', 'zonas', 'modelos', 'patrones', 'etiquetado', 'predios', 'movimiento']
 
 function leerUrl() {
   const p = new URLSearchParams(window.location.search)
@@ -128,6 +129,7 @@ export function sincronizarUrl(): () => void {
     if (s.tema !== 'oscuro') p.set('tema', s.tema)
     const linea = useMovimiento.getState().linea
     if (s.pestana === 'movimiento' && linea) p.set('linea', linea)
+    if (s.pestana === 'patrones') p.set('seccion', usePatrones.getState().seccion)
     const nueva = `${window.location.pathname}?${p.toString()}`
     if (nueva !== `${window.location.pathname}${window.location.search}`) {
       window.history.replaceState(null, '', nueva)
@@ -142,8 +144,10 @@ export function sincronizarUrl(): () => void {
   escribir(useTienda.getState())
   const quitar1 = useTienda.subscribe(escribir)
   const quitar2 = useMovimiento.subscribe(() => escribir(useTienda.getState()))
+  const quitar3 = usePatrones.subscribe(() => escribir(useTienda.getState()))
   return () => {
     quitar1()
     quitar2()
+    quitar3()
   }
 }

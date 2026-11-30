@@ -13,11 +13,13 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import RAIZ, ajustes
+from .etiquetado.patrones_rutas import router as router_patrones
 from .etiquetado.rutas import router as router_etiquetado
 
 app = FastAPI(title="PDI-COCA", version="0.2.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST", "DELETE"], allow_headers=["*"])
 app.include_router(router_etiquetado)
+app.include_router(router_patrones)
 
 
 @app.get("/api/salud")

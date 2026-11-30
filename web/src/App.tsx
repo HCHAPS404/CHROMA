@@ -14,6 +14,7 @@ import { PanelCapas } from './pestanas/Capas'
 import { PanelEtiquetado, VisorEtiquetado } from './pestanas/Etiquetado'
 import { PanelModelos, VisorModelos } from './pestanas/Modelos'
 import { PanelMovimiento, VisorMovimiento } from './pestanas/Movimiento'
+import { PanelPatrones, VisorPatrones } from './pestanas/Patrones'
 import { PanelPredios } from './pestanas/Predios'
 import { PanelProceso, VisorProceso } from './pestanas/Proceso'
 import { PanelResumen, VisorResumen } from './pestanas/Resumen'
@@ -22,6 +23,7 @@ import { PanelZonas } from './pestanas/Zonas'
 const TITULO_PANEL: Record<Pestana, string> = {
   resumen: 'Resumen del ciclo',
   modelos: 'Modelos',
+  patrones: 'Patrones de textura',
   proceso: 'Etapas del procesamiento',
   capas: 'Capas',
   zonas: 'Zonas de interés',
@@ -83,6 +85,11 @@ export function App() {
             <VisorModelos />
           </LimiteError>
         )}
+        {pestana === 'patrones' && (
+          <LimiteError nombre="Patrones" clave="patrones">
+            <VisorPatrones />
+          </LimiteError>
+        )}
         {pestana === 'resumen' && (
           <LimiteError nombre="Resumen" clave={`${corrida}-resumen`}>
             <VisorResumen />
@@ -109,6 +116,7 @@ export function App() {
   else if (pestana === 'capas') panel = <PanelCapas manifiesto={m} />
   else if (pestana === 'etiquetado') panel = <PanelEtiquetado />
   else if (pestana === 'modelos') panel = <PanelModelos />
+  else if (pestana === 'patrones') panel = <PanelPatrones />
   else if (pestana === 'resumen') panel = <PanelResumen />
   else if (pestana === 'movimiento') panel = <PanelMovimiento />
   else if (pestana === 'predios') panel = <PanelPredios manifiesto={m} />
@@ -140,7 +148,7 @@ export function App() {
           >
             <div className="flex h-11 shrink-0 items-center border-b border-borde px-4">
               <h2 className="truncate text-sm font-semibold">{TITULO_PANEL[pestana]}</h2>
-              {m && pestana !== 'etiquetado' && pestana !== 'resumen' && pestana !== 'modelos' && pestana !== 'movimiento' && <span className="ml-auto truncate pl-2 text-[11px] text-texto-3">{m.ventana.titulo}</span>}
+              {m && pestana !== 'etiquetado' && pestana !== 'resumen' && pestana !== 'modelos' && pestana !== 'patrones' && pestana !== 'movimiento' && <span className="ml-auto truncate pl-2 text-[11px] text-texto-3">{m.ventana.titulo}</span>}
             </div>
             <div className="min-h-0 w-[360px] flex-1 overflow-y-auto">
               <LimiteError nombre={TITULO_PANEL[pestana]} clave={`${corrida}-${pestana}`}>

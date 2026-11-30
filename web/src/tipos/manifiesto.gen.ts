@@ -137,6 +137,10 @@ export type Modelos = string[]
  * Rutas (relativas a /data) de líneas de tiempo: temporal/<id>/linea.json
  */
 export type Temporales = string[]
+/**
+ * Rutas (relativas a /data) de resultados de patrones: <ciclo>/patrones/resumen.json
+ */
+export type Patrones = string[]
 export type Familia = string
 export type Modo = 'sin' | 'solo' | 'todas'
 export type F1Macro = number
@@ -264,6 +268,84 @@ export type Censo = PuntoCenso[]
  */
 export type Ventanas = string[]
 export type Nota1 = string | null
+export type Id9 = number
+export type N3 = number
+export type Fraccion = number
+/**
+ * Clase visual asignada a este grupo (por mayoría humana)
+ */
+export type ClaseAsignada = string | null
+/**
+ * Fracción de lotes etiquetados por humanos que coinciden
+ */
+export type Pureza = number | null
+export type NEtiquetados = number
+/**
+ * El patrón en una frase
+ */
+export type Resumen = string
+export type Descripcion5 = string[]
+export type Rasgo1 = string
+export type Titulo11 = string
+export type Familia2 = string
+/**
+ * Diferencia grupo − resto, en desviaciones estándar (d de Cohen)
+ */
+export type Efecto = number
+/**
+ * Cómo se ve ese rasgo en palabras
+ */
+export type Frase = string
+export type RasgosClave = RasgoClave[]
+export type Ventana3 = string
+export type ObjetoId = number
+/**
+ * Distancia al centro del grupo (0 = el más típico)
+ */
+export type Distancia = number
+export type Prototipos = PrototipoPatron[]
+export type Representacion = string
+export type K = number
+export type Silueta = number
+export type Estabilidad = number
+export type Puntaje = number
+export type Elegida = boolean
+export type Rasgo2 = string
+export type Titulo12 = string
+export type Familia3 = string
+export type F = number
+/**
+ * Lotes con etiqueta humana a ciegas usados (4 clases visuales)
+ */
+export type N4 = number
+export type Exactitud4 = number
+export type Ic952 = number[]
+export type Kappa1 = number
+export type Matriz1 = number[][]
+export type Clases1 = string[]
+/**
+ * Referencia: bosque aleatorio sobre los mismos rasgos de textura
+ */
+export type ExactitudRf = number
+export type Ic95Rf = number[]
+/**
+ * Lotes humanos «incierto» o «no es lote», fuera de esta medida
+ */
+export type NExcluidos = number
+export type Nota2 = string
+export type Ciclo3 = string
+export type Creado3 = string
+export type NObjetos1 = number
+export type NSinFoto = number
+export type Representacion1 = string
+export type K1 = number
+export type NRasgos = number
+export type Grupos = GrupoPatron[]
+export type Pruebas = PruebaRepresentacion[]
+export type RasgosGlobales = RasgoGlobal[]
+export type UmbralRareza = number
+export type NRaros = number
+export type Advertencias2 = string[]
 
 export interface Manifiesto {
   version_esquema?: VersionEsquema
@@ -440,6 +522,7 @@ export interface Indice {
   corridas: Corridas
   modelos?: Modelos
   temporales?: Temporales
+  patrones?: Patrones
 }
 /**
  * This interface was referenced by `Manifiesto`'s JSON-Schema
@@ -645,4 +728,102 @@ export interface LineaTiempo {
   censo?: Censo
   ventanas?: Ventanas
   nota?: Nota1
+}
+/**
+ * This interface was referenced by `Manifiesto`'s JSON-Schema
+ * via the `definition` "GrupoPatron".
+ */
+export interface GrupoPatron {
+  id: Id9
+  n: N3
+  fraccion: Fraccion
+  clase_asignada?: ClaseAsignada
+  pureza?: Pureza
+  n_etiquetados?: NEtiquetados
+  resumen: Resumen
+  descripcion: Descripcion5
+  rasgos_clave: RasgosClave
+  prototipos: Prototipos
+}
+/**
+ * This interface was referenced by `Manifiesto`'s JSON-Schema
+ * via the `definition` "RasgoClave".
+ */
+export interface RasgoClave {
+  rasgo: Rasgo1
+  titulo: Titulo11
+  familia: Familia2
+  efecto: Efecto
+  frase: Frase
+}
+/**
+ * This interface was referenced by `Manifiesto`'s JSON-Schema
+ * via the `definition` "PrototipoPatron".
+ */
+export interface PrototipoPatron {
+  ventana: Ventana3
+  objeto_id: ObjetoId
+  distancia: Distancia
+}
+/**
+ * This interface was referenced by `Manifiesto`'s JSON-Schema
+ * via the `definition` "PruebaRepresentacion".
+ */
+export interface PruebaRepresentacion {
+  representacion: Representacion
+  k: K
+  silueta: Silueta
+  estabilidad: Estabilidad
+  puntaje: Puntaje
+  elegida?: Elegida
+}
+/**
+ * This interface was referenced by `Manifiesto`'s JSON-Schema
+ * via the `definition` "RasgoGlobal".
+ */
+export interface RasgoGlobal {
+  rasgo: Rasgo2
+  titulo: Titulo12
+  familia: Familia3
+  F: F
+}
+/**
+ * This interface was referenced by `Manifiesto`'s JSON-Schema
+ * via the `definition` "ValidacionPatrones".
+ */
+export interface ValidacionPatrones {
+  n: N4
+  exactitud: Exactitud4
+  ic95: Ic952
+  kappa: Kappa1
+  por_clase: PorClase1
+  matriz: Matriz1
+  clases: Clases1
+  exactitud_rf: ExactitudRf
+  ic95_rf: Ic95Rf
+  n_excluidos: NExcluidos
+  nota: Nota2
+}
+export interface PorClase1 {
+  [k: string]: number
+}
+/**
+ * This interface was referenced by `Manifiesto`'s JSON-Schema
+ * via the `definition` "ResultadoPatrones".
+ */
+export interface ResultadoPatrones {
+  ciclo: Ciclo3
+  creado: Creado3
+  n_objetos: NObjetos1
+  n_sin_foto: NSinFoto
+  representacion: Representacion1
+  k: K1
+  n_rasgos: NRasgos
+  grupos: Grupos
+  pruebas: Pruebas
+  rasgos_globales: RasgosGlobales
+  umbral_rareza: UmbralRareza
+  n_raros: NRaros
+  validacion?: ValidacionPatrones | null
+  advertencias?: Advertencias2
 }

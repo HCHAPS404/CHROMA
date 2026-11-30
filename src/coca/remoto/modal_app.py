@@ -37,18 +37,22 @@ def _clave() -> str:
 
 app = modal.App("pdi-coca")
 volumen = modal.Volume.from_name("pdi-coca-runs", create_if_missing=True)
+# Recortes de muy alta resolución (Esri): volumen aparte; el servidor solo los entrega con la clave de acceso
+volumen_alta = modal.Volume.from_name("pdi-coca-alta", create_if_missing=True)
 
 imagen = (
     modal.Image.debian_slim(python_version="3.12")
-    .uv_pip_install("fastapi>=0.115", "pydantic>=2.9", "pydantic-settings>=2.5", "pyyaml>=6.0")
-    .env({"COCA_DATA": "/datos", "COCA_ALMACEN": "modal", "COCA_CICLO_ETIQUETADO": "c0"})
+    .uv_pip_install("fastapi>=0.115", "pydantic>=2.9", "pydantic-settings>=2.5", "pyyaml>=6.0", "pillow>=10.4",
+                    "pandas>=2.2", "pyarrow>=17", "numpy>=2.0", "geopandas>=1.0", "shapely>=2.0")
+    .env({"COCA_DATA": "/datos", "COCA_ALTA": "/alta/crops", "COCA_ALMACEN": "modal", "COCA_CICLO_ETIQUETADO": "c0",
+          "COCA_CICLO_PATRONES": "c0"})
     .add_local_dir(RAIZ / "config", "/app/config")
     .add_local_dir(RAIZ / "web" / "dist", "/app/web/dist")
     .add_local_python_source("coca")
 )
 
 
-@app.function(image=imagen, volumes={"/datos": volumen},
+@app.function(image=imagen, volumes={"/datos": volumen, "/alta": volumen_alta},
               secrets=[modal.Secret.from_dict({"COCA_CLAVE": _clave()})],
               max_containers=1, scaledown_window=1200, timeout=600)
 @modal.concurrent(max_inputs=64)

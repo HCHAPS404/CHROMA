@@ -44,9 +44,19 @@ await new Promise((r, j) => { ws.onopen = r; ws.onerror = j })
 let sig = 0
 const pendientes = new Map()
 const problemas = []
+let simulacion = null // { sufijo, cuerpo }: respuesta simulada de un recurso (solo para probar el dibujo de secciones sin datos reales)
 ws.onmessage = (ev) => {
   const m = JSON.parse(ev.data)
   if (m.id && pendientes.has(m.id)) { pendientes.get(m.id)(m); pendientes.delete(m.id); return }
+  if (m.method === 'Fetch.requestPaused') {
+    const p = m.params
+    if (simulacion && p.request.url.includes(simulacion.sufijo)) {
+      cdp('Fetch.fulfillRequest', { requestId: p.requestId, responseCode: 200,
+        responseHeaders: [{ name: 'Content-Type', value: 'application/json' }],
+        body: Buffer.from(JSON.stringify(simulacion.cuerpo)).toString('base64') })
+    } else cdp('Fetch.continueRequest', { requestId: p.requestId })
+    return
+  }
   if (m.method === 'Runtime.consoleAPICalled' && (m.params.type === 'error' || m.params.type === 'warning')) {
     problemas.push(`[console.${m.params.type}] ${m.params.args.map((a) => a.value ?? a.description ?? '').join(' ')}`)
   } else if (m.method === 'Runtime.exceptionThrown') {
@@ -112,6 +122,23 @@ const casos = [
     // Predios: mapa principal visible
     { nombre: 'predios', url: '/?pestana=predios&ciclo=c0&corrida=c0/catatumbo_a/manifest.json', texto: 'Predios con señal', mapa: true },
     { nombre: 'predios-putumayo', url: '/?pestana=predios&ciclo=c0&corrida=c0/putumayo_a/manifest.json', texto: 'Catastro escaso', mapa: true },
+    // Patrones de textura: grupos, pruebas, revisión de raros (con recortes de alta resolución) y validación
+    { nombre: 'patrones', url: '/?pestana=patrones&seccion=grupos', texto: 'Prototipo 1 = el más típico', selector: '[data-pestana="patrones"]', diag: false },
+    { nombre: 'patrones-pruebas', url: '/?pestana=patrones&seccion=pruebas', texto: 'Hallazgo honesto', selector: '[data-pestana="patrones"]', diag: false },
+    { nombre: 'patrones-revision', url: '/?pestana=patrones&seccion=revision&anotador=humo', texto: 'Por qué es raro', selector: '[data-pestana="patrones"]', diag: false },
+    // Validación con datos SIMULADOS (la real aún no existe): solo comprueba que la sección se dibuja sin errores
+    { nombre: 'patrones-validacion-simulada', url: '/?pestana=patrones&seccion=validacion', texto: 'Exhaustividad por clase', selector: '[data-pestana="patrones"]', diag: false,
+      simular: { url: '/data/c0/patrones/resumen.json', modificar: (r) => {
+        r.validacion = { n: 132, exactitud: 0.71, ic95: [0.63, 0.78], kappa: 0.58, por_clase: { bloque: 0.9, pasto: 0.78, mixto: 0.55, coca: 0.5 },
+          matriz: [[18, 2, 1, 0], [3, 40, 6, 2], [2, 8, 17, 4], [0, 3, 4, 22]], clases: ['bloque', 'pasto', 'mixto', 'coca'],
+          exactitud_rf: 0.74, ic95_rf: [0.66, 0.81], n_excluidos: 9, nota: 'DATOS SIMULADOS PARA PROBAR LA INTERFAZ. Exactitud del clasificador automático con validación cruzada por bloques de 1 km.' }
+        const clases = ['bloque', 'pasto', 'mixto', 'coca', 'pasto', 'mixto']
+        r.grupos.forEach((g, i) => { g.clase_asignada = clases[i % clases.length]; g.pureza = 0.5 + 0.08 * i; g.n_etiquetados = 12 + i * 3 })
+        return r } } },
+    // Flujo real contra el servidor de prueba: etiqueta 2 lotes (teclas 4 y 2) y deshace la última (Z)
+    { nombre: 'patrones-revision-accion', url: '/?pestana=patrones&seccion=revision&anotador=fork-prueba', texto: 'Por qué es raro', selector: '[data-pestana="patrones"]', diag: false,
+      teclas: [{ tecla: '4', espera: 1500 }, { tecla: '2', espera: 1500 }, { tecla: 'z', espera: 1500 }] },
+    { nombre: 'patrones-validacion', url: '/?pestana=patrones&seccion=validacion&tema=claro', texto: 'Todavía no se puede medir', selector: '[data-pestana="patrones"]', diag: false },
   ]),
   { nombre: 'zonas', url: '/?pestana=zonas', texto: 'Cifras de la ventana', mapa: true },
   { nombre: 'zonas-claro', url: '/?pestana=zonas&tema=claro', texto: 'Cifras de la ventana', mapa: true },
@@ -120,6 +147,11 @@ let fallos = 0
 const solo = process.env.HUMO_SOLO ? process.env.HUMO_SOLO.split(',') : null
 for (const c of casos.filter((x) => !solo || solo.includes(x.nombre))) {
   const antes = problemas.length
+  if (c.simular) {
+    const original = await (await fetch(BASE + c.simular.url)).json()
+    simulacion = { sufijo: c.simular.url, cuerpo: c.simular.modificar(original) }
+    await cdp('Fetch.enable', { patterns: [{ urlPattern: `*${c.simular.url}*` }] })
+  }
   await cdp('Page.navigate', { url: BASE + c.url })
   if (c.preparar) { for (let i = 0; i < 40; i++) { await esperar(250); if (await evaluar(`!!document.querySelector('[data-pestana]') || document.readyState === 'complete'`)) break } await esperar(1200); await evaluar(c.preparar) }
   let estado = null
@@ -129,6 +161,16 @@ for (const c of casos.filter((x) => !solo || solo.includes(x.nombre))) {
     if (estado?.texto && (!c.mapa || estado.mapa === 'listo')) break
   }
   await esperar(1500) // dejar cargar imágenes y teselas
+  if (c.teclas) {
+    for (const t of c.teclas) {
+      await esperar(t.espera ?? 1300) // el cliente ignora decisiones en menos de 0,8 s
+      const k = t.tecla
+      const base = { key: k, code: /^\d$/.test(k) ? `Digit${k}` : `Key${k.toUpperCase()}`, windowsVirtualKeyCode: k.toUpperCase().charCodeAt(0) }
+      await cdp('Input.dispatchKeyEvent', { type: 'keyDown', text: k, ...base })
+      await cdp('Input.dispatchKeyEvent', { type: 'keyUp', ...base })
+    }
+    await esperar(1800) // dejar que terminen los envíos al servidor
+  }
   if (c.antes) { await evaluar(c.antes); await esperar(900) } // p. ej. desplazar antes de capturar
   const shot = await cdp('Page.captureScreenshot', { format: 'png' })
   writeFileSync(join(CAPTURAS, `${c.nombre}.png`), Buffer.from(shot.result.data, 'base64'))
@@ -140,6 +182,7 @@ for (const c of casos.filter((x) => !solo || solo.includes(x.nombre))) {
         estiloCargado: m.isStyleLoaded(), teselasCargadas: m.areTilesLoaded(), visibles: capas, bbox: window.__pdiCoca.bbox } })()`)
     console.log('      mapa:', JSON.stringify(diag))
   }
+  if (c.simular) { await cdp('Fetch.disable'); simulacion = null }
   const nuevos = problemas.slice(antes)
   const ok = estado?.texto && (!c.mapa || estado.mapa === 'listo') && nuevos.length === 0
   if (!ok) fallos++

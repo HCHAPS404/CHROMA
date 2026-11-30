@@ -11,7 +11,7 @@ const API = '/api/etiquetado'
 
 export const claveItem = (i: { ventana: string; objeto_id: number }) => `${i.ventana}|${i.objeto_id}`
 
-async function pedir<T>(url: string, init?: RequestInit): Promise<T> {
+export async function pedir<T>(url: string, init?: RequestInit): Promise<T> {
   let res: Response
   try {
     res = await fetch(url, { cache: 'no-cache', ...init })
@@ -47,10 +47,11 @@ export function enviarEtiqueta(e: EtiquetaEnvio, clave: string | null): Promise<
 }
 
 export function borrarEtiqueta(
-  e: { ventana: string; objeto_id: number; anotador: string },
+  e: { ventana: string; objeto_id: number; anotador: string; modo?: 'ciego' | 'revision' },
   clave: string | null,
 ): Promise<unknown> {
   const p = new URLSearchParams({ ventana: e.ventana, objeto_id: String(e.objeto_id), anotador: e.anotador })
+  if (e.modo && e.modo !== 'ciego') p.set('modo', e.modo)
   return pedir(`${API}/etiqueta?${p}`, { method: 'DELETE', headers: cabeceras(clave) })
 }
 

@@ -82,7 +82,8 @@ def siguientes(anotador: str, n: int = 10, ventana: str | None = None) -> list[I
     quien = anotador.strip().lower()
     por_objeto: dict[tuple[str, int], set[str]] = defaultdict(set)
     for e in almacen().todas():
-        por_objeto[(e.ventana, e.objeto_id)].add(e.anotador.strip().lower())
+        if e.modo == "ciego":  # las revisiones asistidas no cuentan para la lectura a ciegas
+            por_objeto[(e.ventana, e.objeto_id)].add(e.anotador.strip().lower())
     ahora = time.time()
     out: list[ItemCola] = []
     for o in _muestra():
@@ -111,7 +112,12 @@ def guardar(e: Etiqueta, x_clave: str | None = Header(default=None)) -> dict:
         raise HTTPException(status_code=422, detail=f"Clase desconocida: {e.clase}")
     if 0 <= e.segundos < 0.5:  # ráfagas de teclas accidentales, no decisiones
         raise HTTPException(status_code=422, detail="Etiqueta demasiado rápida (< 0,5 s): se descarta")
-    if not any(o["ventana"] == e.ventana and o["objeto_id"] == e.objeto_id for o in _muestra()):
+    if e.modo == "revision":
+        from .patrones_rutas import existe_en_patrones
+
+        if not existe_en_patrones(e.ventana, e.objeto_id):
+            raise HTTPException(status_code=404, detail="El objeto no está en la tabla de patrones")
+    elif not any(o["ventana"] == e.ventana and o["objeto_id"] == e.objeto_id for o in _muestra()):
         raise HTTPException(status_code=404, detail="El objeto no está en la muestra")
     almacen().guardar(e)
     _reservas.pop((e.ventana, e.objeto_id), None)
@@ -119,16 +125,18 @@ def guardar(e: Etiqueta, x_clave: str | None = Header(default=None)) -> dict:
 
 
 @router.delete("/etiqueta")
-def borrar(ventana: str, objeto_id: int, anotador: str, x_clave: str | None = Header(default=None)) -> dict:
+def borrar(ventana: str, objeto_id: int, anotador: str, modo: str = "ciego",
+           x_clave: str | None = Header(default=None)) -> dict:
     _verificar_clave(x_clave)
-    almacen().borrar(f"{ventana}|{objeto_id}|{anotador.strip().lower()}")
+    base = f"{ventana}|{objeto_id}|{anotador.strip().lower()}"
+    almacen().borrar(base if modo == "ciego" else f"{base}|{modo}")
     return {"ok": True}
 
 
 @router.get("/progreso", response_model=Progreso)
 def progreso() -> Progreso:
     muestra = _muestra()
-    todas = almacen().todas()
+    todas = [e for e in almacen().todas() if e.modo == "ciego"]
     por_objeto: dict[tuple[str, int], list[Etiqueta]] = defaultdict(list)
     for e in todas:
         por_objeto[(e.ventana, e.objeto_id)].append(e)

@@ -1021,5 +1021,7 @@ def _actualizar_indice(runs: Path) -> None:
                                       creado=d["creado"], ruta=mf.relative_to(runs).as_posix()))
     modelos = [p.relative_to(runs).as_posix() for p in sorted(runs.glob("*/modelos/resultado.json"))]
     temporales = [p.relative_to(runs).as_posix() for p in sorted(runs.glob("temporal/*/linea.json"))]
+    patrones = [p.relative_to(runs).as_posix() for p in sorted(runs.glob("*/patrones/resumen.json"))]
     (runs / "index.json").write_text(
-        Indice(corridas=entradas, modelos=modelos, temporales=temporales).model_dump_json(indent=1), encoding="utf-8")
+        Indice(corridas=entradas, modelos=modelos, temporales=temporales, patrones=patrones).model_dump_json(indent=1),
+        encoding="utf-8")

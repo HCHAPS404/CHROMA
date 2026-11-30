@@ -39,6 +39,8 @@ export interface EtiquetaEnvio {
   segundos: number
   nota?: string | null
   fondo_fecha?: string | null
+  /** «ciego» (por defecto en el servidor) o «revision» (con referencias a la vista). */
+  modo?: 'ciego' | 'revision'
 }
 
 export interface ProgresoEtiquetado {

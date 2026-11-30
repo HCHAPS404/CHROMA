@@ -25,11 +25,13 @@ class Etiqueta(BaseModel):
     segundos: float = 0.0
     nota: str | None = None
     fondo_fecha: str | None = Field(default=None, description="Fecha de la imagen base usada, si se conoce")
+    modo: str = Field(default="ciego", description="«ciego» (validación) o «revision» (con referencias a la vista)")
     creado: str = Field(default_factory=lambda: datetime.now(UTC).isoformat(timespec="seconds"))
 
     @property
     def clave(self) -> str:
-        return f"{self.ventana}|{self.objeto_id}|{self.anotador.strip().lower()}"
+        base = f"{self.ventana}|{self.objeto_id}|{self.anotador.strip().lower()}"
+        return base if self.modo == "ciego" else f"{base}|{self.modo}"  # las claves ciegas no cambian
 
 
 class Almacen(Protocol):

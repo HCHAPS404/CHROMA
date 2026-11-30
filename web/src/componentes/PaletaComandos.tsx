@@ -1,6 +1,7 @@
 import { Command } from 'cmdk'
-import { Eye, EyeOff, Focus, ImageDown, ListOrdered, Moon, PanelRight, Sun } from 'lucide-react'
+import { Eye, EyeOff, Focus, ImageDown, ListOrdered, Moon, PanelRight, ScanSearch, Sun } from 'lucide-react'
 import { useEffect } from 'react'
+import { SECCIONES_PATRONES, usePatrones } from '../estado/patrones'
 import { mapaOculto, useTienda, type ClaveCapa } from '../estado/tienda'
 import { encuadrarVentana, exportarPng } from '../lib/mapa'
 import type { Manifiesto } from '../tipos/manifiesto.gen'
@@ -72,6 +73,26 @@ export function PaletaComandos({ manifiesto }: { manifiesto: Manifiesto | undefi
               </Command.Item>
             )
           })}
+        </Command.Group>
+
+        <Command.Group heading="Patrones de textura" className={claseGrupo}>
+          {SECCIONES_PATRONES.map((s) => (
+            <Command.Item
+              key={s.id}
+              value={`patrones ${s.titulo} ${s.detalle}`}
+              onSelect={() =>
+                ejecutar(() => {
+                  t.irA('patrones')
+                  usePatrones.getState().irASeccion(s.id)
+                })
+              }
+              className={claseItem}
+            >
+              <ScanSearch className="size-4" />
+              <span className="flex-1">{s.titulo}</span>
+              <span className="truncate text-[11px] text-texto-3">{s.detalle}</span>
+            </Command.Item>
+          ))}
         </Command.Group>
 
         {manifiesto && manifiesto.etapas.length > 0 && (

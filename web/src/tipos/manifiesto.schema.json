@@ -755,6 +755,14 @@
           },
           "title": "Temporales",
           "type": "array"
+        },
+        "patrones": {
+          "description": "Rutas (relativas a /data) de resultados de patrones: <ciclo>/patrones/resumen.json",
+          "items": {
+            "type": "string"
+          },
+          "title": "Patrones",
+          "type": "array"
         }
       },
       "required": [
@@ -1627,6 +1635,394 @@
         "ha_bosque_2000"
       ],
       "title": "LineaTiempo",
+      "type": "object"
+    },
+    "GrupoPatron": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "n": {
+          "title": "N",
+          "type": "integer"
+        },
+        "fraccion": {
+          "title": "Fraccion",
+          "type": "number"
+        },
+        "clase_asignada": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Clase visual asignada a este grupo (por mayoría humana)",
+          "title": "Clase Asignada"
+        },
+        "pureza": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Fracción de lotes etiquetados por humanos que coinciden",
+          "title": "Pureza"
+        },
+        "n_etiquetados": {
+          "default": 0,
+          "title": "N Etiquetados",
+          "type": "integer"
+        },
+        "resumen": {
+          "description": "El patrón en una frase",
+          "title": "Resumen",
+          "type": "string"
+        },
+        "descripcion": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Descripcion",
+          "type": "array"
+        },
+        "rasgos_clave": {
+          "items": {
+            "$ref": "#/$defs/RasgoClave"
+          },
+          "title": "Rasgos Clave",
+          "type": "array"
+        },
+        "prototipos": {
+          "items": {
+            "$ref": "#/$defs/PrototipoPatron"
+          },
+          "title": "Prototipos",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "n",
+        "fraccion",
+        "resumen",
+        "descripcion",
+        "rasgos_clave",
+        "prototipos"
+      ],
+      "title": "GrupoPatron",
+      "type": "object"
+    },
+    "PrototipoPatron": {
+      "properties": {
+        "ventana": {
+          "title": "Ventana",
+          "type": "string"
+        },
+        "objeto_id": {
+          "title": "Objeto Id",
+          "type": "integer"
+        },
+        "distancia": {
+          "description": "Distancia al centro del grupo (0 = el más típico)",
+          "title": "Distancia",
+          "type": "number"
+        }
+      },
+      "required": [
+        "ventana",
+        "objeto_id",
+        "distancia"
+      ],
+      "title": "PrototipoPatron",
+      "type": "object"
+    },
+    "PruebaRepresentacion": {
+      "properties": {
+        "representacion": {
+          "title": "Representacion",
+          "type": "string"
+        },
+        "k": {
+          "title": "K",
+          "type": "integer"
+        },
+        "silueta": {
+          "title": "Silueta",
+          "type": "number"
+        },
+        "estabilidad": {
+          "title": "Estabilidad",
+          "type": "number"
+        },
+        "puntaje": {
+          "title": "Puntaje",
+          "type": "number"
+        },
+        "elegida": {
+          "default": false,
+          "title": "Elegida",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "representacion",
+        "k",
+        "silueta",
+        "estabilidad",
+        "puntaje"
+      ],
+      "title": "PruebaRepresentacion",
+      "type": "object"
+    },
+    "RasgoClave": {
+      "properties": {
+        "rasgo": {
+          "title": "Rasgo",
+          "type": "string"
+        },
+        "titulo": {
+          "title": "Titulo",
+          "type": "string"
+        },
+        "familia": {
+          "title": "Familia",
+          "type": "string"
+        },
+        "efecto": {
+          "description": "Diferencia grupo − resto, en desviaciones estándar (d de Cohen)",
+          "title": "Efecto",
+          "type": "number"
+        },
+        "frase": {
+          "description": "Cómo se ve ese rasgo en palabras",
+          "title": "Frase",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rasgo",
+        "titulo",
+        "familia",
+        "efecto",
+        "frase"
+      ],
+      "title": "RasgoClave",
+      "type": "object"
+    },
+    "RasgoGlobal": {
+      "properties": {
+        "rasgo": {
+          "title": "Rasgo",
+          "type": "string"
+        },
+        "titulo": {
+          "title": "Titulo",
+          "type": "string"
+        },
+        "familia": {
+          "title": "Familia",
+          "type": "string"
+        },
+        "F": {
+          "title": "F",
+          "type": "number"
+        }
+      },
+      "required": [
+        "rasgo",
+        "titulo",
+        "familia",
+        "F"
+      ],
+      "title": "RasgoGlobal",
+      "type": "object"
+    },
+    "ValidacionPatrones": {
+      "properties": {
+        "n": {
+          "description": "Lotes con etiqueta humana a ciegas usados (4 clases visuales)",
+          "title": "N",
+          "type": "integer"
+        },
+        "exactitud": {
+          "title": "Exactitud",
+          "type": "number"
+        },
+        "ic95": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Ic95",
+          "type": "array"
+        },
+        "kappa": {
+          "title": "Kappa",
+          "type": "number"
+        },
+        "por_clase": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Por Clase",
+          "type": "object"
+        },
+        "matriz": {
+          "items": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "title": "Matriz",
+          "type": "array"
+        },
+        "clases": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Clases",
+          "type": "array"
+        },
+        "exactitud_rf": {
+          "description": "Referencia: bosque aleatorio sobre los mismos rasgos de textura",
+          "title": "Exactitud Rf",
+          "type": "number"
+        },
+        "ic95_rf": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Ic95 Rf",
+          "type": "array"
+        },
+        "n_excluidos": {
+          "description": "Lotes humanos «incierto» o «no es lote», fuera de esta medida",
+          "title": "N Excluidos",
+          "type": "integer"
+        },
+        "nota": {
+          "title": "Nota",
+          "type": "string"
+        }
+      },
+      "required": [
+        "n",
+        "exactitud",
+        "ic95",
+        "kappa",
+        "por_clase",
+        "matriz",
+        "clases",
+        "exactitud_rf",
+        "ic95_rf",
+        "n_excluidos",
+        "nota"
+      ],
+      "title": "ValidacionPatrones",
+      "type": "object"
+    },
+    "ResultadoPatrones": {
+      "properties": {
+        "ciclo": {
+          "title": "Ciclo",
+          "type": "string"
+        },
+        "creado": {
+          "title": "Creado",
+          "type": "string"
+        },
+        "n_objetos": {
+          "title": "N Objetos",
+          "type": "integer"
+        },
+        "n_sin_foto": {
+          "title": "N Sin Foto",
+          "type": "integer"
+        },
+        "representacion": {
+          "title": "Representacion",
+          "type": "string"
+        },
+        "k": {
+          "title": "K",
+          "type": "integer"
+        },
+        "n_rasgos": {
+          "title": "N Rasgos",
+          "type": "integer"
+        },
+        "grupos": {
+          "items": {
+            "$ref": "#/$defs/GrupoPatron"
+          },
+          "title": "Grupos",
+          "type": "array"
+        },
+        "pruebas": {
+          "items": {
+            "$ref": "#/$defs/PruebaRepresentacion"
+          },
+          "title": "Pruebas",
+          "type": "array"
+        },
+        "rasgos_globales": {
+          "items": {
+            "$ref": "#/$defs/RasgoGlobal"
+          },
+          "title": "Rasgos Globales",
+          "type": "array"
+        },
+        "umbral_rareza": {
+          "title": "Umbral Rareza",
+          "type": "number"
+        },
+        "n_raros": {
+          "title": "N Raros",
+          "type": "integer"
+        },
+        "validacion": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ValidacionPatrones"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "advertencias": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Advertencias",
+          "type": "array"
+        }
+      },
+      "required": [
+        "ciclo",
+        "creado",
+        "n_objetos",
+        "n_sin_foto",
+        "representacion",
+        "k",
+        "n_rasgos",
+        "grupos",
+        "pruebas",
+        "rasgos_globales",
+        "umbral_rareza",
+        "n_raros"
+      ],
+      "title": "ResultadoPatrones",
       "type": "object"
     }
   },
