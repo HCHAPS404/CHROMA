@@ -63,7 +63,10 @@ Registro ORB+RANSAC: rotación 4° estimada 4,002°, error medio 0,03 px. Despla
 1. Earth Engine = motor de ventanas (computePixels sobre malla UTM exacta). Hansen `2025_v1_13`. Bilineal 20→10 m.
 2. RAG propio (`fusion_rag`); segmentación `SEP_MARCADORES=6`, `UMBRAL_FUSION=0.12`. **No cambiar sin regenerar muestras**: las etiquetas se refieren a `objeto_id`. El pipeline avisa si la segmentación cambió.
 3. Índice heurístico con fracciones dentro del lote (las distancias no discriminan en el frente de deforestación); umbral 0,75 sin calibrar.
-4. Leyenda de etiquetado: se añadieron «Pasto o rastrojo» y «No es lote» a las 4 clases de la propuesta (ver `etiquetado/clases.py`).
+4. Leyenda de etiquetado **visual** (29-nov): las clases se definen por textura y forma, no por especie, porque la
+   especie no es reconocible en la imagen base. Teclas: 1 ordenado y uniforme (`bloque`), 2 abierto liso (`pasto`),
+   3 copas grandes mezcladas (`mixto`), 4 textura fina y apretada = patrón compatible con coca (`coca`),
+   5 incierto, 6 no es lote. Los identificadores internos no cambiaron.
 5. Muestra: 6 estratos (capa 1 × banda del índice), 150 obj/ventana con coca y 100 en control, 20 % doble lectura, orden intercalado, lectura ciega.
 6. Ciclo 1: mejor modelo por F1 «coca» en validación por bloques de 1 km; temperatura sobre fuera-de-pliegue; incierto si p máx < 0,50; áreas por estimador estratificado (principio de Olofsson).
 7. Publicación: solo `coca publicar` (redespliega siempre; nunca sintéticos).

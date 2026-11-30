@@ -25,8 +25,8 @@ from ..salidas import calor
 from . import evaluar as ev
 
 COLORES_C2 = {"bloque": "#E69F00", "pasto": "#F0E442", "mixto": "#009E73", "coca": "#D55E00", "incierto": "#999999"}
-NOMBRES_C2 = {"bloque": "Bloque homogéneo", "pasto": "Pasto o rastrojo", "mixto": "Cultivo mixto denso",
-              "coca": "Compatible con coca", "incierto": "Incierto"}
+NOMBRES_C2 = {"bloque": "Ordenado y uniforme", "pasto": "Abierto liso", "mixto": "Copas grandes mezcladas",
+              "coca": "Compatible con coca (textura fina)", "incierto": "Incierto"}
 
 
 def aplicar(modelo, temperatura: float, clases: list[str], ventanas: list[str], origen: str, destino: str,

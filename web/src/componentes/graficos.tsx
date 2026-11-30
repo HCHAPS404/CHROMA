@@ -13,10 +13,10 @@ export const COLOR_CLASE: Record<string, string> = {
 }
 
 export const NOMBRE_CLASE: Record<string, string> = {
-  bloque: 'Bloque homogéneo',
-  pasto: 'Pasto o rastrojo',
-  mixto: 'Cultivo mixto denso',
-  coca: 'Compatible con coca',
+  bloque: 'Ordenado y uniforme',
+  pasto: 'Abierto liso',
+  mixto: 'Copas grandes mezcladas',
+  coca: 'Compatible con coca (textura fina)',
   incierto: 'Incierto',
   no_lote: 'No es lote',
 }

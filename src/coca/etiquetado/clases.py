@@ -1,10 +1,13 @@
-"""Leyenda de la capa 2 para fotointerpretación.
+"""Leyenda de la capa 2 para fotointerpretación: clases VISUALES (textura y forma), no especies.
 
-Cambios frente a la tabla 2 de la propuesta (justificados en ESTADO.md):
-- «Pasto o rastrojo» tiene clase propia: es la mayor parte del paisaje agropecuario y, sin ella, el
-  anotador tendría que forzarlo en «bloque homogéneo» o «incierto». Se puede fusionar después.
-- «No es lote» registra errores de la segmentación (bosque, agua, vía, construcción): miden la
-  calidad de la capa 1 y se excluyen del entrenamiento de la capa 2.
+Decisión del 29-nov: desde la imagen de muy alta resolución (0,5–1 m, fecha variable) no se puede
+reconocer la especie (plátano, yuca, coca) de forma confiable, y pedirlo produce etiquetas
+inconsistentes entre anotadores. Por eso cada clase se define por lo que SÍ se ve —liso, ordenado,
+copas grandes, grano fino— y la interpretación agronómica va entre paréntesis. Es coherente con la
+propuesta: el proyecto caracteriza patrones de forma, textura y contexto, no la planta.
+
+Los identificadores no cambian (bloque, pasto, mixto, coca, incierto, no_lote): el entrenamiento y
+los resultados siguen igual. «coca» = patrón de textura fina compatible con coca (también yuca, maíz).
 """
 
 from __future__ import annotations
@@ -22,25 +25,34 @@ class ClaseEtiqueta(BaseModel):
 
 
 CLASES: list[ClaseEtiqueta] = [
-    ClaseEtiqueta(id="bloque", nombre="Bloque homogéneo", tecla="1", color="#E69F00",
-                  descripcion="Cultivo extenso y uniforme de borde recto.",
-                  pistas=["Palma de aceite, cacao en bloque, pasto mejorado en hileras", "Textura uniforme, lindero rectilíneo"]),
-    ClaseEtiqueta(id="pasto", nombre="Pasto o rastrojo", tecla="2", color="#F0E442",
-                  descripcion="Potrero abierto o vegetación baja sin cultivo visible.",
-                  pistas=["Tono claro y liso, árboles dispersos", "Rastrojo: matorral irregular sin patrón de siembra"]),
-    ClaseEtiqueta(id="mixto", nombre="Cultivo mixto denso", tecla="3", color="#009E73",
-                  descripcion="Cultivos asociados de dosel denso (plátano, yuca, cacao, frutales).",
-                  pistas=["Textura gruesa, copas de distinto tamaño", "Suele estar junto a la vivienda"]),
-    ClaseEtiqueta(id="coca", nombre="Compatible con coca", tecla="4", color="#D55E00",
-                  descripcion="Lote pequeño de arbustos en surcos finos y apretados, a menudo encajado en el bosque.",
-                  pistas=["Verde claro, textura fina y granulada; surcos visibles en imagen de muy alta resolución",
-                          "Lote de pocas hectáreas, borde irregular, claro reciente o rodeado de bosque"]),
+    ClaseEtiqueta(id="bloque", nombre="Ordenado y uniforme", tecla="1", color="#E69F00",
+                  descripcion="Patrón regular repetido: puntos en cuadrícula o hileras parejas, borde recto, lote grande.",
+                  pistas=["Se ve «dibujado con regla»: todo igual de un extremo al otro",
+                          "Interpretación probable: palma, cultivo comercial, pasto sembrado en franjas"]),
+    ClaseEtiqueta(id="pasto", nombre="Abierto liso", tecla="2", color="#F0E442",
+                  descripcion="Superficie lisa, sin grano, de un tono casi parejo; puede tener árboles sueltos con su sombra.",
+                  pistas=["Acercándote no aparece textura: parece pintado con brocha ancha",
+                          "Caminos de ganado, cercas (líneas finas rectas), árboles aislados",
+                          "Interpretación probable: potrero o rastrojo bajo"]),
+    ClaseEtiqueta(id="mixto", nombre="Copas grandes mezcladas", tecla="3", color="#009E73",
+                  descripcion="Manchas redondas de distintos tamaños, cada una con su sombra, desordenadas.",
+                  pistas=["Se distinguen «bolitas» individuales (copas) con sombra al lado",
+                          "Suele estar junto a una casa o en el borde del bosque",
+                          "Interpretación probable: plátano, frutales, cacao, rastrojo alto"]),
+    ClaseEtiqueta(id="coca", nombre="Textura fina y apretada", tecla="4", color="#D55E00",
+                  descripcion="Verde claro con textura fina, como lija o granulada, sin copas individuales; "
+                              "a veces rayitas paralelas muy juntas o tierra entre hileras.",
+                  pistas=["Más claro y más «granulado» que el potrero vecino; no se ven árboles sueltos",
+                          "Lote pequeño de borde irregular, metido en el bosque o en ladera, a veces con troncos "
+                          "o tierra de una tala reciente",
+                          "Es el patrón compatible con coca (también puede ser yuca o maíz: por eso es «compatible»)"]),
     ClaseEtiqueta(id="incierto", nombre="Incierto", tecla="5", color="#999999",
-                  descripcion="No se puede decidir con la imagen disponible.",
-                  pistas=["Imagen base nubosa, borrosa o de otro año", "Cultivo bajo dosel o intercalado"]),
+                  descripcion="No se distingue el patrón con la imagen disponible.",
+                  pistas=["Borroso, con nubes o sombra fuerte",
+                          "La foto de la derecha no coincide con la de 2024 de la izquierda (p. ej. bosque frente a claro)"]),
     ClaseEtiqueta(id="no_lote", nombre="No es lote", tecla="6", color="#56B4E9",
-                  descripcion="Error de segmentación: bosque, agua, vía, construcción o suelo desnudo.",
-                  pistas=["El polígono no corresponde a un uso agropecuario"]),
+                  descripcion="Error del recorte: bosque cerrado, agua, vía, casas o suelo desnudo extenso.",
+                  pistas=["El contorno no encierra un uso agropecuario"]),
 ]
 
 IDS = {c.id for c in CLASES}

@@ -17,10 +17,10 @@ anotadores decidan con el mismo criterio.
 ## Atajos
 | Tecla | Acción |
 |---|---|
-| `1` | Bloque homogéneo |
-| `2` | Pasto o rastrojo |
-| `3` | Cultivo mixto denso |
-| `4` | Compatible con coca |
+| `1` | Ordenado y uniforme |
+| `2` | Abierto liso |
+| `3` | Copas grandes mezcladas |
+| `4` | Textura fina y apretada (patrón compatible con coca) |
 | `5` | Incierto |
 | `6` | No es lote (error de segmentación) |
 | `B` | Marcar certeza **baja** antes de elegir la clase |
@@ -28,17 +28,27 @@ anotadores decidan con el mismo criterio.
 | `Z` / Retroceso | Deshacer la última etiqueta |
 | `V` | Falso color ↔ color verdadero |
 
-## Criterios por clase
-Decide sobre la **imagen de muy alta resolución**; usa Sentinel-2 para confirmar que en 2024 seguía igual.
+## Qué se clasifica: lo que SE VE, no la especie
+Desde una foto satelital nadie puede reconocer con seguridad si una mata es plátano, yuca o coca. **No
+tienes que saberlo.** Solo describe la **textura y la forma** de lo que hay dentro del contorno amarillo:
+¿es **liso**, **ordenado**, de **copas grandes** o de **grano fino**? La interpretación agronómica (entre
+paréntesis) la hace el análisis después.
 
-| Clase | Se ve así en alta resolución | No confundir con |
+| Tecla | Lo que ves | Interpretación probable |
 |---|---|---|
-| **1 · Bloque homogéneo** | Lote grande y uniforme, borde recto. Palma: retícula regular de copas en estrella. Cacao/frutal en hileras regulares. Pasto mejorado en franjas parejas. | Pasto natural (más irregular, árboles dispersos) |
-| **2 · Pasto o rastrojo** | Superficie lisa, verde claro o amarillento, senderos de ganado, árboles sueltos, cercas. Rastrojo: matorral bajo irregular, sin patrón de siembra. | Coca joven (tiene textura granulada y surcos) |
-| **3 · Cultivo mixto denso** | Copas de distinto tamaño mezcladas: plátano (hojas grandes en estrella), yuca, frutales; suele estar junto a una casa. Textura gruesa. | Bosque secundario (dosel continuo, sin patrón) |
-| **4 · Compatible con coca** | Lote pequeño (casi siempre < 3 ha) de arbustos bajos **verde claro con textura fina y granulada**, a veces en **surcos apretados** (líneas paralelas finas). Frecuente: claro reciente con troncos o suelo visible, encajado en el bosque o en ladera, lejos de vivienda. | Cultivo mixto (copas grandes), pasto (liso), rastrojo (sin surcos) |
-| **5 · Incierto** | No se puede decidir: imagen borrosa, nubes, imagen base claramente de otro año (p. ej. bosque en alta resolución pero claro en Sentinel-2), cultivo bajo dosel. | — |
-| **6 · No es lote** | El polígono no es uso agropecuario: bosque cerrado, río, vía, casas, suelo desnudo extenso. | — |
+| **2 · Abierto liso** | Superficie **lisa, sin grano**, de un tono casi parejo, como pintada con brocha ancha. Puede tener árboles sueltos con su sombra, caminos de ganado o cercas (líneas finas rectas). | Potrero, rastrojo bajo |
+| **1 · Ordenado y uniforme** | Patrón **regular repetido**: puntos en cuadrícula o hileras parejas, borde recto, lote grande. Parece «dibujado con regla». | Palma, cultivo comercial |
+| **3 · Copas grandes mezcladas** | **Manchas redondas de distintos tamaños**, cada una con su **sombra** al lado, desordenadas. A menudo junto a una casa o al borde del bosque. | Plátano, frutales, cacao, rastrojo alto |
+| **4 · Textura fina y apretada** | Verde **claro**, textura **fina como lija o granulada**, sin copas individuales ni sombras sueltas; a veces **rayitas paralelas muy juntas** o tierra entre hileras. Lote pequeño de borde irregular, metido en el bosque o en ladera, a veces con troncos o tierra de una tala reciente. | **Patrón compatible con coca** (también yuca o maíz: por eso es «compatible») |
+| **5 · Incierto** | No se distingue nada: borroso, nubes, sombra fuerte, o la foto de la derecha no coincide con la de 2024 de la izquierda. | — |
+| **6 · No es lote** | El contorno encierra bosque cerrado, agua, vía, casas o suelo desnudo extenso. | Error del recorte |
+
+## Cómo mirar
+1. **Acércate al máximo** en el mapa de la derecha (rueda del ratón). Liso, grano fino y copas solo se distinguen de cerca.
+2. **Compara con el vecino.** El potrero de al lado casi siempre es liso: si el lote se ve **más claro y más granulado**, es pista de textura fina (4).
+3. **Busca sombras.** Copas grandes (3) = sombras redondas individuales. Textura fina (4) = sin sombras sueltas.
+4. **Mira el borde.** Recto y largo → ordenado (1). Irregular y metido en el bosque → favorece textura fina (4).
+5. **Confirma con la izquierda (Sentinel-2 2024, falso color).** Rojo intenso = vegetación activa; rojo apagado o gris = poco verde o suelo. Si a la izquierda hay claro y a la derecha bosque, la foto es de otro año → `5`.
 
 ## Reglas de decisión
 1. **Mayoría de área:** si el polígono mezcla dos clases, elige la que ocupa más de la mitad. Si ninguna domina, `5`.
