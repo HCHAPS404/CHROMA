@@ -89,8 +89,37 @@ const casos = [
   ]),
   ...(fixture ? [] : [
     // Etiquetado: mapa doble propio (atributo data-etiquetado-estado), no el mapa principal
-    { nombre: 'etiquetado', url: '/?pestana=etiquetado&anotador=humo', texto: 'Clase del objeto', mapa: true,
+    // Primera vez (perfil nuevo, sin `guia_vista`): la guía se abre sola con el mensaje de bienvenida.
+    // Debe ir ANTES que los demás casos de etiquetado: después `guia_vista` ya existe en el perfil.
+    { nombre: 'etiquetado-primera-vez', url: '/?pestana=etiquetado&anotador=humo', texto: 'Mira los ejemplos; puedes volver con G.', mapa: true,
       selector: '[data-etiquetado-estado]', diag: false },
+    // guia=0: da por vista la guía sin abrirla
+    { nombre: 'etiquetado', url: '/?pestana=etiquetado&anotador=humo&guia=0', texto: 'Clase del objeto', mapa: true,
+      selector: '[data-etiquetado-estado]', diag: false },
+    // Guía visual: cajón con ejemplos reales por clase (guia=1 lo abre al entrar)
+    { nombre: 'etiquetado-guia', url: '/?pestana=etiquetado&anotador=humo&guia=1', texto: 'Cómo reconocer la repetición', mapa: true,
+      selector: '[data-etiquetado-estado]', diag: false },
+    // Con la guía abierta, la tecla 4 cambia de clase en la guía (muestra «Orientativo») y NO etiqueta
+    { nombre: 'etiquetado-guia-clase4', url: '/?pestana=etiquetado&anotador=humo&guia=1', texto: 'Cómo reconocer la repetición', mapa: true,
+      selector: '[data-etiquetado-estado]', diag: false, teclas: [{ tecla: '4', espera: 1500 }] },
+    // G cierra el cajón
+    { nombre: 'etiquetado-guia-cerrar', url: '/?pestana=etiquetado&anotador=humo&guia=1', texto: 'Cómo reconocer la repetición', mapa: true,
+      selector: '[data-etiquetado-estado]', diag: false, teclas: [{ tecla: 'g', espera: 1500 }] },
+    // Ayuda de la clase 1 desplegada: texto + miniatura de ejemplo de la guía
+    { nombre: 'etiquetado-ayuda-clase', url: '/?pestana=etiquetado&anotador=humo&guia=0', texto: 'para más', mapa: true,
+      selector: '[data-etiquetado-estado]', diag: false,
+      preparar: `(() => { let n = 0; const t = setInterval(() => { const b = document.querySelector('button[aria-label="Guía: Ordenado y uniforme"]'); if (b || ++n > 40) { clearInterval(t); b && b.click() } }, 250) })()` },
+    // Clic en un ejemplo del cajón: visor ampliado (640 px)
+    { nombre: 'etiquetado-guia-ampliada', url: '/?pestana=etiquetado&anotador=humo&guia=1', texto: 'ejemplo de referencia', mapa: true,
+      selector: '[data-etiquetado-estado]', diag: false,
+      preparar: `(() => { let n = 0; const t = setInterval(() => { const b = [...document.querySelectorAll('button')].find(x => (x.getAttribute('aria-label') || '').startsWith('Ampliar el ejemplo 1')); if (b || ++n > 40) { clearInterval(t); b && b.click() } }, 250) })()` },
+    // Prueba manual contra el servidor de prueba (crea/borra etiquetas): solo con HUMO_MUTAR=1
+    ...(process.env.HUMO_MUTAR === '1' ? [
+      { nombre: 'etiquetado-guia-tecla1', url: '/?pestana=etiquetado&anotador=fork-guia&guia=1', texto: 'Cómo reconocer la repetición', mapa: true,
+        selector: '[data-etiquetado-estado]', diag: false, teclas: [{ tecla: '1', espera: 1500 }] },
+      { nombre: 'etiquetado-guia-cerrada', url: '/?pestana=etiquetado&anotador=fork-guia&guia=0', texto: 'Clase del objeto', mapa: true,
+        selector: '[data-etiquetado-estado]', diag: false, teclas: [{ tecla: '2', espera: 1500 }] },
+    ] : []),
   ]),
   ...(fixture ? [] : [
     { nombre: 'resumen', url: '/?pestana=resumen', texto: 'Alcance de los resultados', selector: '[data-pestana="resumen"]', diag: false },

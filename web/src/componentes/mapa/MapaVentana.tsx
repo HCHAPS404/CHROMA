@@ -27,7 +27,7 @@ function estiloInicial(): StyleSpecification {
         type: 'raster',
         tiles: [ESRI],
         tileSize: 256,
-        maxzoom: 19,
+        maxzoom: 18, // Esri no tiene imagen del nivel 19 en adelante (tesela gris): se amplía la del 18
         attribution:
           'Imagen base © <a href="https://www.esri.com" target="_blank" rel="noreferrer">Esri</a>, Maxar, Earthstar Geographics',
       },

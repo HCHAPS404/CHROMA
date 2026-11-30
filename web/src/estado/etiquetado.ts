@@ -7,6 +7,7 @@ import type { Certeza, EtiquetaEnvio, ItemCola } from '../tipos/etiquetado'
 const LS_ANOTADOR = 'pdi-coca-anotador'
 const LS_CLAVE = 'pdi-coca-clave'
 const LS_PENDIENTES = 'pdi-coca-etiquetas-pendientes'
+const LS_GUIA = 'guia_vista'
 const PRECARGA = 10
 const MINIMO_COLA = 3
 const TIEMPO_MINIMO_MS = 800
@@ -41,6 +42,11 @@ interface EstadoEtiquetado {
   inicio: number
   sesion: { etiquetas: number; desde: number | null }
   aviso: string | null
+  /** Cajón «Guía visual» con ejemplos reales por clase (tecla G). */
+  guiaAbierta: boolean
+  guiaClase: string
+  /** Mensaje de la primera apertura automática. */
+  guiaBienvenida: boolean
 
   identificar: (anotador: string, clave: string | null) => void
   abrirDialogo: (abierto: boolean) => void
@@ -54,6 +60,10 @@ interface EstadoEtiquetado {
   fijarNota: (nota: string) => void
   alternarComposicion: () => void
   cerrarAviso: () => void
+  abrirGuia: (abierta: boolean) => void
+  elegirClaseGuia: (id: string) => void
+  /** La primera vez que el anotador entra (sin `guia_vista` guardado) abre la guía una sola vez. */
+  iniciarGuia: () => void
 }
 
 function leer(clave: string): string | null {
@@ -82,7 +92,9 @@ function inicial() {
   } catch {
     pendientes = []
   }
-  return { anotador: url || leer(LS_ANOTADOR), clave: leer(LS_CLAVE), pendientes }
+  // ?guia=1 abre la guía al entrar; ?guia=0 la da por vista sin abrirla (capturas y pruebas)
+  const guiaUrl = new URLSearchParams(window.location.search).get('guia')
+  return { anotador: url || leer(LS_ANOTADOR), clave: leer(LS_CLAVE), pendientes, guiaUrl }
 }
 
 const persistirPendientes = (p: Envio[]) =>
@@ -148,6 +160,9 @@ export const useEtiquetado = create<EstadoEtiquetado>((set, get) => {
     inicio: Date.now(),
     sesion: { etiquetas: 0, desde: null },
     aviso: null,
+    guiaAbierta: ini.guiaUrl === '1',
+    guiaClase: 'bloque',
+    guiaBienvenida: false,
 
     identificar: (anotador, clave) => {
       const nombre = anotador.trim()
@@ -303,6 +318,21 @@ export const useEtiquetado = create<EstadoEtiquetado>((set, get) => {
     alternarComposicion: () =>
       set({ composicion: get().composicion === 'falso_color' ? 'color_verdadero' : 'falso_color' }),
     cerrarAviso: () => set({ aviso: null }),
+
+    abrirGuia: (abierta) => {
+      const s = get()
+      if (s.guiaAbierta === abierta) return
+      escribir(LS_GUIA, '1')
+      // Al cerrar se reinicia el cronómetro: el tiempo leyendo ejemplos no es tiempo de decisión.
+      set(abierta ? { guiaAbierta: true } : { guiaAbierta: false, guiaBienvenida: false, inicio: Date.now() })
+    },
+    elegirClaseGuia: (id) => set({ guiaClase: id }),
+    iniciarGuia: () => {
+      if (leer(LS_GUIA)) return
+      escribir(LS_GUIA, '1')
+      if (ini.guiaUrl === '0') return
+      set({ guiaAbierta: true, guiaBienvenida: true })
+    },
   }
 })
 

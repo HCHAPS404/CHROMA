@@ -5,6 +5,7 @@ import {
   ChevronDown,
   CircleCheckBig,
   Clock,
+  Images,
   RotateCcw,
   RotateCw,
   SkipForward,
@@ -13,13 +14,15 @@ import {
   X,
 } from 'lucide-react'
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { GuiaVisual, REGLA_COPAS, REGLA_REPETICION } from '../componentes/GuiaVisual'
 import { MapaDoble, type DatosMapaDoble } from '../componentes/mapa/MapaDoble'
+import { Recorte } from '../componentes/Recorte'
 import { Boton, Chip, Esqueleto, EstadoError, EstadoVacio, Tecla } from '../componentes/ui'
 import { useEtiquetado } from '../estado/etiquetado'
 import { urlArchivo, baseDeRuta, useGeojson, useIndice, useManifiesto } from '../lib/datos'
-import { claveItem, encuadreObjeto, useConfigEtiquetado, useProgreso } from '../lib/etiquetado'
+import { claveItem, encuadreObjeto, useConfigEtiquetado, useGuiaVisual, useProgreso } from '../lib/etiquetado'
 import { numero } from '../lib/formato'
-import type { ClaseEtiqueta, ItemCola } from '../tipos/etiquetado'
+import type { ClaseEtiqueta, EjemploGuia, ItemCola } from '../tipos/etiquetado'
 
 const TITULO_VENTANA: Record<string, string> = {
   catatumbo_a: 'Catatumbo A',
@@ -67,6 +70,7 @@ export function VisorEtiquetado() {
   const composicion = useEtiquetado((s) => s.composicion)
   const inicio = useEtiquetado((s) => s.inicio)
   const dialogoAbierto = useEtiquetado((s) => s.dialogoAbierto)
+  const guiaAbierta = useEtiquetado((s) => s.guiaAbierta)
   const config = useConfigEtiquetado()
   const item = cola[0]
   const { manifiesto, base, geo, faltaRuta } = useVentana(item)
@@ -77,6 +81,11 @@ export function VisorEtiquetado() {
   useEffect(() => {
     if (anotador && cola.length < 3 && !cargando && !agotado && !errorCola) void useEtiquetado.getState().rellenar()
   }, [anotador, cola.length, cargando, agotado, errorCola])
+
+  // Primera vez: la guía visual se abre sola una vez (después, con G o el botón)
+  useEffect(() => {
+    if (anotador && !dialogoAbierto) useEtiquetado.getState().iniciarGuia()
+  }, [anotador, dialogoAbierto])
 
   // Cronómetro
   useEffect(() => {
@@ -94,6 +103,19 @@ export function VisorEtiquetado() {
       if (s.dialogoAbierto) return
       const k = e.key.toLowerCase()
       const clase = config.data?.clases.find((c) => c.tecla === e.key)
+      if (k === 'g') {
+        s.abrirGuia(!s.guiaAbierta)
+        e.preventDefault()
+        return
+      }
+      if (s.guiaAbierta) {
+        // Con la guía abierta NO se etiqueta: 1–6 solo cambian la clase mostrada; Esc cierra; el resto se ignora.
+        if (e.key === 'Escape') s.abrirGuia(false)
+        else if (clase) s.elegirClaseGuia(clase.id)
+        else return
+        e.preventDefault()
+        return
+      }
       if (clase) s.etiquetar(clase.id)
       else if (k === 'b') s.alternarCerteza()
       else if (k === 's') s.saltar()
@@ -176,18 +198,29 @@ export function VisorEtiquetado() {
         {item ? (
           <>
             <span className="truncate text-sm font-semibold">{m?.ventana.titulo ?? tituloVentana(item.ventana)}</span>
-            <Chip>Objeto {item.objeto_id}</Chip>
-            <Chip>{numero(item.area_ha, 2)} ha</Chip>
-            {item.doble && <Chip tono="aviso">Doble lectura</Chip>}
+            <Chip className="shrink-0">Objeto {item.objeto_id}</Chip>
+            <Chip className="shrink-0">{numero(item.area_ha, 2)} ha</Chip>
+            {item.doble && <Chip tono="aviso" className="shrink-0">Doble lectura</Chip>}
           </>
         ) : (
           <span className="text-sm text-texto-3">Sin objeto en pantalla</span>
         )}
         <div className="ml-auto flex items-center gap-2">
-          <span className="flex items-center gap-1.5 text-xs text-texto-2 tabular" aria-label="Tiempo en este objeto">
+          <Boton
+            tamano="sm"
+            className="shrink-0 whitespace-nowrap"
+            variante={guiaAbierta ? 'primario' : 'borde'}
+            onClick={() => useEtiquetado.getState().abrirGuia(!guiaAbierta)}
+            aria-pressed={guiaAbierta}
+            aria-label="Guía visual con ejemplos por clase (G)"
+            title="Ejemplos reales de cada clase y cómo reconocer la repetición"
+          >
+            <Images className="size-3.5" /> Guía visual {!guiaAbierta && <Tecla>G</Tecla>}
+          </Boton>
+          <span className="flex shrink-0 items-center gap-1.5 text-xs text-texto-2 tabular" aria-label="Tiempo en este objeto">
             <Clock className="size-3.5" /> {item ? minSeg(Date.now() - inicio) : '—'}
           </span>
-          <div className="flex h-7 items-center rounded-md border border-borde bg-superficie-2 p-0.5 text-xs" role="group" aria-label="Composición Sentinel-2">
+          <div className="flex h-7 shrink-0 items-center rounded-md border border-borde bg-superficie-2 p-0.5 text-xs" role="group" aria-label="Composición Sentinel-2">
             {(['falso_color', 'color_verdadero'] as const).map((c) => (
               <button
                 key={c}
@@ -195,7 +228,7 @@ export function VisorEtiquetado() {
                 onClick={() => composicion !== c && useEtiquetado.getState().alternarComposicion()}
                 aria-pressed={composicion === c}
                 className={clsx(
-                  'h-6 rounded px-2 transition-colors',
+                  'h-6 rounded px-2 whitespace-nowrap transition-colors',
                   composicion === c ? 'bg-acento-suave font-medium text-acento' : 'text-texto-2 hover:text-texto',
                 )}
               >
@@ -211,8 +244,10 @@ export function VisorEtiquetado() {
           datos={datos}
           etiquetaIzq={`Sentinel-2 ${m?.ventana.anio ?? ''} · ${nombreComp} · 10 m`}
           etiquetaDer="Muy alta resolución · Esri World Imagery (fecha variable)"
+          notaDer="Zoom útil hasta ≈ nivel 18 (0,6 m/px): más zoom solo agranda"
         />
         {cubierta && <div className="absolute inset-0 z-20 flex items-center justify-center bg-fondo/92 backdrop-blur-sm">{cubierta}</div>}
+        {anotador && !dialogoAbierto && <GuiaVisual />}
       </div>
       <Precarga item={siguienteOtraVentana} />
       <DialogoAnotador />
@@ -232,6 +267,8 @@ export function PanelEtiquetado() {
   const pendientes = useEtiquetado((s) => s.pendientes)
   const aviso = useEtiquetado((s) => s.aviso)
   const [abierta, setAbierta] = useState<string | null>(null)
+  const guia = useGuiaVisual(config.data?.ciclo)
+  const guiaAbierta = useEtiquetado((s) => s.guiaAbierta)
   const t = useEtiquetado.getState()
   const fallidos = pendientes.filter((p) => p.error)
 
@@ -279,7 +316,15 @@ export function PanelEtiquetado() {
 
       <div className="flex items-center justify-between px-4 pt-2.5 pb-1.5">
         <h3 className="text-[11px] font-semibold tracking-wider text-texto-3 uppercase">Clase del objeto</h3>
-        <span className="flex items-center gap-1 text-[11px] text-texto-3">tecla · guía <ChevronDown className="size-3" /></span>
+        <button
+          type="button"
+          onClick={() => t.abrirGuia(!guiaAbierta)}
+          aria-pressed={guiaAbierta}
+          title="Ejemplos reales de cada clase (G)"
+          className="flex items-center gap-1.5 rounded px-1.5 py-0.5 text-[11px] font-medium text-acento hover:bg-acento-suave"
+        >
+          <Images className="size-3" /> Guía visual <Tecla>G</Tecla>
+        </button>
       </div>
       <div className="space-y-1 px-4">
         {config.isPending && Array.from({ length: 6 }, (_, i) => <Esqueleto key={i} className="h-9" />)}
@@ -291,6 +336,9 @@ export function PanelEtiquetado() {
             habilitado={!!item && !!anotador}
             abierta={abierta === c.id}
             alAbrir={() => setAbierta(abierta === c.id ? null : c.id)}
+            ejemplo={guia.data?.[c.id]?.lotes[0] ?? null}
+            ejemploOrientativo={guia.data?.[c.id]?.orientativo ?? false}
+            ayuda={c.id === 'bloque' ? `${c.descripcion} ${REGLA_REPETICION} ${REGLA_COPAS}` : undefined}
           />
         ))}
       </div>
@@ -352,6 +400,9 @@ export function BotonClase({
   abierta,
   alAbrir,
   alElegir,
+  ejemplo,
+  ejemploOrientativo = false,
+  ayuda,
 }: {
   clase: ClaseEtiqueta
   habilitado: boolean
@@ -359,6 +410,11 @@ export function BotonClase({
   alAbrir: () => void
   /** Acción al elegir la clase; por defecto etiqueta a ciegas (lo que hace esta pestaña). */
   alElegir?: () => void
+  /** Primer ejemplo de la guía visual: se muestra como miniatura al desplegar la ayuda. */
+  ejemplo?: EjemploGuia | null
+  ejemploOrientativo?: boolean
+  /** Texto del tooltip del botón (por defecto, la descripción de la clase). */
+  ayuda?: string
 }) {
   return (
     <div className={clsx('overflow-hidden rounded-md border transition-colors', abierta ? 'border-borde-fuerte bg-superficie-2' : 'border-borde')}>
@@ -367,7 +423,7 @@ export function BotonClase({
           type="button"
           disabled={!habilitado}
           onClick={alElegir ?? (() => useEtiquetado.getState().etiquetar(clase.id))}
-          title={clase.descripcion}
+          title={ayuda ?? clase.descripcion}
           className="group flex min-w-0 flex-1 items-center gap-2.5 px-2.5 py-1 text-left transition-colors hover:bg-superficie-3 disabled:cursor-not-allowed disabled:opacity-45"
         >
           <span
@@ -389,13 +445,29 @@ export function BotonClase({
         </button>
       </div>
       {abierta && (
-        <div className="border-t border-borde px-3 py-2 text-xs leading-relaxed text-texto-2 animate-entrar">
-          <p className="text-texto">{clase.descripcion}</p>
-          <ul className="mt-1 list-disc space-y-0.5 pl-4">
-            {clase.pistas.map((p) => (
-              <li key={p}>{p}</li>
-            ))}
-          </ul>
+        <div className="flex gap-2.5 border-t border-borde px-3 py-2 text-xs leading-relaxed text-texto-2 animate-entrar">
+          <div className="min-w-0 flex-1">
+            <p className="text-texto">{clase.descripcion}</p>
+            <ul className="mt-1 list-disc space-y-0.5 pl-4">
+              {clase.pistas.map((p) => (
+                <li key={p}>{p}</li>
+              ))}
+            </ul>
+          </div>
+          {ejemplo && (
+            <figure className="w-[112px] shrink-0">
+              <Recorte
+                ventana={ejemplo.ventana}
+                objetoId={ejemplo.objeto_id}
+                tam={240}
+                alt={`Ejemplo de ${clase.nombre}`}
+                className="aspect-square w-full rounded-md border border-borde"
+              />
+              <figcaption className="mt-0.5 text-[10px] leading-tight text-texto-3">
+                Ejemplo{ejemploOrientativo ? ' (orientativo)' : ''} · <Tecla>G</Tecla> para más
+              </figcaption>
+            </figure>
+          )}
         </div>
       )}
     </div>

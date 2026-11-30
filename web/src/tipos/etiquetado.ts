@@ -57,3 +57,18 @@ export interface ProgresoEtiquetado {
   pares_kappa: number
   segundos_medios: number | null
 }
+
+/* Guía visual de ejemplos por clase: runs/<ciclo>/guia_visual.json (lotes FUERA de la muestra a ciegas). */
+export interface EjemploGuia {
+  ventana: string
+  objeto_id: number
+}
+
+export interface GuiaClase {
+  lotes: EjemploGuia[]
+  /** true: el ejemplo parece el patrón pero no está confirmado (p. ej. «textura fina») */
+  orientativo: boolean
+  pista: string
+}
+
+export type GuiaVisual = Record<string, GuiaClase>

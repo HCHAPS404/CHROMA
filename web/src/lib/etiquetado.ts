@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import type {
   ConfigEtiquetado,
   EtiquetaEnvio,
+  GuiaVisual,
   ItemCola,
   ProgresoEtiquetado,
 } from '../tipos/etiquetado'
@@ -60,6 +61,27 @@ export function useConfigEtiquetado() {
     queryKey: ['etiquetado', 'config'],
     queryFn: () => pedir<ConfigEtiquetado>(`${API}/config`),
     staleTime: Infinity,
+  })
+}
+
+/** Ejemplos reales por clase (runs/<ciclo>/guia_visual.json). `null` si la corrida no la tiene. */
+export function useGuiaVisual(ciclo: string | undefined) {
+  return useQuery({
+    queryKey: ['etiquetado', 'guia', ciclo],
+    enabled: !!ciclo,
+    staleTime: 60_000,
+    retry: false,
+    queryFn: async (): Promise<GuiaVisual | null> => {
+      let res: Response
+      try {
+        res = await fetch(`/data/${ciclo}/guia_visual.json`, { cache: 'no-cache' })
+      } catch {
+        throw new ErrorDatos('No se pudo contactar el servidor de datos.')
+      }
+      if (res.status === 404) return null
+      if (!res.ok) throw new ErrorDatos(`Error ${res.status} al leer la guía visual`, res.status)
+      return (await res.json()) as GuiaVisual
+    },
   })
 }
 

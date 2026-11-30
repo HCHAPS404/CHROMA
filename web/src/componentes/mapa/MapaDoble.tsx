@@ -32,7 +32,7 @@ function estilo(conEsri: boolean): StyleSpecification {
             type: 'raster',
             tiles: [ESRI],
             tileSize: 256,
-            maxzoom: 19,
+            maxzoom: 18, // Esri no tiene imagen del nivel 19 en adelante (tesela gris): se amplía la del 18
             attribution:
               '© <a href="https://www.esri.com" target="_blank" rel="noreferrer">Esri</a>, Maxar, Earthstar',
           },
@@ -89,10 +89,12 @@ interface Props {
   datos: DatosMapaDoble
   etiquetaIzq: string
   etiquetaDer: string
+  /** Segunda línea discreta bajo la etiqueta del mapa derecho (p. ej. el zoom útil de la imagen). */
+  notaDer?: string
 }
 
 /** Dos mapas con movimiento y zoom enlazados: Sentinel-2 de la ventana (izq.) y muy alta resolución (der.). */
-export function MapaDoble({ datos, etiquetaIzq, etiquetaDer }: Props) {
+export function MapaDoble({ datos, etiquetaIzq, etiquetaDer, notaDer }: Props) {
   const refIzq = useRef<HTMLDivElement>(null)
   const refDer = useRef<HTMLDivElement>(null)
   const [mapas, setMapas] = useState<{ izq: maplibregl.Map; der: maplibregl.Map } | null>(null)
@@ -124,6 +126,7 @@ export function MapaDoble({ datos, etiquetaIzq, etiquetaDer }: Props) {
     izq.addControl(
       new maplibregl.AttributionControl({ compact: true, customAttribution: 'Contiene datos Copernicus Sentinel-2' }),
     )
+    der.addControl(new maplibregl.ScaleControl({ unit: 'metric', maxWidth: 100 }), 'bottom-left')
     der.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
     der.on('error', (e) => {
       if ((e as { sourceId?: string }).sourceId === 'esri') setEsriFallo(true)
@@ -208,7 +211,7 @@ export function MapaDoble({ datos, etiquetaIzq, etiquetaDer }: Props) {
       <Panelito etiqueta={etiquetaIzq}>
         <div ref={refIzq} className="size-full" role="region" aria-label={etiquetaIzq} />
       </Panelito>
-      <Panelito etiqueta={etiquetaDer}>
+      <Panelito etiqueta={etiquetaDer} nota={notaDer}>
         <div ref={refDer} className="size-full" role="region" aria-label={etiquetaDer} />
         {esriFallo && (
           <div className="pointer-events-none absolute inset-x-6 top-12 z-10 rounded-md border border-borde bg-superficie/90 px-3 py-2 text-center text-xs text-texto-2 shadow-flotante backdrop-blur">
@@ -220,12 +223,13 @@ export function MapaDoble({ datos, etiquetaIzq, etiquetaDer }: Props) {
   )
 }
 
-function Panelito({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
+function Panelito({ etiqueta, nota, children }: { etiqueta: string; nota?: string; children: ReactNode }) {
   return (
     <div className="relative min-w-0 bg-fondo">
       {children}
-      <div className="pointer-events-none absolute top-2 left-2 z-10 rounded bg-black/65 px-2 py-1 text-[11px] font-medium text-white/90 backdrop-blur-sm">
+      <div className="pointer-events-none absolute top-2 left-2 z-10 max-w-[calc(100%-1rem)] rounded bg-black/65 px-2 py-1 text-[11px] font-medium text-white/90 backdrop-blur-sm">
         {etiqueta}
+        {nota && <div className="mt-0.5 text-[10px] font-normal text-white/70">{nota}</div>}
       </div>
     </div>
   )
