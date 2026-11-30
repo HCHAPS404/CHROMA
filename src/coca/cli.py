@@ -291,6 +291,59 @@ def publicar(
     subprocess.run([modal, "deploy", str(RAIZ / "src" / "coca" / "remoto" / "modal_app.py")], check=True)
 
 
+@app.command("validar-anidada")
+def validar_anidada(
+    ciclo: str = typer.Option("c1", help="Ciclo donde se guarda anidada.json"),
+    origen: str = typer.Option("c0", help="Ciclo con los objetos y las muestras"),
+    fuente: str = typer.Option("modal", help="modal | local | ruta a un .jsonl"),
+    ventanas: str = typer.Option("catatumbo_a,catatumbo_b,putumayo_a,control_a"),
+    bloques_px: str = typer.Option("100,250", help="Tamaños de bloque espacial en píxeles de 10 m (100 = 1 km)"),
+    reusar: bool = typer.Option(False, help="Reutiliza las validaciones ya guardadas y solo recalcula las pruebas adicionales"),
+):
+    """Validación anidada por bloques (sin sesgo de selección de modelo), con bloques de 1 km y de 2,5 km."""
+    from pathlib import Path as _P
+
+    from .config import ajustes
+    from .modelos import anidada as AN
+    from .modelos import datos as D
+
+    if fuente == "modal":
+        from .etiquetado.almacen import AlmacenModal
+
+        et = AlmacenModal().todas()
+    elif fuente == "local":
+        from .etiquetado.almacen import AlmacenSQLite
+
+        et = AlmacenSQLite(ajustes().data / "etiquetas.db").todas()
+    else:
+        et = D.leer_jsonl(_P(fuente))
+    et = [e for e in et if getattr(e, "modo", "ciego") == "ciego"]
+    lista = [v.strip() for v in ventanas.split(",") if v.strip()]
+    df = D.conjunto(origen, lista, et)
+    df = df[df["clase"].isin(D.CLASES_ENTRENO)].reset_index(drop=True)
+    clases = [c for c in D.CLASES_ENTRENO if c in set(df["clase"])]
+    cols = [c for c in D.columnas() if c in df.columns]
+    con.print(f"{len(et)} etiquetas a ciegas · {len(df)} lotes en {len(clases)} clases · {len(cols)} rasgos")
+    res = AN.cargar_validaciones(ciclo) if reusar else []
+    for px in [] if res else [int(x) for x in bloques_px.split(",")]:
+        r = AN.validar(df, cols, clases, px_bloque=px)
+        res.append(r)
+        a, nb = r["anidada"], r["no_anidada_mejor_de_4"]
+        con.print(f"[green]Bloques de {r['bloque_km']:.1f} km ({r['grupos']} bloques): ANIDADA F1 macro {a['f1_macro']:.3f} "
+                  f"(IC {a['ic95_f1_macro'][0]:.2f}–{a['ic95_f1_macro'][1]:.2f}) · exactitud {a['exactitud']:.3f} · κ {a['kappa']:.2f} | "
+                  f"no anidada ({nb['modelo']}) {nb['f1_macro']:.3f} → sesgo {r['sesgo_de_seleccion_f1']:+.3f} | "
+                  f"trivial {r['referencia_trivial']:.3f} (p = {r['p_vs_trivial']:.1e}) | elegidos {r['modelos_elegidos_por_pliegue']}")
+    import json as _json
+
+    resultado = _json.loads((ajustes().runs / ciclo / "modelos" / "resultado.json").read_text(encoding="utf-8"))
+    extra = AN.adicionales(df, cols, clases, resultado)
+    AN.guardar(ciclo, res, extra)
+    h, c_ = extra["heuristico"], extra["control"]
+    con.print(f"Índice del ciclo 0: exactitud {h['exactitud']:.3f} vs trivial {h['referencia_trivial']:.3f} (p = {h['p_vs_trivial']:.2f}) · "
+              f"control: textura fina {c_['coca'][0]}/{c_['coca'][1]} vs {c_['control'][0]}/{c_['control'][1]} (Fisher p = {c_['p_fisher']:.4f}) · "
+              f"peso del embedding {extra['peso_no_pdi']:.1%}")
+
+
 @app.command()
 def servir(puerto: int = 8000, recargar: bool = False):
     """Sirve la API y los artefactos en http://localhost:<puerto>."""

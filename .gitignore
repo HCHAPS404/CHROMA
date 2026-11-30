@@ -23,3 +23,5 @@ runs/
 
 # Corridas e informes con etiquetas sintéticas: nunca se publican
 informe/*sintetico*/
+# Informe del ciclo con etiquetas reales: se regenera con cada reentrenamiento (6-7 MB)
+informe/c1/

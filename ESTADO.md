@@ -113,6 +113,19 @@ Publicado como `c1`. Clases = TEXTURAS visuales; «coca» = «textura fina», NO
 - Áreas de textura fina (IC95 anchos): Catatumbo A 424 ha [288–560], B 455 [223–687], Putumayo 164 [117–211], control 160 [20–300]. NO son hectáreas de coca.
 - Pendiente para medir el techo: relecturas de otros anotadores (Daniel: 5 pares, 4/5 coinciden con Helmut; Diego: sin etiquetas aún).
 
+## Validación anidada y qué es demostrable (30-nov, con 414 etiquetas → 362 lotes)
+`coca validar-anidada [--reusar]` → `runs/c1/modelos/anidada.json` (validaciones, pruebas de significancia, peso por familia). Informe: `coca informe --ciclo c1`
+(13 pp.; `informe/c1/` NO se versiona: se regenera con cada reentrenamiento).
+- **Honesto, dentro de las zonas:** F1 macro 0,55 (0,49–0,60) con bloques de 1 km y 0,52 (0,46–0,57) con bloques de 2,5 km; exactitud 58 % y 53 %; κ 0,38 y 0,30.
+  El 0,565 anterior tenía +0,02 de sesgo de selección. Trivial = 0,378 (p ≈ 10⁻¹⁴ / 10⁻⁸). En cada pliegue ganó un modelo distinto.
+- **Demostrable:** supera a lo trivial; el índice de c0 NO (34,5 %, p = 0,91); 69 % de la señal es PDI (sin embedding 0,53; solo textura HR 0,53; solo espectral 0,32; circularidad
+  parcial: las clases se definieron mirando esa imagen); textura fina 39 % en ventanas con coca vs 19 % en el control (OR 2,7; Fisher p = 0,002).
+- **NO demostrable:** detección de coca (la clase existe en el control); transferencia a región no vista (Catatumbo 0,45 vs trivial 0,40, p = 0,09; Putumayo 0,53 vs 0,52, p = 0,46);
+  fiabilidad entre anotadores (κ con 5 pares); diferencias entre modelos; H1 y H4.
+- **Encuadre recomendado para la sustentación:** «descriptores clásicos de textura (Fourier, GLCM, Gabor, copas) en imagen de muy alta resolución reproducen una clasificación visual
+  humana de lotes muy por encima de lo trivial, y reglas simples no; se mide además lo que NO se puede concluir». No vender detección de coca.
+- **Lo que más fortalecería:** ≥ 2 personas más releyendo los mismos ~50 lotes (cola independiente ya disponible); relectura propia de ~40 lotes; ~100 etiquetas en una región nueva.
+
 ## Cola independiente por anotador (30-nov)
 - Antes: cada lote lo leía una sola persona (dos en los 110 de «doble lectura») y el panel mostraba el progreso del EQUIPO como si fuera de cada quien
   (una persona nueva veía «409/550» sin haber etiquetado nada). Ahora `COCA_COLA=independiente` (por defecto): cada anotador recibe TODA la muestra que no

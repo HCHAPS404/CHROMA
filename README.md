@@ -205,7 +205,34 @@ React 19 · TypeScript estricto · Tailwind 4 · MapLibre. Nueve pestañas, tema
 | Transformer temporal | 0,34 (0,29–0,39) | 0,34 | 0,13 |
 
 El azar con cuatro clases da 0,25 de exactitud; decir siempre «copas mezcladas» (la clase más frecuente) da ≈ 0,38. F1 de la clase de textura fina: 0,61 (precisión 0,58, exhaustividad 0,63).
-Las confusiones principales son entre «textura fina» y «copas mezcladas» (34 lotes en cada sentido); «abierto liso» es la clase más débil (F1 0,41).
+Las confusiones principales (modelo elegido en la tabla anterior) son entre «textura fina» y «copas mezcladas» (34 lotes en cada sentido); «abierto liso» es la clase más débil (F1 0,41).
+
+**Validación anidada (sin sesgo de selección de modelo).** La tabla anterior elige el mejor de varios modelos sobre los mismos pliegues, lo que infla un poco la cifra. En la
+validación anidada la elección ocurre dentro de cada pliegue de entrenamiento y el modelo se evalúa en bloques que no participaron en ella (`coca validar-anidada`):
+
+| Bloques espaciales | F1 macro (IC 95 %) | Exactitud | κ | Sesgo de selección |
+|---|---|---|---|---|
+| 1 km (91 bloques) | **0,55** (0,49–0,60) | 0,58 | 0,38 | +0,02 |
+| 2,5 km (16 bloques, más conservadora) | **0,52** (0,46–0,57) | 0,53 | 0,30 | +0,02 |
+
+Frente a la referencia trivial (siempre la clase más frecuente, 0,378) la diferencia es significativa (prueba binomial, p ≈ 10⁻¹⁴ con bloques de 1 km y 10⁻⁸ con 2,5 km). Ningún modelo gana de forma sistemática: en cada pliegue ganó uno distinto (XGBoost, RF, ensamble).
+**La cifra honesta dentro de las zonas es F1 ≈ 0,52–0,55, exactitud 53–58 %, κ 0,30–0,38.**
+
+**Qué se puede demostrar y qué no** (pruebas en `runs/c1/modelos/anidada.json` y en el informe):
+
+| Se demuestra | Evidencia |
+|---|---|
+| El modelo reproduce las texturas visuales humanas mejor que lo trivial | Exactitud 53–58 % frente a 37,8 % (p ≲ 10⁻⁸) |
+| El índice del ciclo 0 no tiene habilidad | Exactitud 34,5 % frente a 37,8 % (p = 0,91) |
+| La señal viene del procesamiento de imágenes | El 69 % de la importancia son rasgos de PDI; sin el embedding F1 0,53; solo textura de alta resolución 0,53; solo rasgos espectrales 0,32 |
+| La textura fina es más frecuente donde hay coca | 114/293 (39 %) frente a 13/69 (19 %) en el control; razón de momios 2,7; Fisher p = 0,002 |
+
+| **No** se demuestra | Por qué |
+|---|---|
+| Detección de coca | No hay verdad de campo y la clase también aparece en el control |
+| Transferencia a una región no vista | Exactitud 0,45 frente a 0,40 de lo trivial en Catatumbo (p = 0,09) y 0,53 frente a 0,52 en Putumayo (p = 0,46): no se distingue de lo trivial |
+| Fiabilidad entre anotadores | κ con 5 pares; falta que otras personas relean |
+| Diferencias entre modelos, o H1 y H4 | Efectos de 0,02–0,04 dentro del ruido |
 
 **Evolución con el tamaño de la muestra** (mejor modelo, F1 macro): 0,49 con 196 lotes → 0,51 con 240 → **0,57 con 362**. La curva de aprendizaje sube de 0,47 (58 etiquetas) a 0,55 (290) y **todavía no se aplana**: más etiquetas ayudan.
 

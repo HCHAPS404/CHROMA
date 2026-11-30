@@ -303,6 +303,22 @@ def _cargar(ruta: Path):
     return json.loads(ruta.read_text(encoding="utf-8")) if ruta.exists() else None
 
 
+def _p(x: float) -> str:
+    return "< 0,001" if x < 0.001 else num(x, 3)
+
+
+TECNICAS = {
+    "textura_hr": "Fourier, GLCM, LBP, Gabor, copas (DoG), Sobel y Canny",
+    "embedding": "red preentrenada (AlphaEarth); no es procesamiento de imágenes",
+    "forma": "momentos de Hu, compacidad, rectangularidad, Hough",
+    "espectral": "índices de vegetación y desmezcla espectral",
+    "contexto": "transformada de distancia sobre máscaras (Otsu, morfología)",
+    "textura": "GLCM sobre el NDVI",
+    "radar": "series temporales de Sentinel-1",
+    "fenologia": "estadísticas temporales de los índices",
+}
+
+
 def _cifra(m: dict, *ids):
     for i in ids:
         for c in m["cifras"]:
@@ -346,6 +362,8 @@ def generar(ciclo: str, ventana_principal: str = "catatumbo_a", compilar: bool =
         ventana_principal = next(iter(manifiestos))
     principal = manifiestos[ventana_principal]
     res = _cargar(dir_ciclo / "modelos" / "resultado.json")
+    anid = _cargar(dir_ciclo / "modelos" / "anidada.json")
+    anid = anid if isinstance(anid, dict) and anid.get("validaciones") else None
     base_c0 = {p.parent.name: _cargar(p) for p in sorted((runs / "c0").glob("*/manifest.json"))} if ciclo != "c0" else manifiestos
     lineas = [_cargar(p) for p in sorted((runs / "temporal").glob("*/linea.json"))]
     ventanas_cfg = yaml.safe_load((RAIZ / "config" / "ventanas.yaml").read_text(encoding="utf-8"))
@@ -416,6 +434,14 @@ def generar(ciclo: str, ventana_principal: str = "catatumbo_a", compilar: bool =
                     f"el mejor ({esc(mej['nombre'])}) alcanza F1 «compatible con coca» de {num(mm.get('f1_coca'), 3)} "
                     f"(IC95 {num(ic[0], 3)}–{num(ic[1], 3)}) y F1 macro de {num(mm['f1_macro'], 3)}. "
                     f"Las áreas se estiman con el diseño muestral y se reportan con intervalo de confianza.")
+        if anid:
+            v1, v2 = anid["validaciones"][0], anid["validaciones"][-1]
+            resumen += (f" La validación anidada por bloques espaciales, sin sesgo de selección de modelo, da F1 macro de "
+                        f"{num(v2['anidada']['f1_macro'], 2)} a {num(v1['anidada']['f1_macro'], 2)} y exactitud de "
+                        f"{num(v2['anidada']['exactitud'], 2)} a {num(v1['anidada']['exactitud'], 2)}, frente a "
+                        f"{num(v1['referencia_trivial'], 2)} del criterio trivial. Los rasgos de procesamiento de imágenes "
+                        f"aportan el {num(100 * (1 - anid['peso_no_pdi']), 0)} % de la señal. No se demuestra que la clase "
+                        f"sea específica de coca (aparece en el control) ni que el modelo transfiera a regiones no vistas.")
     else:
         resumen += ("En este ciclo no hay etiquetas de referencia: se reporta un índice heurístico explícito, sin "
                     "calibrar, y su comportamiento en la ventana de control. ")
@@ -554,7 +580,9 @@ def generar(ciclo: str, ventana_principal: str = "catatumbo_a", compilar: bool =
           + (esc("Acuerdo entre anotadores: ") + r"$\kappa=" + num(res["kappa_anotadores"], 3).replace(",", "{,}") + "$. "
              if res["kappa_anotadores"] is not None else esc("Sin pares de doble lectura para κ. ")))
         w(r"\begin{table*}[!htb]\centering\caption{Validación cruzada por bloques espaciales de 1 km. IC95 por "
-          r"remuestreo (1000 réplicas). En negrita, el modelo elegido (máxima F1 «coca»).}\label{tab:modelos}\small")
+          r"remuestreo (1000 réplicas). En negrita, el modelo elegido (máximo F1 macro; «coca» = textura fina). "
+          r"Esta cifra es algo optimista porque el modelo se eligió sobre los mismos pliegues: ver la Tabla~\ref{tab:anidada}.}"
+          r"\label{tab:modelos}\small")
         w(r"\begin{tabular}{@{}lccccccc@{}}\toprule Modelo & F1 macro [IC95] & F1 coca [IC95] & Precisión & "
           r"Exhaustividad & IoU & $\kappa$ & ECE\\\midrule")
         for mo in res["modelos"]:
@@ -591,6 +619,43 @@ def generar(ciclo: str, ventana_principal: str = "catatumbo_a", compilar: bool =
                   f"esa ventana predice {c.get('predichos_coca')}, con tasa de falsas alarmas de ")
               + pct(c.get("tasa_falsas_alarmas")) + ".")
 
+        if anid:
+            w(r"\subsection{Validación anidada y pruebas de significancia}")
+            w(esc("Elegir el mejor de varios modelos sobre los mismos pliegues infla la estimación. En la validación anidada la "
+                  "elección ocurre dentro de cada pliegue de entrenamiento y el modelo elegido se evalúa en bloques que no "
+                  "participaron en ella; se repite con bloques de 1 y de 2,5 km porque los lotes vecinos están correlacionados."))
+            w(r"\begin{table}[!htb]\centering\caption{Validación anidada por bloques espaciales (sin sesgo de selección).}"
+              r"\label{tab:anidada}\small")
+            w(r"\begin{tabular}{@{}lrcccc@{}}\toprule Bloque (n.º) & $n$ & F1 macro [IC95] & Exact. & $\kappa$ & Sesgo\\\midrule")
+            for v in anid["validaciones"]:
+                a = v["anidada"]
+                w(f"{num(v['bloque_km'], 1)} km ({v['grupos']}) & {num(v['n'])} & {num(a['f1_macro'], 3)} "
+                  f"[{num(a['ic95_f1_macro'][0], 2)}–{num(a['ic95_f1_macro'][1], 2)}] & {num(a['exactitud'], 3)} & "
+                  f"{num(a['kappa'], 2)} & {num(v['sesgo_de_seleccion_f1'], 3)}\\\\")
+            w(r"\bottomrule\end{tabular}\end{table}")
+            v0 = anid["validaciones"][0]
+            w(esc(f"La referencia trivial (siempre la clase más frecuente) acierta {num(v0['referencia_trivial'], 3)} y el azar "
+                  f"{num(v0['azar'], 3)}. La validación anidada supera a lo trivial con p {_p(v0['p_vs_trivial'])} (prueba "
+                  f"binomial); el sesgo de haber elegido el mejor modelo es de apenas unas centésimas de F1."))
+            h = anid.get("heuristico")
+            if h:
+                w(esc(f"En cambio, el índice heurístico del ciclo 0 acierta {num(h['exactitud'], 3)} frente a "
+                      f"{num(h['referencia_trivial'], 3)} de lo trivial (p = {_p(h['p_vs_trivial'])}): no tiene habilidad "
+                      f"frente al criterio humano."))
+            if anid.get("e2"):
+                w(r"\textbf{Transferencia a una región no vista.} " + esc(
+                    "El desempeño fuera de las regiones de entrenamiento es mucho menor y no se distingue de lo trivial: "
+                    + "; ".join(f"{e['region']}: exactitud {num(e['exactitud'], 3)} frente a {num(e['referencia_trivial'], 3)} "
+                                f"(p = {_p(e['p_vs_trivial'])}, n = {e['n']})" for e in anid["e2"]) + "."))
+            c_ = anid.get("control")
+            if c_:
+                a1, n1 = c_["coca"]
+                b1, n2 = c_["control"]
+                w(r"\textbf{Especificidad.} " + esc(
+                    f"En las lecturas humanas, la textura fina aparece en {a1} de {n1} lotes de las ventanas con coca "
+                    f"({num(100 * a1 / n1, 1)} %) y en {b1} de {n2} del control ({num(100 * b1 / n2, 1)} %): razón de momios "
+                    f"{num(c_['razon_momios'], 2)}, prueba exacta de Fisher p = {_p(c_['p_fisher'])}. Es una asociación "
+                    f"consistente con la hipótesis, no una prueba de especificidad: la clase también existe donde no hay coca."))
         w(r"\subsection{Ablación (E4), aprendizaje (E3) y calibración}")
         w(r"La Fig.~\ref{fig:ablacion} muestra el aporte de cada familia de rasgos; la Fig.~\ref{fig:curvas}, la "
           r"curva de aprendizaje y la calibración. Las Tablas~\ref{tab:e5} y~\ref{tab:imp} detallan el desempeño por "
@@ -616,11 +681,30 @@ def generar(ciclo: str, ventana_principal: str = "catatumbo_a", compilar: bool =
                 w(f"\\texttt{{{esc(f['rasgo'])}}} & {esc(f['familia'])} & {num(f['valor'], 4)}\\\\")
             w(r"\bottomrule\end{tabular}\end{table}")
 
+        if anid and anid.get("familias"):
+            w(r"\subsection{Contribución del procesamiento de imágenes}")
+            abl = {(a["familia"], a["modo"]): a["f1_macro"] for a in res["ablacion"]}
+            pdi = 100 * (1 - anid["peso_no_pdi"])
+            w(esc("Los rasgos se calculan con técnicas de procesamiento de imágenes, salvo el embedding, que viene de una red "
+                  "preentrenada. La Tabla ") + r"\ref{tab:fam}" + esc(
+                f" reparte la importancia de un bosque aleatorio con todos los rasgos: el {num(pdi, 0)} % proviene de rasgos de "
+                f"procesamiento de imágenes y el {num(100 - pdi, 0)} % del embedding. La ablación coincide: sin el embedding el F1 "
+                f"macro es {num(abl.get(('embedding', 'sin')), 3)} frente a {num(abl.get(('todas', 'todas')), 3)} con todos los "
+                f"rasgos, y solo con la textura de alta resolución es {num(abl.get(('textura_hr', 'solo')), 3)}; con los "
+                f"rasgos espectrales solos, {num(abl.get(('espectral', 'solo')), 3)}. Parte de esa ventaja es circular: las "
+                f"clases se definieron mirando la misma imagen de alta resolución."))
+            w(r"\begin{table}[!htb]\centering\caption{Peso por familia de rasgos y técnica que la produce.}\label{tab:fam}\small")
+            w(r"\begin{tabular}{@{}lrrp{4.2cm}@{}}\toprule Familia & Rasgos & Peso (\%) & Técnica\\\midrule")
+            for f in anid["familias"]:
+                w(f"{esc(f['familia'])} & {f['n']} & {num(100 * f['peso'], 1)} & {esc(TECNICAS.get(f['familia'], ''))}\\\\")
+            w(r"\bottomrule\end{tabular}\end{table}")
+
         w(r"\subsection{Áreas estimadas}")
         w(r"La Tabla~\ref{tab:areas} contrasta el área de referencia estimada con el diseño muestral, con su intervalo "
           r"del 95\,\%, y el área que el mapa clasifica sin corregir.")
-        w(r"\begin{table}[!htb]\centering\caption{Área de referencia «compatible con coca» (estimador estratificado, "
-          r"IC95) frente al área que clasifica el mapa.}\label{tab:areas}\small")
+        w(r"\begin{table}[!htb]\centering\caption{Área de referencia de la clase «textura fina» (estimador estratificado, "
+          r"IC95) frente al área que clasifica el mapa. No son hectáreas de coca: la clase también aparece en el control.}"
+          r"\label{tab:areas}\small")
         w(r"\begin{tabular}{@{}lrcr@{}}\toprule Ventana & $\hat{A}$ (ha) & IC95 (ha) & Mapa (ha)\\\midrule")
         for a in res["areas"]:
             w(f"{esc(a['titulo'].split('—')[0].strip())} & {num(a['ha'], 1)} & {num(a['ic95'][0], 1)}–{num(a['ic95'][1], 1)} & "
@@ -692,6 +776,14 @@ def generar(ciclo: str, ventana_principal: str = "catatumbo_a", compilar: bool =
                                                          "distancia al paisaje abierto, derivada de la imagen."))
     if poco:
         w(r"\item " + esc("Años con pocas escenas o cobertura baja en la serie anual: " + ", ".join(poco) + "."))
+    if anid:
+        e2 = anid.get("e2") or []
+        w(r"\item " + esc("Transferencia: en una región no vista el desempeño no se distingue de lo trivial"
+                          + (" (" + "; ".join(f"{e['region']} p = {_p(e['p_vs_trivial'])}" for e in e2) + ")" if e2 else "")
+                          + "; cada zona necesita sus propias etiquetas."))
+        w(r"\item " + esc("Especificidad: la textura fina también aparece en el control; no es un indicador de coca."))
+        w(r"\item " + esc("Anotadores: la referencia proviene casi por completo de una persona; sin lecturas independientes "
+                          "suficientes no se conoce el techo del acuerdo humano, que limita cualquier modelo."))
     w(r"\item " + esc("Fuera del alcance del sensor: cultivo bajo dosel cerrado, intercalado y lotes menores de 0,25 ha; "
                       "se asignan a «incierto» y nunca se declaran ausentes."))
     w(r"\end{itemize}")
@@ -708,6 +800,17 @@ def generar(ciclo: str, ventana_principal: str = "catatumbo_a", compilar: bool =
     if res:
         mej = next(m for m in res["modelos"] if m["id"] == res["mejor_modelo"])
         concl.append(f"El mejor método fue {mej['nombre']} (F1 «coca» {num(mej['metricas'].get('f1_coca'), 3)}).")
+        if anid:
+            v1, v2 = anid["validaciones"][0], anid["validaciones"][-1]
+            concl += [
+                f"Descriptores clásicos de textura en imagen de muy alta resolución reproducen la clasificación visual humana de "
+                f"los lotes con F1 macro de {num(v2['anidada']['f1_macro'], 2)} a {num(v1['anidada']['f1_macro'], 2)} (validación "
+                f"anidada), muy por encima de lo trivial ({num(v1['referencia_trivial'], 2)} de exactitud).",
+                f"El {num(100 * (1 - anid['peso_no_pdi']), 0)} % de la señal proviene de rasgos de procesamiento de imágenes; "
+                f"el índice heurístico del ciclo 0 no supera a lo trivial.",
+                "No se demuestra que la clase sea específica de coca, que el modelo transfiera a regiones no vistas ni la "
+                "fiabilidad entre anotadores.",
+            ]
     else:
         concl.append("Sin etiquetas, el índice heurístico ordena lotes para revisión y su comportamiento en la ventana "
                      "de control es la única verificación disponible.")
