@@ -56,6 +56,12 @@ export interface ProgresoEtiquetado {
   acuerdo_observado: number | null
   pares_kappa: number
   segundos_medios: number | null
+  /** Etiquetas de cada persona por ventana (clave en minúsculas). */
+  por_anotador_ventana?: Record<string, Record<string, number>>
+  /** κ de Cohen por cada pareja de anotadores sobre los lotes que ambos leyeron. */
+  parejas?: { a: string; b: string; n: number; kappa: number | null; acuerdo: number | null }[]
+  /** «independiente»: cada persona lee toda la muestra por su cuenta; «unica»: reparto de trabajo. */
+  cola?: string
 }
 
 /* Guía visual de ejemplos por clase: runs/<ciclo>/guia_visual.json (lotes FUERA de la muestra a ciegas). */

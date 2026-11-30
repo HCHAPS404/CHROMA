@@ -167,7 +167,7 @@ const casos = [
     // Flujo real contra el servidor de prueba: etiqueta 2 lotes (teclas 4 y 2) y deshace la última (Z)
     { nombre: 'patrones-revision-accion', url: '/?pestana=patrones&seccion=revision&anotador=fork-prueba', texto: 'Por qué es raro', selector: '[data-pestana="patrones"]', diag: false,
       teclas: [{ tecla: '4', espera: 1500 }, { tecla: '2', espera: 1500 }, { tecla: 'z', espera: 1500 }] },
-    { nombre: 'patrones-validacion', url: '/?pestana=patrones&seccion=validacion&tema=claro', texto: 'Todavía no se puede medir', selector: '[data-pestana="patrones"]', diag: false },
+    { nombre: 'patrones-validacion', url: '/?pestana=patrones&seccion=validacion&tema=claro', texto: 'Validación del clasificador automático', selector: '[data-pestana="patrones"]', diag: false },
   ]),
   { nombre: 'zonas', url: '/?pestana=zonas', texto: 'Cifras de la ventana', mapa: true },
   { nombre: 'zonas-claro', url: '/?pestana=zonas&tema=claro', texto: 'Cifras de la ventana', mapa: true },

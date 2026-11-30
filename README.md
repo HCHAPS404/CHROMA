@@ -164,11 +164,12 @@ Hipótesis (se verifican automáticamente y se reportan aunque resulten falsas):
 
 ## Etiquetado colaborativo
 
-- **Muestra estratificada** de 550 lotes (capa 1 × banda del índice), con peso de muestreo por objeto y 20 % de **doble lectura**.
+- **Muestra estratificada** de 550 lotes (capa 1 × banda del índice), con peso de muestreo por objeto.
+- **Cola independiente:** cada anotador lee la muestra completa por su cuenta y con su propio registro, en el mismo orden; el panel separa «Tu avance» del progreso del «Equipo». Así hay lecturas independientes del mismo lote.
 - **Lectura ciega al modelo**: no se muestra ningún índice ni predicción. Mapa doble sincronizado: Sentinel-2 2024 (falso color) y Esri.
 - **Clases visuales**, no de especie: ordenado y uniforme · abierto liso · copas grandes mezcladas · textura fina y apretada · incierto · no es lote.
 - **Guía visual integrada** (tecla G) con ejemplos reales fuera de la muestra y regla de escala.
-- Acceso protegido con clave; las etiquetas se guardan al instante en un almacén persistente de Modal, con copia local. **κ de Cohen** entre anotadores en vivo.
+- Acceso protegido con clave; las etiquetas se guardan al instante en un almacén persistente de Modal, con copia local. **κ de Cohen por parejas de anotadores** en vivo (y agrupado).
 - Modo **revisión** (referencias a la vista) separado del modo **ciego**: las revisiones no entran en el κ ni en la exactitud.
 
 ## La aplicación web

@@ -111,11 +111,12 @@ export function useResultadoPatrones(ciclo: string | null) {
     staleTime: 30_000,
     retry: false,
     queryFn: async (): Promise<PatronesCargados | null> => {
-      const candidatos = [
-        declaradas.find((r) => cicloDeRuta(r) === ciclo) ?? `${ciclo}/patrones/resumen.json`,
-        ...declaradas.filter((r) => cicloDeRuta(r) !== ciclo),
-        'c0/patrones/resumen.json',
-      ]
+      // Con índice, solo se piden rutas declaradas (probar una que no existe deja un 404 en la consola). Las rutas
+      // adivinadas se usan únicamente si el índice no declara ninguna (servidores antiguos).
+      const candidatos =
+        declaradas.length > 0
+          ? [...declaradas.filter((r) => cicloDeRuta(r) === ciclo), ...declaradas.filter((r) => cicloDeRuta(r) !== ciclo)]
+          : [`${ciclo}/patrones/resumen.json`, 'c0/patrones/resumen.json']
       for (const ruta of [...new Set(candidatos)]) {
         const r = await leer(ruta)
         if (r) return { ciclo: cicloDeRuta(ruta), resultado: r }

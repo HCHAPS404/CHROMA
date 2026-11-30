@@ -75,7 +75,7 @@ def entrenar(
 ):
     """Entrena y evalúa los clasificadores (E1–E5, control), calibra y aplica el mejor a todas las ventanas."""
     from . import config
-    from .etiquetado.rutas import cohen_kappa
+    from .etiquetado.rutas import acuerdo_por_parejas
     from .modelos import aplicar as ap
     from .modelos import clasificar as cl
     from .modelos import datos as D
@@ -98,11 +98,9 @@ def entrenar(
         etiquetas = AlmacenSQLite(ajustes().data / "etiquetas.db").todas()
     else:
         etiquetas = D.leer_jsonl(Path(fuente))
-    con.print(f"{len(etiquetas)} etiquetas ({fuente})")
-    pares = {}
-    for e in sorted(etiquetas, key=lambda x: x.creado):
-        pares.setdefault((e.ventana, e.objeto_id), []).append(e.clase)
-    kappa, _ = cohen_kappa([(c[0], c[1]) for c in pares.values() if len(c) >= 2])
+    etiquetas = [e for e in etiquetas if getattr(e, "modo", "ciego") == "ciego"]  # las revisiones asistidas no son lecturas independientes
+    con.print(f"{len(etiquetas)} etiquetas a ciegas ({fuente}) de {len({e.anotador.strip().lower() for e in etiquetas})} anotadores")
+    _, kappa, _, _ = acuerdo_por_parejas(etiquetas)
 
     df = D.conjunto(origen, lista, etiquetas)
     titulos = {v: config.ventana(v).titulo for v in lista}

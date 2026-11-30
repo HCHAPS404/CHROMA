@@ -113,6 +113,16 @@ Publicado como `c1`. Clases = TEXTURAS visuales; «coca» = «textura fina», NO
 - Áreas de textura fina (IC95 anchos): Catatumbo A 424 ha [288–560], B 455 [223–687], Putumayo 164 [117–211], control 160 [20–300]. NO son hectáreas de coca.
 - Pendiente para medir el techo: relecturas de otros anotadores (Daniel: 5 pares, 4/5 coinciden con Helmut; Diego: sin etiquetas aún).
 
+## Cola independiente por anotador (30-nov)
+- Antes: cada lote lo leía una sola persona (dos en los 110 de «doble lectura») y el panel mostraba el progreso del EQUIPO como si fuera de cada quien
+  (una persona nueva veía «409/550» sin haber etiquetado nada). Ahora `COCA_COLA=independiente` (por defecto): cada anotador recibe TODA la muestra que no
+  ha leído, en el mismo orden de prioridad, sin reservas; `COCA_COLA=unica` restablece el reparto de trabajo.
+- `/api/etiquetado/progreso` añade `por_anotador_ventana`, `parejas` (κ por pareja y n) y `cola`; κ agrupado sobre todas las parejas. El panel muestra «Tu avance» y «Equipo».
+- `coca entrenar` usa solo lecturas a ciegas (las revisiones asistidas no cuentan) y el κ por parejas.
+- **A decidir:** `consenso` toma mayoría por lote; con dos lecturas que discrepan queda «incierto» y sale del entrenamiento de 4 clases. Con varios anotadores
+  conviene probar entrenar con ambas lecturas (etiquetas blandas) o exigir ≥ 2 de 3. Hoy solo Helmut (409) y Daniel (5) han etiquetado; Diego y la nueva persona, 0.
+- Cada persona debe usar un nombre propio y fijo: dos personas con el mismo nombre se funden en un solo registro.
+
 ## Trampas conocidas
 - **Git Bash convierte `/ruta` en `C:/Program Files/Git/ruta`** en los argumentos de `modal volume put/get/ls`. Usar PowerShell,
   o `export MSYS_NO_PATHCONV=1` antes. `coca publicar` no tiene el problema (llama a modal desde Python).

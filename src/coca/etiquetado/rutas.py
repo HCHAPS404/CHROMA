@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import time
 from collections import Counter, defaultdict
+from itertools import combinations
 from functools import lru_cache
 
 from fastapi import APIRouter, Header, HTTPException
@@ -17,7 +18,11 @@ from .clases import CLASES, IDS, ClaseEtiqueta
 
 router = APIRouter(prefix="/api/etiquetado", tags=["etiquetado"])
 CICLO = os.environ.get("COCA_CICLO_ETIQUETADO", "c0")
-RESERVA_S = 180  # un objeto entregado a un anotador no se entrega a otro durante 3 min
+RESERVA_S = 180  # un objeto entregado a un anotador no se entrega a otro durante 3 min (solo en la cola «unica»)
+# «independiente» (por defecto): cada anotador lee TODA la muestra por su cuenta y con su propio registro, en el mismo
+# orden de prioridad; así hay lecturas independientes del mismo lote y se mide el acuerdo entre personas.
+# «unica»: reparto de trabajo (cada lote lo lee una persona; solo los de doble lectura dos).
+COLA = os.environ.get("COCA_COLA", "independiente")
 _reservas: dict[tuple[str, int], tuple[str, float]] = {}
 
 
@@ -56,6 +61,14 @@ class ItemCola(BaseModel):
     ya_etiquetado_por: int
 
 
+class Pareja(BaseModel):
+    a: str
+    b: str
+    n: int
+    kappa: float | None
+    acuerdo: float | None
+
+
 class Progreso(BaseModel):
     total_muestra: int
     objetos_etiquetados: int
@@ -69,6 +82,9 @@ class Progreso(BaseModel):
     acuerdo_observado: float | None
     pares_kappa: int
     segundos_medios: float | None
+    por_anotador_ventana: dict[str, dict[str, int]] = {}
+    parejas: list[Pareja] = []
+    cola: str = "independiente"
 
 
 @router.get("/config", response_model=Config)
@@ -91,13 +107,16 @@ def siguientes(anotador: str, n: int = 10, ventana: str | None = None) -> list[I
             continue
         k = (o["ventana"], o["objeto_id"])
         hechos = por_objeto.get(k, set())
-        necesarios = 2 if o["doble"] else 1
-        if quien in hechos or len(hechos) >= necesarios:
+        if quien in hechos:  # cada persona lee cada lote una sola vez
             continue
-        reserva = _reservas.get(k)
-        if reserva and reserva[0] != quien and ahora - reserva[1] < RESERVA_S and len(hechos) + 1 >= necesarios:
-            continue
-        _reservas[k] = (quien, ahora)
+        if COLA != "independiente":
+            necesarios = 2 if o["doble"] else 1
+            if len(hechos) >= necesarios:
+                continue
+            reserva = _reservas.get(k)
+            if reserva and reserva[0] != quien and ahora - reserva[1] < RESERVA_S and len(hechos) + 1 >= necesarios:
+                continue
+            _reservas[k] = (quien, ahora)
         out.append(ItemCola(ventana=o["ventana"], ciclo=o["ciclo"], objeto_id=o["objeto_id"], bbox=o["bbox"],
                             area_ha=o["area_ha"], doble=o["doble"], ya_etiquetado_por=len(hechos)))
         if len(out) >= n:
@@ -133,6 +152,26 @@ def borrar(ventana: str, objeto_id: int, anotador: str, modo: str = "ciego",
     return {"ok": True}
 
 
+def acuerdo_por_parejas(todas: list[Etiqueta]) -> tuple[list[Pareja], float | None, float | None, int]:
+    """κ de Cohen por cada pareja de anotadores sobre los lotes que ambos leyeron, y el κ agrupado de todas las parejas.
+
+    Cada lectura es independiente (cada persona etiqueta por su cuenta). Con 3 personas hay 3 parejas; el κ agrupado
+    junta todos los pares de lecturas. Devuelve (parejas, κ agrupado, acuerdo observado agrupado, n de pares).
+    """
+    lect: dict[str, dict[tuple[str, int], str]] = defaultdict(dict)
+    for e in sorted(todas, key=lambda x: x.creado):
+        lect[e.anotador.strip().lower()][(e.ventana, e.objeto_id)] = e.clase
+    parejas, todos_los_pares = [], []
+    for a, b in combinations(sorted(lect), 2):
+        comunes = lect[a].keys() & lect[b].keys()
+        pares = [(lect[a][k], lect[b][k]) for k in sorted(comunes)]
+        k_, po = cohen_kappa(pares)
+        parejas.append(Pareja(a=a, b=b, n=len(pares), kappa=k_, acuerdo=po))
+        todos_los_pares += pares
+    k_all, po_all = cohen_kappa(todos_los_pares)
+    return parejas, k_all, po_all, len(todos_los_pares)
+
+
 @router.get("/progreso", response_model=Progreso)
 def progreso() -> Progreso:
     muestra = _muestra()
@@ -141,25 +180,24 @@ def progreso() -> Progreso:
     for e in todas:
         por_objeto[(e.ventana, e.objeto_id)].append(e)
     dobles = {(o["ventana"], o["objeto_id"]) for o in muestra if o["doble"]}
-    pares = []
-    for k, es in por_objeto.items():
-        if len(es) >= 2:
-            a, b = sorted(es, key=lambda x: x.creado)[:2]
-            pares.append((a.clase, b.clase))
-    kappa, p_o = cohen_kappa(pares)
+    parejas, kappa, p_o, n_pares = acuerdo_por_parejas(todas)
     por_ventana: dict[str, dict[str, int]] = defaultdict(lambda: {"muestra": 0, "etiquetados": 0})
     for o in muestra:
         por_ventana[o["ventana"]]["muestra"] += 1
         if (o["ventana"], o["objeto_id"]) in por_objeto:
             por_ventana[o["ventana"]]["etiquetados"] += 1
+    por_anot_ventana: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
+    for e in todas:
+        por_anot_ventana[e.anotador.strip().lower()][e.ventana] += 1
     segs = [e.segundos for e in todas if 0 < e.segundos < 600]
     return Progreso(
         total_muestra=len(muestra), objetos_etiquetados=len(por_objeto), etiquetas=len(todas),
         dobles_objetivo=len(dobles), dobles_completos=sum(1 for k in dobles if len(por_objeto.get(k, [])) >= 2),
         por_anotador=dict(Counter(e.anotador.strip().lower() for e in todas)),
         por_ventana=dict(por_ventana), por_clase=dict(Counter(e.clase for e in todas)),
-        kappa=kappa, acuerdo_observado=p_o, pares_kappa=len(pares),
+        kappa=kappa, acuerdo_observado=p_o, pares_kappa=n_pares,
         segundos_medios=round(sum(segs) / len(segs), 1) if segs else None,
+        por_anotador_ventana={a: dict(v) for a, v in por_anot_ventana.items()}, parejas=parejas, cola=COLA,
     )
 
 

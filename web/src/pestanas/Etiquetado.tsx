@@ -477,23 +477,31 @@ export function BotonClase({
 function ProgresoEquipo() {
   const progreso = useProgreso()
   const sesion = useEtiquetado((s) => s.sesion)
+  const anotador = useEtiquetado((s) => s.anotador)
   const [, setTick] = useState(0)
   useEffect(() => {
     const t = setInterval(() => setTick((n) => n + 1), 5000)
     return () => clearInterval(t)
   }, [])
   const p = progreso.data
+  const yo = (anotador ?? '').trim().toLowerCase()
+  const mias = p?.por_anotador[yo] ?? 0
+  const misVentana = p?.por_anotador_ventana?.[yo] ?? {}
+  const independiente = (p?.cola ?? 'independiente') === 'independiente'
   const minutos = sesion.desde ? (Date.now() - sesion.desde) / 60_000 : 0
   const ritmo = sesion.etiquetas > 0 && minutos > 0.1 ? sesion.etiquetas / minutos : null
-  const lecturas = p ? p.total_muestra + p.dobles_objetivo : 0
-  const restantes = p ? Math.max(0, lecturas - p.etiquetas) : 0
+  // En la cola independiente cada persona lee toda la muestra; en la única, solo lo que nadie ha leído.
+  const meta = p ? (independiente ? p.total_muestra : p.total_muestra + p.dobles_objetivo) : 0
+  const restantes = p ? Math.max(0, meta - (independiente ? mias : p.etiquetas)) : 0
   const minRestantes = ritmo ? restantes / ritmo : null
-  const frac = p && p.total_muestra > 0 ? p.objetos_etiquetados / p.total_muestra : 0
+  const frac = p && p.total_muestra > 0 ? mias / p.total_muestra : 0
+  const personas = p ? Object.keys(p.por_anotador).length : 0
+  const parejas = (p?.parejas ?? []).filter((x) => x.n > 0)
 
   return (
     <div className="mt-auto border-t border-borde">
       <div className="flex items-center justify-between px-4 pt-2.5 pb-1.5">
-        <h3 className="text-[11px] font-semibold tracking-wider text-texto-3 uppercase">Progreso del equipo</h3>
+        <h3 className="text-[11px] font-semibold tracking-wider text-texto-3 uppercase">Tu avance</h3>
         {progreso.isFetching && <span className="text-[11px] text-texto-3">actualizando…</span>}
       </div>
       {progreso.isError && !p ? (
@@ -508,11 +516,11 @@ function ProgresoEquipo() {
           <div>
             <div className="mb-1 flex items-baseline justify-between text-xs">
               <span className="font-medium tabular">
-                {p.objetos_etiquetados} / {p.total_muestra} objetos
+                {mias} / {p.total_muestra} lotes {mias === 0 && <span className="font-normal text-texto-3">· empiezas de cero</span>}
               </span>
               <span className="text-texto-3 tabular">{numero(frac * 100, 0)} %</span>
             </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-superficie-3" role="progressbar" aria-valuemin={0} aria-valuemax={p.total_muestra} aria-valuenow={p.objetos_etiquetados} aria-label="Objetos etiquetados">
+            <div className="h-1.5 overflow-hidden rounded-full bg-superficie-3" role="progressbar" aria-valuemin={0} aria-valuemax={p.total_muestra} aria-valuenow={mias} aria-label="Lotes que has etiquetado">
               <div className="h-full rounded-full bg-acento transition-[width] duration-500" style={{ width: `${frac * 100}%` }} />
             </div>
           </div>
@@ -525,20 +533,28 @@ function ProgresoEquipo() {
             />
           </div>
           <div className="grid grid-cols-2 gap-x-3 gap-y-1">
-            {Object.entries(p.por_ventana).map(([v, d]) => (
-              <div key={v} className="flex items-center gap-2 text-[11px]">
-                <span className="w-[4.5rem] shrink-0 truncate text-texto-2">{tituloVentana(v)}</span>
-                <div className="h-1 flex-1 overflow-hidden rounded-full bg-superficie-3">
-                  <div className="h-full rounded-full bg-acento/70" style={{ width: `${d.muestra ? (d.etiquetados / d.muestra) * 100 : 0}%` }} />
+            {Object.entries(p.por_ventana).map(([v, d]) => {
+              const m = misVentana[v] ?? 0
+              return (
+                <div key={v} className="flex items-center gap-2 text-[11px]">
+                  <span className="w-[4.5rem] shrink-0 truncate text-texto-2">{tituloVentana(v)}</span>
+                  <div className="h-1 flex-1 overflow-hidden rounded-full bg-superficie-3">
+                    <div className="h-full rounded-full bg-acento/70" style={{ width: `${d.muestra ? (m / d.muestra) * 100 : 0}%` }} />
+                  </div>
+                  <span className="shrink-0 text-right text-texto-3 tabular">
+                    {m}/{d.muestra}
+                  </span>
                 </div>
-                <span className="shrink-0 text-right text-texto-3 tabular">
-                  {d.etiquetados}/{d.muestra}
-                </span>
-              </div>
-            ))}
+              )
+            })}
           </div>
           <div className="rounded-md border border-borde bg-superficie-2 px-2.5 py-1.5 text-xs">
-            <div className="flex items-center justify-between">
+            <div className="text-[10px] font-semibold tracking-wider text-texto-3 uppercase">Equipo ({personas} {personas === 1 ? 'persona' : 'personas'})</div>
+            <div className="mt-0.5 text-[11px] text-texto-2 tabular">
+              {p.etiquetas} lecturas · {p.objetos_etiquetados}/{p.total_muestra} lotes con al menos una
+              {p.segundos_medios !== null && ` · ${numero(p.segundos_medios, 1)} s/lote`}
+            </div>
+            <div className="mt-1 flex items-center justify-between">
               <span className="text-texto-2">Acuerdo (κ de Cohen)</span>
               {p.kappa !== null ? (
                 <span className="tabular">
@@ -546,13 +562,19 @@ function ProgresoEquipo() {
                   <span className="text-texto-3"> · {numero((p.acuerdo_observado ?? 0) * 100, 0)} % · {p.pares_kappa} pares</span>
                 </span>
               ) : (
-                <span className="text-texto-3">faltan pares ({p.pares_kappa})</span>
+                <span className="text-texto-3">faltan lecturas comunes ({p.pares_kappa})</span>
               )}
             </div>
-            <div className="mt-0.5 text-[11px] text-texto-3 tabular">
-              Doble lectura {p.dobles_completos}/{p.dobles_objetivo} · {p.etiquetas} etiquetas
-              {p.segundos_medios !== null && ` · ${numero(p.segundos_medios, 1)} s/objeto`}
-            </div>
+            {parejas.length > 1 && (
+              <ul className="mt-1 space-y-0.5 text-[11px] text-texto-3 tabular">
+                {parejas.map((x) => (
+                  <li key={`${x.a}|${x.b}`} className="flex justify-between gap-2">
+                    <span className="truncate">{x.a} · {x.b}</span>
+                    <span>{x.kappa !== null ? `κ ${numero(x.kappa, 2)}` : 'κ —'} ({x.n})</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
       )}
