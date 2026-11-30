@@ -92,6 +92,29 @@ bastan ~100–150 a ciegas para medir el error.
   (candidato a «textura fina», por validar). Silueta baja: las texturas son un continuo, no islas.
 - Nube: recortes en el volumen privado `pdi-coca-alta` (`/crops`), solo se sirven con la clave.
 
+## Etiquetado a ciegas en curso (30-nov, 04:00 UTC)
+- Helmut empezó: 19 etiquetas reales (mediana 15 s, sin lecturas < 3 s; 9 «copas», 4 «liso», 2 «textura fina», 2 «ordenado»,
+  2 «no es lote»). Copia: `C:\datos\pdi-coca\etiquetas\respaldo_*.json`. Meta: 100–150, luego `coca patrones-validar`.
+- Esri solo tiene imagen hasta el nivel 18 (≈0,6 m/px): del 19 en adelante es una tesela gris. Los mapas usan `maxzoom: 18`.
+- Guía visual dentro del etiquetado (tecla G) con 19 ejemplos fuera de la muestra (`runs/c0/guia_visual.json`, de
+  `scripts/guia_visual.py`); los de «textura fina» son orientativos (criterio visual, sin confirmar).
+- Láminas locales (no versionar): `C:\datos\pdi-coca\ejemplos\COMO_VER_PATRONES.png` y `LAMINA_REFERENCIA.png`.
+
+## Ciclo 1 con etiquetas REALES (30-nov, PRELIMINAR: 229 etiquetas → 196 en 4 clases visuales, un solo anotador)
+Publicado como `c1` (pestañas Modelos/Zonas/Resumen). Las clases son TEXTURAS visuales; «coca» = «textura fina», no coca confirmada.
+- **Mejor modelo: XGBoost**, validación por bloques de 1 km: exactitud 55 %, F1 macro 0,52 (IC95 0,44–0,59), κ 0,37.
+  Azar de 4 clases = 25 %; siempre «copas» = 36 %. RF 0,49 · MLP 0,40 · ResNet-18 0,36 · transformer 0,31 (con n = 196 las redes rinden menos).
+- **El índice heurístico del Ciclo 0 no tiene habilidad** frente al criterio humano (F1 0,17; κ −0,05). Los «candidatos» de c0 no son fiables.
+- **Textura en alta resolución es la familia que más aporta** (H4): sin ella F1 0,49 → 0,42; sola 0,49. Ojo: circularidad parcial,
+  las clases se definieron mirando esa misma imagen. Sentinel-2 solo (espectral 0,41, embedding 0,41) recupera parte.
+- **Agrupación no supervisada de texturas** (`patrones-validar`): 41 % (IC95 35–48 %), κ 0,16; solo el grupo 6 (palma) es limpio (14/14 «ordenado»).
+- **Generalización entre regiones cae mucho** (H2): F1 macro 0,52 dentro de la región vs 0,26 (Catatumbo) y 0,17 (Putumayo) en región no vista.
+- **Control (Sabana de Torres):** 4 de 36 lotes etiquetados «textura fina» (11 %); el modelo marca 3 → la clase NO es específica de coca.
+- **Automatizar lo fácil:** confianza ≥ 0,60 decide solo el 29 % de los lotes con 70 % de acierto; ≥ 0,75, 8 % con 94 % (n pequeño). Aún no sustituye al humano.
+- La curva de aprendizaje sigue subiendo (0,38 con 31 etiquetas → 0,50 con 157): más etiquetas ayudan.
+- Áreas «textura fina» por ventana con IC95 muy anchos (p. ej. Catatumbo B 369 ha [4–734]): NO son hectáreas de coca.
+- Limitaciones: sin κ entre anotadores (un solo lector); ninguna etiqueta con certeza baja; mediana 4,6 s por lote (las primeras 15 s).
+
 ## Trampas conocidas
 - **Git Bash convierte `/ruta` en `C:/Program Files/Git/ruta`** en los argumentos de `modal volume put/get/ls`. Usar PowerShell,
   o `export MSYS_NO_PATHCONV=1` antes. `coca publicar` no tiene el problema (llama a modal desde Python).

@@ -286,6 +286,14 @@ def hipotesis(abl: list[Ablacion], modelos: list[ResultadoModelo], gen: list[Gen
         out.append(Hipotesis(id="H2", enunciado="El desempeño cae al cambiar de región, y la caída se mide.",
                              resultado=res, evidencia=f"F1 macro dentro de la región (E1) {e1:.3f} frente a "
                                                       f"{e2:.3f} en la región no vista (E2)."))
+    solo = {a.familia: a for a in abl if a.modo == "solo"}
+    if "textura_hr" in sin and "textura_hr" in solo:
+        cae = base["f1_macro"] - sin["textura_hr"].f1_macro
+        out.append(Hipotesis(
+            id="H4", enunciado="La textura en imagen de muy alta resolución aporta información que Sentinel-2 no da.",
+            resultado="se_sostiene" if cae > 0.02 else ("no_se_sostiene" if cae < -0.02 else "no_concluyente"),
+            evidencia=f"Con todo: F1 macro {base['f1_macro']:.3f}; sin la textura: {sin['textura_hr'].f1_macro:.3f}; "
+                      f"solo la textura: {solo['textura_hr'].f1_macro:.3f}."))
     por = {m.id: m for m in modelos}
     redes = [r for r in ("mlp", "resnet", "transformer") if r in por]
     if {"rf", "xgb"} <= set(por) and redes:

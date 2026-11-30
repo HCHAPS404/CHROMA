@@ -22,6 +22,7 @@ from ..malla import Malla
 from ..objetos import grafo, poligonizar
 from ..pdi import visual as vz
 from ..salidas import calor
+from . import datos as D
 from . import evaluar as ev
 
 COLORES_C2 = {"bloque": "#E69F00", "pasto": "#F0E442", "mixto": "#009E73", "coca": "#D55E00", "incierto": "#999999"}
@@ -39,6 +40,9 @@ def aplicar(modelo, temperatura: float, clases: list[str], ventanas: list[str], 
         shutil.copytree(src, dst, ignore=shutil.ignore_patterns("muestra.json"))
         man = Manifiesto.model_validate_json((dst / "manifest.json").read_text(encoding="utf-8"))
         df = pd.read_parquet(dst / "objetos.parquet")
+        tex = D.textura(origen, v)
+        if tex is not None:
+            df = df.drop(columns=[c for c in tex.columns if c in df.columns]).join(tex, how="left")
         r = np.load(dst / "rasters.npz")
         lab, rgb = r["lab"], r["rgb"]
         cfg = config.ventana(v)

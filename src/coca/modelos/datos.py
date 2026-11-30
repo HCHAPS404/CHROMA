@@ -16,6 +16,7 @@ import pandas as pd
 from .. import config
 from ..config import ajustes
 from ..etiquetado.almacen import Etiqueta
+from ..pdi import textura_hr as TEX
 
 CLASES_ENTRENO = ["bloque", "pasto", "mixto", "coca"]
 
@@ -29,6 +30,7 @@ FAMILIAS: dict[str, list[str]] = {
     "contexto": ["contacto_bosque", "dist_bosque_m", "dist_bosque_media_m", "frac_perdida_reciente",
                  "dist_perdida_reciente_m", "pendiente_deg", "elevacion_m", "dist_abierto_m", "dist_via_m"],
     "embedding": [f"emb_{i:02d}" for i in range(64)],
+    "textura_hr": list(TEX.COLUMNAS),  # 75 rasgos de textura en imagen de muy alta resolución (Esri, ~0,6 m/px)
 }
 
 
@@ -54,8 +56,20 @@ def consenso(etiquetas: list[Etiqueta]) -> pd.DataFrame:
     return pd.DataFrame(filas)
 
 
+def textura(ciclo: str, ventana: str) -> pd.DataFrame | None:
+    """Rasgos de textura en alta resolución por objeto (si ya se corrió ``coca patrones``)."""
+    ruta = ajustes().runs / ciclo / "patrones" / "objetos.parquet"
+    if not ruta.exists():
+        return None
+    t = pd.read_parquet(ruta, columns=["ventana", "objeto_id", "grupo", *TEX.COLUMNAS])
+    return t[t["ventana"] == ventana].drop(columns="ventana").set_index("objeto_id")
+
+
 def objetos(ciclo: str, ventana: str) -> pd.DataFrame:
     df = pd.read_parquet(ajustes().runs / ciclo / ventana / "objetos.parquet")
+    tex = textura(ciclo, ventana)
+    if tex is not None:
+        df = df.join(tex, how="left")
     df["ventana"] = ventana
     cfg = config.ventana(ventana)
     df["region"] = cfg.region
