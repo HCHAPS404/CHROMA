@@ -33,13 +33,16 @@ from . import datos as D
 from . import evaluar as ev
 
 con = Console()
-UMBRAL_INCIERTO = 0.50
+# Con 4 clases y probabilidades calibradas, la confianza mediana ronda 0,44: un umbral de 0,50 dejaba el 68 % de los
+# lotes en «incierto» sin ganar exactitud (la tabla cobertura-exactitud es plana entre 0,30 y 0,50).
+UMBRAL_INCIERTO = 0.40
 
 NOMBRES = {
     "reglas": ("Reglas (índice heurístico)", "Método 1 de la propuesta: índice explícito del Ciclo 0, sin entrenar."),
     "rf": ("Bosque aleatorio", "200 árboles, clases equilibradas, hoja mínima 2."),
     "xgb": ("XGBoost", "Gradiente de árboles: profundidad 6, 300 árboles, tasa 0,05, submuestreo 0,8."),
     "mlp": ("Perceptrón multicapa", "32 unidades ReLU, Adam, parada temprana; rasgos estandarizados."),
+    "ens": ("Ensamble (RF + XGBoost + MLP)", "Promedio de las probabilidades de los tres clasificadores de rasgos por objeto."),
     "resnet": ("ResNet-18 por transferencia", "Cuerpo ImageNet fijo; parche 32×32 px (NDVI, amplitud, VH) a 224×224; "
                                               "se entrena la capa final; 8 vistas (giros y volteos)."),
     "transformer": ("Transformer temporal", "2 capas, 4 cabezas, d = 64; secuencia de periodos × 12 bandas con "
@@ -57,6 +60,9 @@ class Modelo:
     def fit(self, df: pd.DataFrame, y: np.ndarray) -> Modelo:
         self.clases = sorted(set(y))
         yi = np.array([self.clases.index(c) for c in y])
+        if self.tipo == "ens":
+            self.sub = [Modelo(t, self.cols, self.semilla).fit(df, y) for t in ("rf", "xgb", "mlp")]
+            return self
         X = df[self.cols].to_numpy(dtype=float)
         if self.tipo == "reglas":
             otras = [c for c in self.clases if c != "coca"]
@@ -93,6 +99,8 @@ class Modelo:
         return self
 
     def proba(self, df: pd.DataFrame) -> np.ndarray:
+        if self.tipo == "ens":
+            return np.mean([m.proba(df) for m in self.sub], axis=0)
         if self.tipo in PROFUNDOS:
             import torch
 
@@ -172,8 +180,14 @@ def experimentos(df: pd.DataFrame, ciclo: str, sintetico: bool, kappa_anotadores
                                           metricas=_mm(met), ic95=ev.bootstrap(y, pred, clases),
                                           matriz=ev.matriz(y, pred, clases)))
         con.print(f"  E1 {tipo:6s} F1 macro {met['f1_macro']:.3f} · F1 coca {met.get('f1_coca', 0):.3f}")
-    clave = (lambda r: (r.metricas.f1_coca or 0, r.metricas.f1_macro)) if "coca" in clases else (lambda r: r.metricas.f1_macro)
-    mejor = max((r for r in resultados if r.id != "reglas"), key=clave).id
+    oof["ens"] = np.mean([oof["rf"], oof["xgb"], oof["mlp"]], axis=0)
+    pred_e = _pred(oof["ens"], clases)
+    met_e = ev.metricas(y, pred_e, clases, oof["ens"])
+    resultados.append(ResultadoModelo(id="ens", nombre=NOMBRES["ens"][0], descripcion=NOMBRES["ens"][1], metricas=_mm(met_e),
+                                      ic95=ev.bootstrap(y, pred_e, clases), matriz=ev.matriz(y, pred_e, clases)))
+    con.print(f"  E1 ens    F1 macro {met_e['f1_macro']:.3f} · F1 coca {met_e.get('f1_coca', 0):.3f}")
+    # Selección por F1 macro: el F1 de una sola clase (≈ 60 ejemplos) es demasiado ruidoso y cambiaba el ganador
+    mejor = max((r for r in resultados if r.id != "reglas"), key=lambda r: r.metricas.f1_macro).id
 
     # ------------------------------------------------------------ calibración e «incierto»
     t = ev.temperatura(y, oof[mejor], clases)

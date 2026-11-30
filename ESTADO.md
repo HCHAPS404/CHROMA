@@ -100,20 +100,21 @@ bastan ~100–150 a ciegas para medir el error.
   `scripts/guia_visual.py`); los de «textura fina» son orientativos (criterio visual, sin confirmar).
 - Láminas locales (no versionar): `C:\datos\pdi-coca\ejemplos\COMO_VER_PATRONES.png` y `LAMINA_REFERENCIA.png`.
 
-## Ciclo 1 con etiquetas REALES (30-nov, PRELIMINAR: 229 etiquetas → 196 en 4 clases visuales, un solo anotador)
-Publicado como `c1` (pestañas Modelos/Zonas/Resumen). Las clases son TEXTURAS visuales; «coca» = «textura fina», no coca confirmada.
-- **Mejor modelo: XGBoost**, validación por bloques de 1 km: exactitud 55 %, F1 macro 0,52 (IC95 0,44–0,59), κ 0,37.
-  Azar de 4 clases = 25 %; siempre «copas» = 36 %. RF 0,49 · MLP 0,40 · ResNet-18 0,36 · transformer 0,31 (con n = 196 las redes rinden menos).
-- **El índice heurístico del Ciclo 0 no tiene habilidad** frente al criterio humano (F1 0,17; κ −0,05). Los «candidatos» de c0 no son fiables.
-- **Textura en alta resolución es la familia que más aporta** (H4): sin ella F1 0,49 → 0,42; sola 0,49. Ojo: circularidad parcial,
-  las clases se definieron mirando esa misma imagen. Sentinel-2 solo (espectral 0,41, embedding 0,41) recupera parte.
-- **Agrupación no supervisada de texturas** (`patrones-validar`): 41 % (IC95 35–48 %), κ 0,16; solo el grupo 6 (palma) es limpio (14/14 «ordenado»).
-- **Generalización entre regiones cae mucho** (H2): F1 macro 0,52 dentro de la región vs 0,26 (Catatumbo) y 0,17 (Putumayo) en región no vista.
-- **Control (Sabana de Torres):** 4 de 36 lotes etiquetados «textura fina» (11 %); el modelo marca 3 → la clase NO es específica de coca.
-- **Automatizar lo fácil:** confianza ≥ 0,60 decide solo el 29 % de los lotes con 70 % de acierto; ≥ 0,75, 8 % con 94 % (n pequeño). Aún no sustituye al humano.
-- La curva de aprendizaje sigue subiendo (0,38 con 31 etiquetas → 0,50 con 157): más etiquetas ayudan.
-- Áreas «textura fina» por ventana con IC95 muy anchos (p. ej. Catatumbo B 369 ha [4–734]): NO son hectáreas de coca.
-- Limitaciones: sin κ entre anotadores (un solo lector); ninguna etiqueta con certeza baja; mediana 4,6 s por lote (las primeras 15 s).
+## Ciclo 1 con etiquetas REALES (30-nov; última corrida con 282 etiquetas → 240 lotes en 4 clases visuales; PRELIMINAR)
+Publicado como `c1`. Las clases son TEXTURAS visuales; «coca» = «textura fina», no coca confirmada. Un anotador casi exclusivo (κ con 5 pares).
+- **Elegido: bosque aleatorio** (selección por F1 macro, no por el F1 de una clase: era ruido). E1 por bloques de 1 km:
+  RF 0,51 (0,44–0,57) · XGBoost 0,49 · ensamble 0,49 · MLP 0,41 · ResNet-18 0,40 · transformer 0,30 · **índice heurístico c0: 0,18 (κ −0,04)**.
+- **Estable en 3 entrenamientos (229, 276, 282 etiquetas):** árboles > redes (H3); el índice del ciclo 0 no tiene habilidad; la generalización
+  entre regiones cae (H2: 0,51 → 0,31 Catatumbo, 0,17 Putumayo); la agrupación sin supervisión da 41 % (κ 0,16).
+- **NO estable (ruido a este n):** el ganador (XGB → MLP → RF), la temperatura (2,07 → 1,73 → 0,72), H4 (se sostiene → no concluyente),
+  F1 macro del MLP 0,46 → 0,41 al sumar 6 etiquetas.
+- **Umbral de «incierto» bajado de 0,50 a 0,40:** con 0,50 el 68 % de los lotes quedaba incierto sin ganar exactitud (la curva
+  cobertura-exactitud es plana entre 0,30 y 0,50). Ahora el 81 % recibe clase (cobertura 79 % con ≈ 54 % de acierto; ≥ 0,60: 23 % con ≈ 72 %).
+- **Clasificación de los 1.589 lotes** — «textura fina»: Catatumbo A 125/458 (27 %), Catatumbo B 94/512 (18 %), Putumayo A 29/214 (14 %),
+  **control 11/405 (2,7 %)**; el control es 47 % «ordenado» (palma de aceite). Coherente, no probatorio (paisajes distintos).
+- Falsas alarmas en la muestra etiquetada del control: 17 % (10 de 47; 4 son «textura fina» según el humano). La clase NO es específica de coca.
+- Curva de aprendizaje 0,40 (38 etiquetas) → 0,51 (192), ya aplanándose. Áreas «textura fina» con IC95 anchos (Catatumbo B 449 ha [125–772]): NO son hectáreas de coca.
+- Pendiente para medir el techo: relecturas por otros anotadores (Daniel: 5 pares, 4/5 coinciden con Helmut; Diego: sin etiquetas aún).
 
 ## Trampas conocidas
 - **Git Bash convierte `/ruta` en `C:/Program Files/Git/ruta`** en los argumentos de `modal volume put/get/ls`. Usar PowerShell,
