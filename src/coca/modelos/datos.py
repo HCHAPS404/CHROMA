@@ -40,12 +40,25 @@ def columnas(familias: list[str] | None = None) -> list[str]:
     return [c for f in (familias or list(FAMILIAS)) for c in FAMILIAS[f]]
 
 
+def para_modelo(etiquetas: list[Etiqueta], excluir: tuple[str, ...] = ("diego",)) -> list[Etiqueta]:
+    """Lecturas a ciegas y arbitrajes, sin las personas excluidas (comparación por prefijo del nombre, sin mayúsculas)."""
+    fuera = tuple(x.lower() for x in excluir)
+    return [e for e in etiquetas if e.modo in ("ciego", "arbitraje") and not e.anotador.strip().lower().startswith(fuera)]
+
+
 def consenso(etiquetas: list[Etiqueta]) -> pd.DataFrame:
+    """Clase de consenso por lote. Un arbitraje (decisión conjunta de la sesión de revisión) manda sobre las lecturas."""
     grupos: dict[tuple[str, int], list[Etiqueta]] = {}
     for e in etiquetas:
         grupos.setdefault((e.ventana, e.objeto_id), []).append(e)
     filas = []
     for (v, i), es in grupos.items():
+        arbitrajes = sorted((e for e in es if e.modo == "arbitraje"), key=lambda e: e.creado)
+        if arbitrajes:
+            filas.append({"ventana": v, "objeto_id": i, "clase": arbitrajes[-1].clase, "lecturas": len(es),
+                          "certeza_baja": False})
+            continue
+        es = [e for e in es if e.modo == "ciego"]
         votos = Counter(e.clase for e in es)
         top = votos.most_common()
         if len(top) == 1 or top[0][1] > top[1][1]:

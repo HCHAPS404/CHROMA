@@ -9,7 +9,7 @@ from functools import lru_cache
 from itertools import combinations
 
 from fastapi import APIRouter, Header, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ..config import ajustes
 from . import muestra as mu
@@ -155,6 +155,64 @@ def guardar(e: Etiqueta, x_clave: str | None = Header(default=None)) -> dict:
         raise HTTPException(status_code=404, detail="El objeto no está en la muestra")
     almacen().guardar(e)
     _reservas.get((e.ventana, e.objeto_id), {}).pop(e.anotador.strip().lower(), None)
+    return {"ok": True, "clave": e.clave}
+
+
+EXCLUIDOS = tuple(x.strip().lower() for x in os.environ.get("COCA_EXCLUIR", "diego").split(",") if x.strip())
+
+
+class ItemDiscordante(BaseModel):
+    ventana: str
+    ciclo: str
+    objeto_id: int
+    bbox: list[float]
+    area_ha: float
+    nucleo: bool
+    lecturas: dict[str, str]  # anotador -> clase leída (sin las personas excluidas)
+
+
+class Arbitraje(BaseModel):
+    ventana: str
+    objeto_id: int
+    clase: str
+    por: str = Field(min_length=1, max_length=80, description="Quiénes decidieron juntos")
+    nota: str | None = None
+
+
+@router.get("/discordantes", response_model=list[ItemDiscordante])
+def discordantes(n: int = 20, ventana: str | None = None) -> list[ItemDiscordante]:
+    """Lotes que dos o más personas leyeron con clases distintas y que aún no tienen decisión conjunta (arbitraje)."""
+    lecturas: dict[tuple[str, int], dict[str, str]] = defaultdict(dict)
+    arbitrados: set[tuple[str, int]] = set()
+    for e in sorted(almacen().todas(), key=lambda x: x.creado):
+        k = (e.ventana, e.objeto_id)
+        if e.modo == "arbitraje":
+            arbitrados.add(k)
+        elif e.modo == "ciego" and not e.anotador.strip().lower().startswith(EXCLUIDOS):
+            lecturas[k][e.anotador.strip().lower()] = e.clase
+    out: list[ItemDiscordante] = []
+    for o in _muestra():
+        k = (o["ventana"], o["objeto_id"])
+        if (ventana and o["ventana"] != ventana) or k in arbitrados:
+            continue
+        lec = lecturas.get(k, {})
+        if len(lec) >= 2 and len(set(lec.values())) > 1:
+            out.append(ItemDiscordante(ventana=o["ventana"], ciclo=o["ciclo"], objeto_id=o["objeto_id"], bbox=o["bbox"],
+                                       area_ha=o["area_ha"], nucleo=bool(o.get("nucleo")), lecturas=dict(lec)))
+    out.sort(key=lambda i: (not i.nucleo, i.ventana, i.objeto_id))  # primero el núcleo común
+    return out[:n]
+
+
+@router.post("/arbitraje")
+def arbitrar(a: Arbitraje, x_clave: str | None = Header(default=None)) -> dict:
+    _verificar_clave(x_clave)
+    if a.clase not in IDS:
+        raise HTTPException(status_code=422, detail=f"Clase desconocida: {a.clase}")
+    if not any(o["ventana"] == a.ventana and o["objeto_id"] == a.objeto_id for o in _muestra()):
+        raise HTTPException(status_code=404, detail="El objeto no está en la muestra")
+    e = Etiqueta(ventana=a.ventana, objeto_id=a.objeto_id, anotador="arbitraje", clase=a.clase, certeza="alta",
+                 nota=f"por {a.por}" + (f": {a.nota}" if a.nota else ""), modo="arbitraje")
+    almacen().guardar(e)
     return {"ok": True, "clave": e.clave}
 
 

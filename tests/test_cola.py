@@ -175,3 +175,24 @@ def test_almacen_modal_lee_el_dict_una_sola_vez():
     assert DictFalso.lecturas == 1
     a.borrar(e.clave)
     assert a.todas() == [] and e.clave not in a.d
+
+
+def test_discordantes_y_arbitraje(entorno):
+    """Lotes con lecturas distintas aparecen; tras el arbitraje salen de la lista y la decisión manda en el consenso."""
+    from coca.modelos import datos as D
+
+    _etiquetar(entorno, "Helmut", [1, 2, 3], "coca")
+    _etiquetar(entorno, "Daniel", [1], "mixto")        # discorde
+    _etiquetar(entorno, "Daniel", [2], "coca")         # coincide
+    _etiquetar(entorno, "Diego", [3], "pasto")         # excluido: no cuenta como segunda lectura
+    d = rutas.discordantes(n=10)
+    assert [i.objeto_id for i in d] == [1] and d[0].lecturas == {"helmut": "coca", "daniel": "mixto"}
+    rutas.arbitrar(rutas.Arbitraje(ventana="v", objeto_id=1, clase="mixto", por="Helmut y Daniel"))
+    assert rutas.discordantes(n=10) == []
+    todas = D.para_modelo(entorno.todas())
+    assert all(not e.anotador.lower().startswith("diego") for e in todas)
+    c = D.consenso([e for e in todas if e.objeto_id == 1]).iloc[0]
+    assert c["clase"] == "mixto"
+    # las lecturas independientes siguen siendo la base del kappa y de la cola: el arbitraje no cuenta como lectura
+    p = rutas.progreso()
+    assert p.etiquetas == 6 and p.kappa is not None  # 6 lecturas ciegas (el arbitraje no suma)

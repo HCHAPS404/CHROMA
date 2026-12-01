@@ -31,7 +31,7 @@ def carpeta() -> Path:
 
 
 def congelar(nombre: str, etiquetas: list, ventanas: list[str], origen: str = "c0", corte: str | None = None) -> dict:
-    et = [e for e in etiquetas if e.modo == "ciego" and e.ventana in ventanas]
+    et = [e for e in D.para_modelo(etiquetas) if e.ventana in ventanas]
     if corte:
         et = [e for e in et if e.creado <= corte]
     df = D.conjunto(origen, ventanas, et)
@@ -66,7 +66,7 @@ def prueba_externa(nombre: str, etiquetas: list, ventanas: list[str], origen: st
     m = cargar(nombre)
     if set(ventanas) & set(m["meta"]["ventanas_entrenamiento"]):
         raise ValueError("La prueba externa exige ventanas que NO participaron en el entrenamiento")
-    et = [e for e in etiquetas if e.modo == "ciego" and e.ventana in ventanas]
+    et = [e for e in D.para_modelo(etiquetas) if e.ventana in ventanas]
     df = D.conjunto(origen, ventanas, et)
     df = df[df["clase"].isin(m["clases"])].reset_index(drop=True)
     r = rb.evaluar_modelo(m["modelo"], m["temperatura"], m["clases"], df, m["meta"]["umbral_incierto"])

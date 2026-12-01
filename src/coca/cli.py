@@ -100,9 +100,11 @@ def entrenar(
         etiquetas = AlmacenSQLite(ajustes().data / "etiquetas.db").todas()
     else:
         etiquetas = D.leer_jsonl(Path(fuente))
-    etiquetas = [e for e in etiquetas if getattr(e, "modo", "ciego") == "ciego"]  # las revisiones asistidas no son lecturas independientes
-    con.print(f"{len(etiquetas)} etiquetas a ciegas ({fuente}) de {len({e.anotador.strip().lower() for e in etiquetas})} anotadores")
-    _, kappa, _, _ = acuerdo_por_parejas(etiquetas)
+    etiquetas = D.para_modelo(etiquetas)  # lecturas a ciegas + arbitrajes; sin las personas excluidas (las revisiones asistidas no cuentan)
+    ciegas = [e for e in etiquetas if e.modo == "ciego"]
+    con.print(f"{len(ciegas)} lecturas a ciegas ({fuente}) de {len({e.anotador.strip().lower() for e in ciegas})} anotadores · "
+              f"{len(etiquetas) - len(ciegas)} arbitrajes")
+    _, kappa, _, _ = acuerdo_por_parejas(ciegas)
 
     df = D.conjunto(origen, lista, etiquetas)
     titulos = {v: config.ventana(v).titulo for v in lista}
@@ -370,7 +372,7 @@ def loro_cmd(
     from .modelos import datos as D
     from .modelos import robustez as RB
 
-    et = [e for e in _etiquetas(fuente) if e.modo == "ciego"]
+    et = D.para_modelo(_etiquetas(fuente))
     df = D.conjunto(origen, [v.strip() for v in ventanas.split(",") if v.strip()], et)
     df = df[df["clase"].isin(D.CLASES_ENTRENO)].reset_index(drop=True)
     clases = [c for c in D.CLASES_ENTRENO if c in set(df["clase"])]
@@ -411,7 +413,7 @@ def validar_anidada(
         et = AlmacenSQLite(ajustes().data / "etiquetas.db").todas()
     else:
         et = D.leer_jsonl(_P(fuente))
-    et = [e for e in et if getattr(e, "modo", "ciego") == "ciego"]
+    et = D.para_modelo(et)
     lista = [v.strip() for v in ventanas.split(",") if v.strip()]
     df = D.conjunto(origen, lista, et)
     df = df[df["clase"].isin(D.CLASES_ENTRENO)].reset_index(drop=True)
