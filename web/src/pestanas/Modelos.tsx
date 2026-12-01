@@ -15,7 +15,7 @@ import {
   type FilaBarra,
 } from '../componentes/graficos'
 import { Chip, EsqueletoLista, EstadoError, EstadoVacio, TituloSeccion } from '../componentes/ui'
-import { esSintetico, nombreCiclo, nombreCicloCorto, useResultado } from '../lib/ciclos'
+import { cicloDeRuta, esEstudio, esSintetico, nombreCiclo, nombreCicloCorto, useResultado } from '../lib/ciclos'
 import { useCorrida } from '../lib/corrida'
 import { useTienda } from '../estado/tienda'
 import { etiquetaClave, numero } from '../lib/formato'
@@ -35,16 +35,24 @@ export const SECCIONES_MODELOS = [
   { id: 'mod-areas', titulo: 'Áreas con intervalo' },
 ] as const
 
-/** Resultado de modelos del ciclo activo (o null si el ciclo no tiene). */
+/** Resultado de modelos del ciclo activo. Si ese ciclo no entrena modelos (Ciclo 0, consultas), el del ciclo real más
+ *  reciente que sí tenga; nunca uno sintético, salvo que sea el activo. `ruta` es null solo si no existe ninguno. */
 export function useResultadoActivo() {
   const { rutaResultado, ciclo, indice } = useCorrida()
-  const q = useResultado(rutaResultado)
-  return { q, ciclo, ruta: rutaResultado, indiceListo: indice.isSuccess }
+  const prestada =
+    rutaResultado == null
+      ? ((indice.data?.modelos ?? [])
+          .filter((r) => esEstudio(cicloDeRuta(r)))
+          .sort((a, b) => cicloDeRuta(b).localeCompare(cicloDeRuta(a), undefined, { numeric: true }))[0] ?? null)
+      : null
+  const ruta = rutaResultado ?? prestada
+  const q = useResultado(ruta)
+  return { q, ciclo, ruta, cicloPrestado: prestada ? cicloDeRuta(prestada) : null, indiceListo: indice.isSuccess }
 }
 
 // ============================================================================ visor principal
 export function VisorModelos() {
-  const { q, ciclo, ruta, indiceListo } = useResultadoActivo()
+  const { q, ciclo, ruta, cicloPrestado, indiceListo } = useResultadoActivo()
 
   let cuerpo: ReactNode
   if (!indiceListo || (ruta && q.isPending)) cuerpo = <EsqueletoLista filas={8} />
@@ -52,18 +60,27 @@ export function VisorModelos() {
     cuerpo = (
       <EstadoVacio
         icono={<BrainCircuit className="size-8" strokeWidth={1.5} />}
-        titulo={`${ciclo ? nombreCiclo(ciclo) : 'Este ciclo'} no tiene resultados de modelos`}
+        titulo="Todavía no hay resultados de modelos"
         detalle={
           <>
-            El Ciclo 0 no tiene etiquetas de referencia: solo produce el índice heurístico, sin métricas de desempeño. Los clasificadores, la
-            calibración y las áreas con intervalo aparecen en los ciclos entrenados con fotointerpretación (Ciclo 1 en adelante). Elige un ciclo
-            con resultados en la cabecera.
+            Ningún ciclo del índice publica resultados de modelos. Los clasificadores, la calibración y las áreas con intervalo aparecen cuando se entrena un ciclo con
+            lecturas de referencia (Ciclo 1 en adelante).
           </>
         }
       />
     )
   else if (q.isError) cuerpo = <EstadoError error={q.error} alReintentar={() => void q.refetch()} />
-  else if (q.data) cuerpo = <ContenidoModelos r={q.data} />
+  else if (q.data)
+    cuerpo = (
+      <>
+        {cicloPrestado && (
+          <p className="mb-4 rounded-lg border border-borde bg-superficie px-3 py-2 text-xs text-texto-2" role="note">
+            {ciclo ? nombreCiclo(ciclo) : 'El ciclo activo'} no entrena modelos: se muestran los de {nombreCicloCorto(cicloPrestado)}.
+          </p>
+        )}
+        <ContenidoModelos r={q.data} />
+      </>
+    )
 
   return (
     <div className="absolute inset-0 overflow-y-auto bg-fondo" data-pestana="modelos">
@@ -715,14 +732,14 @@ function Areas({ r }: { r: ResultadoModelos }) {
 
 // ============================================================================ panel lateral
 export function PanelModelos() {
-  const { q, ruta } = useResultadoActivo()
+  const { q, ruta, cicloPrestado } = useResultadoActivo()
   const r = q.data
   const mejor = useMemo(() => r?.modelos.find((m) => m.id === r.mejor_modelo), [r])
   if (!ruta) {
     return (
       <EstadoVacio
-        titulo="Sin resultados en este ciclo"
-        detalle="Elige en la cabecera un ciclo entrenado con etiquetas (Ciclo 1 o posterior)."
+        titulo="Sin resultados de modelos"
+        detalle="Ningún ciclo del índice publica resultados de modelos."
       />
     )
   }
@@ -730,7 +747,7 @@ export function PanelModelos() {
     <div className="pb-4">
       {r && mejor && (
         <>
-          <TituloSeccion>Mejor modelo</TituloSeccion>
+          <TituloSeccion>Mejor modelo{cicloPrestado ? ` · ${nombreCicloCorto(cicloPrestado)}` : ''}</TituloSeccion>
           <div className="mx-4 rounded-lg border border-acento/40 bg-acento-suave p-3">
             <div className="flex items-center gap-1.5 text-sm font-semibold text-texto">
               <Trophy className="size-4 text-acento" /> {mejor.nombre}

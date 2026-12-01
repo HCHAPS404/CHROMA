@@ -1,6 +1,6 @@
 import { useQueries } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { AlertTriangle, ArrowRight, BrainCircuit, ChevronRight, ExternalLink, FlaskConical, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, ArrowRight, BrainCircuit, Check, ChevronRight, ExternalLink, FlaskConical, MonitorPlay, Radio, ShieldCheck, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { nombrePestana } from '../componentes/BarraNav'
 import { COLOR_CLASE, NOMBRE_CLASE, pct } from '../componentes/graficos'
@@ -9,9 +9,10 @@ import { useTienda, type Pestana } from '../estado/tienda'
 import { cicloDeRuta, descripcionCiclo, esEstudio, esSintetico, nombreCiclo, nombreCicloCorto, tituloVentanaLegible, useResultado } from '../lib/ciclos'
 import { useCorrida } from '../lib/corrida'
 import { baseDeRuta, json, urlArchivo } from '../lib/datos'
+import { desplazarA, iniciarExposicion } from '../lib/exposicion'
 import { numero, valor } from '../lib/formato'
 import { tituloVentana } from '../lib/patrones'
-import { useValidacion } from '../lib/validacion'
+import { fijo, nivelKappa, nombreVentana, useValidacion } from '../lib/validacion'
 import type { EntradaIndice, Etapa, Manifiesto, ResultadoModelos } from '../tipos/manifiesto.gen'
 import type { PanelValidacion } from '../tipos/validacion'
 
@@ -61,8 +62,7 @@ function ir(d: Destino) {
   const t = useTienda.getState()
   if (d.etapa) t.elegirEtapa(d.etapa)
   t.irA(d.pestana)
-  const ancla = d.ancla
-  if (ancla) setTimeout(() => document.getElementById(ancla)?.scrollIntoView({ block: 'start' }), 200)
+  if (d.ancla) desplazarA(d.ancla)
 }
 
 // ============================================================================ datos
@@ -125,6 +125,7 @@ export function VisorResumen() {
   const consultas = useManifiestos(entradas)
   const resultado = useResultado(rutaResultado)
   const r = resultado.data
+  const expo = useTienda((s) => s.expo)
 
   let cuerpo: ReactNode
   if (indice.isError) cuerpo = <EstadoError error={indice.error} alReintentar={() => void indice.refetch()} />
@@ -151,7 +152,7 @@ export function VisorResumen() {
     cuerpo = (
       <div className="space-y-8">
         {/* a) Encabezado */}
-        <header className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+        <header id="res-inicio" className="grid scroll-mt-5 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
           <div className="space-y-2.5">
             <div className="text-[11px] font-semibold tracking-wider text-texto-3 uppercase">Procesamiento Digital de Imágenes · Universidad Distrital · proyecto final</div>
             <h1 className="text-2xl font-semibold tracking-tight">CHROMA</h1>
@@ -161,8 +162,17 @@ export function VisorResumen() {
               paisaje agropecuario en lotes y mide la textura de cada uno. Con esos rasgos clasifica los lotes en clases de textura visual y contrasta el resultado con lecturas
               humanas en ventanas que el modelo no vio.
             </p>
+            <div className="flex flex-wrap items-center gap-2 pt-1.5">
+              <Boton variante="primario" className="h-9 px-4" onClick={() => (expo ? useTienda.getState().salirExpo() : iniciarExposicion())}>
+                <MonitorPlay className="size-4" aria-hidden /> {expo ? 'Salir de la exposición' : 'Iniciar exposición'}
+              </Boton>
+              <Boton className="h-9 px-4" onClick={() => ir({ pestana: 'vivo' })}>
+                <Radio className="size-4" aria-hidden /> Demostración en vivo
+              </Boton>
+              <span className="text-xs text-texto-3">{expo ? 'Recorrido en curso: los pasos están en la barra inferior.' : 'Recorrido guiado de 20 minutos, paso a paso.'}</span>
+            </div>
           </div>
-          <section className="rounded-xl border border-aviso/40 bg-aviso-suave p-4" aria-labelledby="resumen-alcance">
+          <section className="self-start rounded-xl border border-aviso/40 bg-aviso-suave p-4" aria-labelledby="resumen-alcance">
             <h2 id="resumen-alcance" className="mb-1.5 flex items-center gap-2 text-sm font-semibold">
               <AlertTriangle className="size-4 text-aviso" aria-hidden /> Alcance de los resultados
             </h2>
@@ -174,7 +184,7 @@ export function VisorResumen() {
         </header>
 
         {/* b) Cómo funciona */}
-        <Seccion titulo="Cómo funciona" nota={etapas.length > 0 ? `${numero(etapas.length, 0)} etapas por ventana, agrupadas en seis bloques` : undefined}>
+        <Seccion id="res-flujo" titulo="Cómo funciona" nota={etapas.length > 0 ? `${numero(etapas.length, 0)} etapas por ventana, agrupadas en seis bloques` : undefined}>
           <ol className="grid gap-x-0 gap-y-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
             {BLOQUES.map((b, i) => {
               const n = conteo.get(b.id) ?? 0
@@ -274,8 +284,15 @@ export function VisorResumen() {
           </ol>
         </Seccion>
 
-        {/* f) Límites y trabajo futuro */}
-        <Seccion titulo="Límites y trabajo futuro">
+        {/* f) Balance: lo que funcionó y lo que no, leído del panel de validación */}
+        {panel && (
+          <Seccion id="res-balance" titulo="Qué funcionó y qué no" nota={`Cifras del panel de validación${panel.ciclo ? ` (${nombreCicloCorto(panel.ciclo)})` : ''}`}>
+            <Balance panel={panel} />
+          </Seccion>
+        )}
+
+        {/* g) Límites y trabajo futuro */}
+        <Seccion id="res-limites" titulo="Límites y trabajo futuro">
           <div className="grid gap-3 lg:grid-cols-2">
             <div className="rounded-xl border border-borde bg-superficie p-4">
               <h3 className="mb-2 text-sm font-semibold">Límites</h3>
@@ -315,9 +332,9 @@ export function VisorResumen() {
   )
 }
 
-function Seccion({ titulo, nota, children }: { titulo: string; nota?: string; children: ReactNode }) {
+function Seccion({ id, titulo, nota, children }: { id?: string; titulo: string; nota?: string; children: ReactNode }) {
   return (
-    <section aria-label={titulo}>
+    <section id={id} aria-label={titulo} className="scroll-mt-5">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-borde pb-2">
         <h2 className="text-base font-semibold tracking-tight">{titulo}</h2>
         {nota && <span className="text-xs text-texto-3">{nota}</span>}
@@ -441,6 +458,152 @@ function CifrasEstudio({ manifiestos, nVentanas, cargando, panel }: { manifiesto
       )}
     </div>
   )
+}
+
+// ---------------------------------------------------------------------------- balance
+interface PuntoBalance {
+  id: string
+  texto: ReactNode
+  ancla: string
+}
+
+/** «Qué funcionó y qué no»: cada punto sale de los números y textos del panel; el que no tiene dato se omite. */
+function Balance({ panel }: { panel: PanelValidacion }) {
+  const pe = panel.prueba_externa
+  const b = panel.binaria
+  const alternativas = panel.alternativas ?? []
+  const si: PuntoBalance[] = []
+  const no: PuntoBalance[] = []
+
+  const top = pe?.precision_top?.find((t) => t.k === 10)
+  if (top?.precision != null) {
+    si.push({
+      id: 'top',
+      ancla: 'val-externa',
+      texto: (
+        <>
+          Entre los {numero(top.k, 0)} lotes con mayor puntaje del modelo congelado en la prueba externa, la precisión es <Num>{pct(top.precision, 0)}</Num>
+          {top.base != null ? <> frente a una base de <Num>{pct(top.base, 0)}</Num></> : null}
+          {top.mejora != null ? <> (<Num>{fijo(top.mejora, 2)}×</Num>)</> : null}.
+        </>
+      ),
+    })
+  }
+
+  const medios = Object.entries(b?.auc_medio ?? {}).filter((x): x is [string, number] => typeof x[1] === 'number')
+  const mejor = medios.sort((x, y) => y[1] - x[1])[0]
+  if (mejor) {
+    const porRegion = Object.values(b?.auc_por_region ?? {})
+      .map((m) => (m as Record<string, number | null | undefined>)[mejor[0]])
+      .filter((v): v is number => typeof v === 'number')
+    si.push({
+      id: 'auc',
+      ancla: 'val-textura',
+      texto: (
+        <>
+          «Textura fina frente al resto» con región fuera: AUC medio <Num>{fijo(mejor[1], 2)}</Num>
+          {porRegion.length > 0 ? (
+            <>
+              ; supera 0,5 en <Num>{numero(porRegion.filter((v) => v > 0.5).length, 0)} de {numero(porRegion.length, 0)}</Num> regiones
+            </>
+          ) : null}
+          .
+        </>
+      ),
+    })
+  }
+
+  const plantilla = alternativas.find((a) => a.id === 'plantilla')
+  if (plantilla) si.push({ id: 'plantilla', ancla: 'val-alternativas', texto: <>{plantilla.nombre}: {plantilla.resultado}.</> })
+
+  const ventanas = Object.entries(pe?.por_ventana ?? {}).filter(([, m]) => m.exactitud != null && m.trivial != null)
+  if (ventanas.length > 0) {
+    const sinSuperar = ventanas.filter(([, m]) => (m.exactitud ?? 0) <= (m.trivial ?? 0))
+    no.push({
+      id: 'trivial',
+      ancla: 'val-externa',
+      texto: (
+        <>
+          En cuatro clases, la exactitud de la prueba externa no supera la trivial en <Num>{numero(sinSuperar.length, 0)} de {numero(ventanas.length, 0)}</Num> ventanas
+          {sinSuperar.length > 0 && sinSuperar.length < ventanas.length ? ` (${sinSuperar.map(([v]) => nombreVentana(v)).join(', ')})` : ''}
+          {pe?.global?.exactitud != null && pe.global.trivial != null ? (
+            <>
+              ; en conjunto, <Num>{pct(pe.global.exactitud)}</Num> frente a <Num>{pct(pe.global.trivial)}</Num>
+            </>
+          ) : null}
+          .
+        </>
+      ),
+    })
+  }
+
+  const kappa = panel.etiquetas?.kappa
+  if (kappa != null) {
+    no.push({
+      id: 'kappa',
+      ancla: 'val-etiquetas',
+      texto: (
+        <>
+          El acuerdo entre personas es κ = <Num>{fijo(kappa, 2)}</Num> ({nivelKappa(kappa).nombre} en la escala habitual)
+          {panel.etiquetas?.acuerdo != null ? <>; coinciden en <Num>{pct(panel.etiquetas.acuerdo)}</Num> de los pares</> : null}. Es el techo del modelo.
+        </>
+      ),
+    })
+  }
+
+  const descartadas = alternativas.filter((a) => /descartad|empeora/i.test(a.veredicto))
+  if (descartadas.length > 0) {
+    no.push({
+      id: 'descartadas',
+      ancla: 'val-alternativas',
+      texto: (
+        <>
+          <Num>{numero(descartadas.length, 0)}</Num> {descartadas.length === 1 ? 'alternativa descartada' : 'alternativas descartadas'} o que empeoran el resultado:{' '}
+          {new Intl.ListFormat('es', { type: 'conjunction' }).format(descartadas.map((a) => a.nombre))}.
+        </>
+      ),
+    })
+  }
+
+  const columna = (titulo: string, puntos: PuntoBalance[], positivo: boolean) => (
+    <div className="rounded-xl border border-borde bg-superficie p-4">
+      <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">
+        <span className={clsx('flex size-5 items-center justify-center rounded-full', positivo ? 'bg-acento-suave text-acento' : 'bg-peligro-suave text-peligro')} aria-hidden>
+          {positivo ? <Check className="size-3.5" /> : <X className="size-3.5" />}
+        </span>
+        {titulo}
+      </h3>
+      {puntos.length === 0 ? (
+        <p className="text-xs leading-relaxed text-texto-3">El panel de validación no trae estas cifras.</p>
+      ) : (
+        <ul className="divide-y divide-borde">
+          {puntos.map((p) => (
+            <li key={p.id} className="flex items-start justify-between gap-3 py-2 first:pt-0 last:pb-0">
+              <p className="min-w-0 text-[13px] leading-relaxed text-texto-2">{p.texto}</p>
+              <button
+                type="button"
+                onClick={() => ir({ pestana: 'validacion', ancla: p.ancla })}
+                className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded text-xs font-medium text-acento hover:underline"
+              >
+                Validación <ArrowRight className="size-3.5" aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+
+  return (
+    <div className="grid gap-3 lg:grid-cols-2">
+      {columna('Lo que funcionó', si, true)}
+      {columna('Lo que no', no, false)}
+    </div>
+  )
+}
+
+function Num({ children }: { children: ReactNode }) {
+  return <span className="font-semibold text-texto tabular">{children}</span>
 }
 
 // ---------------------------------------------------------------------------- ventanas

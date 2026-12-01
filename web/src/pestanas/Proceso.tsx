@@ -2,31 +2,67 @@ import clsx from 'clsx'
 import { ArrowLeftRight, ChevronLeft, ChevronRight, Clock, ImageOff } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Comparador } from '../componentes/Comparador'
-import { GuiaDetalle, GuiaPorQue } from '../componentes/GuiaEtapa'
+import { GuiaDetalle, GuiaPorQue, SeccionDetalle } from '../componentes/GuiaEtapa'
 import { Histograma } from '../componentes/Histograma'
 import { Boton, BotonIcono, Chip, EstadoVacio, Tecla, TituloSeccion } from '../componentes/ui'
 import { guiaDeEtapa } from '../datos/guiaEtapas'
+import { ETAPAS_CLAVE } from '../datos/recorrido'
 import { useTienda } from '../estado/tienda'
 import { ORDEN_GRUPO_ETAPA, TITULOS_GRUPO_ETAPA } from '../lib/corrida'
 import { urlArchivo } from '../lib/datos'
 import { duracion, etiquetaClave, valor } from '../lib/formato'
+import { precargar } from '../lib/patrones'
 import type { Etapa, Manifiesto, Vista } from '../tipos/manifiesto.gen'
 
 function etapasOrdenadas(m: Manifiesto) {
   return [...m.etapas].sort((a, b) => a.orden - b.orden)
 }
 
+/** Etapas que se recorren: todas o solo las clave (más la elegida, si no es clave). Por defecto, las clave en modo
+ *  exposición y todas fuera de él; el conmutador fija la preferencia. Un ciclo sin etapas clave las muestra todas. */
 function useEtapaActual(m: Manifiesto) {
   const id = useTienda((s) => s.etapa)
-  const lista = useMemo(() => etapasOrdenadas(m), [m])
+  const preferencia = useTienda((s) => s.etapasClave)
+  const expo = useTienda((s) => s.expo)
+  const todas = useMemo(() => etapasOrdenadas(m), [m])
+  const hayClave = todas.some((e) => ETAPAS_CLAVE.includes(e.id))
+  const soloClave = (preferencia ?? expo) && hayClave
+  const lista = useMemo(() => (soloClave ? todas.filter((e) => ETAPAS_CLAVE.includes(e.id) || e.id === id) : todas), [todas, soloClave, id])
   const i = Math.max(0, lista.findIndex((e) => e.id === id))
-  return { lista, i, etapa: lista[i] ?? null }
+  return { todas, lista, i, etapa: lista[i] ?? null, soloClave, hayClave }
+}
+
+function ConmutadorEtapas({ soloClave, compacto }: { soloClave: boolean; compacto?: boolean }) {
+  const opciones = [
+    { clave: true, nombre: 'Etapas clave', ayuda: 'Solo las etapas que se muestran en la exposición' },
+    { clave: false, nombre: 'Todas', ayuda: 'Todas las etapas del procesamiento' },
+  ]
+  return (
+    <div className={clsx('flex items-center rounded-md border border-borde bg-superficie-2 p-0.5 text-xs', compacto ? 'h-7' : 'h-8')} role="group" aria-label="Etapas que se muestran">
+      {opciones.map((o) => (
+        <button
+          key={o.nombre}
+          type="button"
+          title={o.ayuda}
+          aria-pressed={soloClave === o.clave}
+          onClick={() => useTienda.getState().fijarEtapasClave(o.clave)}
+          className={clsx(
+            'rounded px-2.5 whitespace-nowrap transition-colors',
+            compacto ? 'h-6' : 'h-7 flex-1',
+            soloClave === o.clave ? 'bg-acento-suave font-medium text-acento' : 'text-texto-2 hover:text-texto',
+          )}
+        >
+          {o.nombre}
+        </button>
+      ))}
+    </div>
+  )
 }
 
 /* ---------------------------------------------------------------- Panel: lista de etapas */
 
 export function PanelProceso({ manifiesto }: { manifiesto: Manifiesto }) {
-  const { lista, etapa } = useEtapaActual(manifiesto)
+  const { todas, lista, etapa, soloClave, hayClave } = useEtapaActual(manifiesto)
   const elegirEtapa = useTienda((s) => s.elegirEtapa)
   const activa = useRef<HTMLButtonElement>(null)
 
@@ -40,9 +76,9 @@ export function PanelProceso({ manifiesto }: { manifiesto: Manifiesto }) {
     return [...g.entries()].sort((a, b) => ORDEN_GRUPO_ETAPA.indexOf(a[0]) - ORDEN_GRUPO_ETAPA.indexOf(b[0]))
   }, [lista])
 
-  const total = lista.reduce((s, e) => s + (e.duracion_s ?? 0), 0)
+  const total = todas.reduce((s, e) => s + (e.duracion_s ?? 0), 0)
 
-  if (lista.length === 0) {
+  if (todas.length === 0) {
     return <EstadoVacio titulo="Esta corrida no registró etapas" />
   }
 
@@ -50,12 +86,18 @@ export function PanelProceso({ manifiesto }: { manifiesto: Manifiesto }) {
     <div className="pb-4">
       <div className="flex items-center justify-between gap-2 px-4 pt-4 text-xs text-texto-2">
         <span>
-          <span className="font-semibold text-texto tabular">{lista.length}</span> etapas
+          <span className="font-semibold text-texto tabular">{lista.length}</span>
+          {soloClave ? ` de ${todas.length} etapas` : ' etapas'}
         </span>
         <span className="flex items-center gap-1 tabular">
           <Clock className="size-3.5" /> {duracion(total)}
         </span>
       </div>
+      {hayClave && (
+        <div className="px-4 pt-3">
+          <ConmutadorEtapas soloClave={soloClave} />
+        </div>
+      )}
       {grupos.map(([grupo, etapas]) => (
         <section key={grupo}>
           <TituloSeccion>{TITULOS_GRUPO_ETAPA[grupo] ?? grupo}</TituloSeccion>
@@ -109,11 +151,14 @@ export function PanelProceso({ manifiesto }: { manifiesto: Manifiesto }) {
 /* ---------------------------------------------------------------- Visor principal */
 
 export function VisorProceso({ manifiesto, base }: { manifiesto: Manifiesto; base: string }) {
-  const { lista, i, etapa } = useEtapaActual(manifiesto)
+  const { todas, lista, i, etapa, soloClave, hayClave } = useEtapaActual(manifiesto)
   const elegirEtapa = useTienda((s) => s.elegirEtapa)
+  const expo = useTienda((s) => s.expo)
 
   useEffect(() => {
     const alTecla = (e: KeyboardEvent) => {
+      // En modo exposición las flechas cambian de paso del recorrido (las etapas, con los botones)
+      if (useTienda.getState().expo) return
       const t = e.target as HTMLElement | null
       if (t && (t.closest('input, select, textarea, [role="slider"], [role="group"], [cmdk-root]') || t.isContentEditable)) return
       if (e.ctrlKey || e.metaKey || e.altKey) return
@@ -144,7 +189,7 @@ export function VisorProceso({ manifiesto, base }: { manifiesto: Manifiesto; bas
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-xs text-texto-3">
             <span className="tabular">
-              Etapa {i + 1} de {lista.length}
+              {soloClave ? `Etapa clave ${i + 1} de ${lista.length} · n.º ${etapa.orden} de ${todas.length}` : `Etapa ${i + 1} de ${lista.length}`}
             </span>
             <span aria-hidden>·</span>
             <span>{TITULOS_GRUPO_ETAPA[etapa.grupo] ?? etapa.grupo}</span>
@@ -165,10 +210,13 @@ export function VisorProceso({ manifiesto, base }: { manifiesto: Manifiesto; bas
           </div>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="mr-1 hidden items-center gap-1 text-[11px] text-texto-3 xl:flex">
-            <Tecla>←</Tecla>
-            <Tecla>→</Tecla> navegar
-          </span>
+          {hayClave && <ConmutadorEtapas soloClave={soloClave} compacto />}
+          {!expo && (
+            <span className="mr-1 hidden items-center gap-1 text-[11px] text-texto-3 xl:flex">
+              <Tecla>←</Tecla>
+              <Tecla>→</Tecla> navegar
+            </span>
+          )}
           <Boton tamano="sm" onClick={() => lista[i - 1] && elegirEtapa(lista[i - 1]!.id)} disabled={i === 0}>
             <ChevronLeft className="size-4" /> Anterior
           </Boton>
@@ -181,7 +229,7 @@ export function VisorProceso({ manifiesto, base }: { manifiesto: Manifiesto; bas
       <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_400px]">
         <VistasEtapa etapa={etapa} base={base} />
         <aside className="min-h-0 space-y-4 overflow-y-auto pr-1 pb-2" aria-label="Detalle de la etapa">
-          <DetalleEtapa etapa={etapa} />
+          <DetalleEtapa etapa={etapa} expo={expo} />
         </aside>
       </div>
     </div>
@@ -198,13 +246,42 @@ function seleccionInicial(vistas: Vista[]): { izq: string | null; der: string | 
   return { izq: una?.id ?? null, der: null }
 }
 
+/** Selección que muestra la vista `id`: sola si es una figura; si no, a la derecha de la entrada de la comparación principal. */
+function seleccionCon(vistas: Vista[], id: string): { izq: string | null; der: string | null } {
+  const v = vistas.find((x) => x.id === id)
+  const principal = seleccionInicial(vistas)
+  if (!v) return principal
+  if (v.rol === 'figura' || principal.izq == null) return { izq: v.id, der: null }
+  return principal.izq === v.id ? principal : { izq: principal.izq, der: v.id }
+}
+
 function VistasEtapa({ etapa, base }: { etapa: Etapa; base: string }) {
   const vistas = useMemo(() => etapa.vistas ?? [], [etapa.vistas])
-  const [sel, setSel] = useState(() => seleccionInicial(vistas))
+  const principal = useMemo(() => seleccionInicial(vistas), [vistas])
+  const pedida = useTienda((s) => s.vistaPedida)
+  const [sel, setSel] = useState(() => {
+    const p = useTienda.getState().vistaPedida
+    return p?.etapa === etapa.id ? seleccionCon(vistas, p.vista) : seleccionInicial(vistas)
+  })
+  const [todasLasVistas, setTodasLasVistas] = useState(false)
   const porId = useMemo(() => new Map(vistas.map((v) => [v.id, v])), [vistas])
   const izq = sel.izq ? porId.get(sel.izq) : undefined
   const der = sel.der ? porId.get(sel.der) : undefined
   const comparables = vistas.filter((v) => v.rol !== 'figura')
+
+  // Vista pedida por el recorrido de la exposición: se muestra y se consume
+  useEffect(() => {
+    if (pedida?.etapa !== etapa.id) return
+    setSel(seleccionCon(vistas, pedida.vista))
+    useTienda.getState().pedirVista(null)
+  }, [pedida, etapa.id, vistas])
+
+  // Solo se adelantan las dos imágenes de la comparación activa; las demás se piden al elegirlas
+  const urlIzq = izq ? urlArchivo(base, izq.archivo) : null
+  const urlDer = der && izq?.rol !== 'figura' ? urlArchivo(base, der.archivo) : null
+  useEffect(() => {
+    precargar([urlIzq, urlDer].filter((u): u is string => u != null))
+  }, [urlIzq, urlDer])
 
   if (vistas.length === 0 || !izq) {
     return (
@@ -216,6 +293,10 @@ function VistasEtapa({ etapa, base }: { etapa: Etapa; base: string }) {
 
   const esFigura = izq.rol === 'figura'
   const describir = (v: Vista | undefined) => v?.descripcion
+  // Miniaturas: las dos de la comparación principal (y las que estén en pantalla); el resto, al desplegar
+  const idsPrincipales = new Set([principal.izq, principal.der].filter((x): x is string => x != null))
+  const miniaturasBase = idsPrincipales.size
+  const miniaturas = todasLasVistas ? vistas : vistas.filter((v) => idsPrincipales.has(v.id) || v.id === sel.izq || (!esFigura && v.id === sel.der))
 
   return (
     <div className="flex min-h-0 flex-col gap-2">
@@ -251,8 +332,8 @@ function VistasEtapa({ etapa, base }: { etapa: Etapa; base: string }) {
         </p>
       )}
       {vistas.length > 1 && (
-        <div className="flex shrink-0 gap-2 overflow-x-auto pb-1" role="listbox" aria-label="Vistas de la etapa">
-          {vistas.map((v) => {
+        <div className="flex shrink-0 items-stretch gap-2 overflow-x-auto pb-1" role="listbox" aria-label="Vistas de la etapa">
+          {miniaturas.map((v) => {
             const activa = v.id === sel.izq || (!esFigura && v.id === sel.der)
             return (
               <button
@@ -275,12 +356,23 @@ function VistasEtapa({ etapa, base }: { etapa: Etapa; base: string }) {
                   src={urlArchivo(base, v.archivo)}
                   alt=""
                   loading="lazy"
+                  decoding="async"
                   className={clsx('size-full', v.rol === 'figura' ? 'object-contain p-0.5' : 'object-cover pixelado')}
                 />
                 <span className="absolute inset-x-0 bottom-0 truncate bg-black/65 px-1 py-0.5 text-[9.5px] text-white">{v.titulo}</span>
               </button>
             )
           })}
+          {vistas.length > miniaturasBase && (
+            <button
+              type="button"
+              aria-expanded={todasLasVistas}
+              onClick={() => setTodasLasVistas((v) => !v)}
+              className="flex h-16 shrink-0 items-center rounded-md border border-dashed border-borde-fuerte px-3 text-xs font-medium whitespace-nowrap text-texto-2 transition-colors hover:bg-superficie-2 hover:text-texto"
+            >
+              {todasLasVistas ? 'Ver solo las principales' : `Ver las ${vistas.length} vistas`}
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -319,30 +411,32 @@ function SelectorVista({
   )
 }
 
-function DetalleEtapa({ etapa }: { etapa: Etapa }) {
+function DetalleEtapa({ etapa, expo }: { etapa: Etapa; expo: boolean }) {
   const parametros = Object.entries(etapa.parametros ?? {})
   const metricas = Object.entries(etapa.metricas ?? {})
   const histogramas = etapa.histogramas ?? []
   // Guía escrita a mano (por qué, parámetros, código). Si la etapa no está en la guía, no se muestra.
   const guia = guiaDeEtapa(etapa.id)
+  const descripcion = (
+    <SeccionDetalle titulo="Descripción">
+      <p className="text-sm leading-relaxed text-texto-2">{etapa.descripcion}</p>
+    </SeccionDetalle>
+  )
   return (
     <>
-      <section>
-        <h2 className="mb-1.5 text-[11px] font-semibold tracking-wider text-texto-3 uppercase">Descripción</h2>
-        <p className="text-sm leading-relaxed text-texto-2">{etapa.descripcion}</p>
-      </section>
+      {/* En modo exposición va primero el porqué; parámetros, código e histogramas quedan plegados con el título a la vista */}
+      {!expo && descripcion}
       {guia && <GuiaPorQue guia={guia} />}
+      {expo && descripcion}
       {etapa.formula && (
-        <section>
-          <h2 className="mb-1.5 text-[11px] font-semibold tracking-wider text-texto-3 uppercase">Fórmula</h2>
+        <SeccionDetalle titulo="Fórmula">
           <pre className="overflow-x-auto rounded-md border border-borde bg-superficie-2 px-3 py-2 font-mono text-xs leading-relaxed whitespace-pre-wrap text-texto">
             {etapa.formula}
           </pre>
-        </section>
+        </SeccionDetalle>
       )}
       {metricas.length > 0 && (
-        <section>
-          <h2 className="mb-1.5 text-[11px] font-semibold tracking-wider text-texto-3 uppercase">Resultados</h2>
+        <SeccionDetalle titulo="Resultados">
           <dl className="grid grid-cols-2 gap-2">
             {metricas.map(([k, v]) => (
               <div key={k} className="rounded-md border border-borde bg-superficie-2 px-2.5 py-2">
@@ -355,12 +449,11 @@ function DetalleEtapa({ etapa }: { etapa: Etapa }) {
               </div>
             ))}
           </dl>
-        </section>
+        </SeccionDetalle>
       )}
       {parametros.length > 0 && (
-        <section>
-          <h2 className="mb-1.5 text-[11px] font-semibold tracking-wider text-texto-3 uppercase">Parámetros</h2>
-          <table className="w-full overflow-hidden rounded-md border border-borde text-xs">
+        <SeccionDetalle titulo="Parámetros" plegada={expo}>
+          <table className="w-full overflow-hidden rounded-md border border-borde bg-superficie text-xs">
             <tbody>
               {parametros.map(([k, v]) => (
                 <tr key={k} className="border-b border-borde last:border-0 odd:bg-superficie-2">
@@ -372,16 +465,17 @@ function DetalleEtapa({ etapa }: { etapa: Etapa }) {
               ))}
             </tbody>
           </table>
-        </section>
+        </SeccionDetalle>
       )}
-      {guia && <GuiaDetalle guia={guia} />}
+      {guia && <GuiaDetalle guia={guia} plegada={expo} />}
       {histogramas.length > 0 && (
-        <section className="space-y-2">
-          <h2 className="text-[11px] font-semibold tracking-wider text-texto-3 uppercase">Histogramas</h2>
-          {histogramas.map((h, k) => (
-            <Histograma key={`${h.etiqueta}-${k}`} datos={h} />
-          ))}
-        </section>
+        <SeccionDetalle titulo="Histogramas" plegada={expo}>
+          <div className="space-y-2">
+            {histogramas.map((h, k) => (
+              <Histograma key={`${h.etiqueta}-${k}`} datos={h} />
+            ))}
+          </div>
+        </SeccionDetalle>
       )}
     </>
   )

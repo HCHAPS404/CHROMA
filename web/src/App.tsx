@@ -2,6 +2,7 @@ import * as RTooltip from '@radix-ui/react-tooltip'
 import clsx from 'clsx'
 import type { ReactNode } from 'react'
 import { FolderSearch } from 'lucide-react'
+import { BarraExposicion } from './componentes/BarraExposicion'
 import { BarraNav } from './componentes/BarraNav'
 import { Cabecera } from './componentes/Cabecera'
 import { LimiteError } from './componentes/LimiteError'
@@ -22,6 +23,7 @@ import { PanelPredios } from './pestanas/Predios'
 import { PanelProceso, VisorProceso } from './pestanas/Proceso'
 import { PanelResumen, VisorResumen } from './pestanas/Resumen'
 import { PanelValidacion, VisorValidacion } from './pestanas/Validacion'
+import { PanelVivo, VisorVivo } from './pestanas/Vivo'
 import { PanelZonas } from './pestanas/Zonas'
 
 const TITULO_PANEL: Record<Pestana, string> = {
@@ -35,6 +37,7 @@ const TITULO_PANEL: Record<Pestana, string> = {
   predios: 'Predios',
   movimiento: 'Movimiento satelital',
   validacion: 'Validación',
+  vivo: 'Demostración en vivo',
 }
 
 /** Pestañas cuyo visor incluye un mapa propio: no se amplían en modo presentación (sí su cabecera, barra y panel). */
@@ -44,6 +47,7 @@ export function App() {
   const pestana = useTienda((s) => s.pestana)
   const modoEtiquetado = useArbitraje((s) => s.modo)
   const panelAbierto = useTienda((s) => s.panelAbierto)
+  const expo = useTienda((s) => s.expo)
   const corrida = useTienda((s) => s.corrida)
   const { indice, manifiesto, base, corridas, ciclos, infoCiclo } = useCorrida()
   const m = manifiesto.data
@@ -118,6 +122,11 @@ export function App() {
               <VisorValidacion />
             </LimiteError>
           )}
+          {pestana === 'vivo' && (
+            <LimiteError nombre="Demostración en vivo" clave="vivo">
+              <VisorVivo />
+            </LimiteError>
+          )}
           {pestana === 'etiquetado' && (
             <LimiteError nombre="Etiquetado" clave="etiquetado">
               {modoEtiquetado === 'arbitraje' ? <VisorArbitraje /> : <VisorEtiquetado />}
@@ -139,6 +148,7 @@ export function App() {
   else if (pestana === 'resumen') panel = <PanelResumen />
   else if (pestana === 'movimiento') panel = <PanelMovimiento />
   else if (pestana === 'validacion') panel = <PanelValidacion />
+  else if (pestana === 'vivo') panel = <PanelVivo />
   else if (pestana === 'predios') panel = <PanelPredios manifiesto={m} />
   else panel = <PanelZonas manifiesto={m} />
 
@@ -168,7 +178,7 @@ export function App() {
           >
             <div className="flex h-11 shrink-0 items-center border-b border-borde px-4">
               <h2 className="truncate text-sm font-semibold">{TITULO_PANEL[pestana]}</h2>
-              {m && pestana !== 'etiquetado' && pestana !== 'resumen' && pestana !== 'modelos' && pestana !== 'patrones' && pestana !== 'movimiento' && pestana !== 'validacion' && <span className="ml-auto truncate pl-2 text-[11px] text-texto-3">{tituloVentanaLegible(m.ventana.nombre, m.ventana.titulo)}</span>}
+              {m && pestana !== 'etiquetado' && pestana !== 'resumen' && pestana !== 'modelos' && pestana !== 'patrones' && pestana !== 'movimiento' && pestana !== 'validacion' && pestana !== 'vivo' && <span className="ml-auto truncate pl-2 text-[11px] text-texto-3">{tituloVentanaLegible(m.ventana.nombre, m.ventana.titulo)}</span>}
             </div>
             <div className="min-h-0 w-[360px] flex-1 overflow-y-auto">
               <LimiteError nombre={TITULO_PANEL[pestana]} clave={`${corrida}-${pestana}`}>
@@ -177,6 +187,7 @@ export function App() {
             </div>
           </aside>
         </div>
+        {expo && <BarraExposicion />}
       </div>
       <PaletaComandos manifiesto={m} />
     </RTooltip.Provider>

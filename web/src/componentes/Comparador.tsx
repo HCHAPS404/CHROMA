@@ -102,6 +102,8 @@ export function Comparador({ izquierda, derecha }: { izquierda: Imagen; derecha:
       src={im.url}
       alt={im.titulo}
       draggable={false}
+      loading="lazy"
+      decoding="async"
       onLoad={() => setCargadas((c) => ({ ...c, [im.url]: true }))}
       onError={() => setFallidas((f) => ({ ...f, [im.url]: true }))}
       className={clsx('absolute inset-0 size-full object-contain pixelado', extra)}

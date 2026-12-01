@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import {
   BrainCircuit,
+  ChevronDown,
   Flame,
   History,
   LandPlot,
@@ -8,13 +9,15 @@ import {
   LayoutDashboard,
   PanelLeftClose,
   PanelLeftOpen,
+  Radio,
   ScanSearch,
   ShieldCheck,
   Tags,
   Workflow,
   type LucideIcon,
 } from 'lucide-react'
-import type { KeyboardEvent } from 'react'
+import { useState, type KeyboardEvent } from 'react'
+import { PESTANAS_RECORRIDO } from '../datos/recorrido'
 import { useTienda, type Pestana } from '../estado/tienda'
 import { Consejo, Tecla } from './ui'
 
@@ -54,6 +57,7 @@ export const GRUPOS_NAV: GrupoNav[] = [
     titulo: 'Resultados',
     items: [
       { id: 'zonas', titulo: 'Zonas de interés', corto: 'Zonas', icono: Flame, pestana: 'zonas' },
+      { id: 'vivo', titulo: 'Demostración en vivo', corto: 'En vivo', icono: Radio, pestana: 'vivo' },
       { id: 'predios', titulo: 'Predios', corto: 'Predios', icono: LandPlot, pestana: 'predios' },
       { id: 'movimiento', titulo: 'Movimiento satelital', corto: 'Movimiento', icono: History, pestana: 'movimiento' },
     ],
@@ -81,10 +85,23 @@ export function nombrePestana(p: Pestana): string {
   return ITEMS.find((i) => i.pestana === p)?.corto ?? p
 }
 
+/** En modo exposición la barra se reduce a las pestañas del recorrido; el resto queda en el desplegable «Más». */
+const GRUPO_RECORRIDO: GrupoNav = {
+  id: 'recorrido',
+  titulo: 'Exposición',
+  items: PESTANAS_RECORRIDO.flatMap((p) => ITEMS.filter((i) => i.pestana === p)),
+}
+const ITEMS_MAS: Item[] = ITEMS.filter((i) => !PESTANAS_RECORRIDO.includes(i.pestana))
+
 export function BarraNav() {
   const pestana = useTienda((s) => s.pestana)
   const colapsada = useTienda((s) => s.navColapsada)
+  const expo = useTienda((s) => s.expo)
+  const [masAbierto, setMasAbierto] = useState(false)
   const { irA, alternarNav } = useTienda.getState()
+  // «Más» se abre solo si la pestaña activa está dentro (p. ej. al llegar por la paleta de comandos)
+  const mas = masAbierto || ITEMS_MAS.some((i) => i.pestana === pestana)
+  const grupos: GrupoNav[] = expo ? [GRUPO_RECORRIDO, ...(mas ? [{ id: 'mas', titulo: 'Más', items: ITEMS_MAS }] : [])] : GRUPOS_NAV
 
   // Flechas arriba/abajo mueven el foco entre las pestañas (Enter o espacio la abren, como cualquier botón)
   const alTecla = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -105,9 +122,9 @@ export function BarraNav() {
       )}
     >
       <div className={clsx('min-h-0 flex-1 overflow-x-hidden overflow-y-auto pb-2', colapsada ? 'px-2 pt-2' : 'px-2')} onKeyDown={alTecla}>
-        {GRUPOS_NAV.map((g, gi) => (
+        {grupos.map((g, gi) => (
           <div key={g.id} role="group" aria-label={g.titulo}>
-            {colapsada ? (
+            {g.id === 'mas' ? null : colapsada ? (
               gi > 0 && <div className="mx-auto my-1.5 h-px w-7 bg-borde" aria-hidden />
             ) : (
               <div className="px-2.5 pt-3.5 pb-1 text-[10px] font-semibold tracking-wider whitespace-nowrap text-texto-3 uppercase" aria-hidden>
@@ -140,6 +157,34 @@ export function BarraNav() {
                 return <li key={it.id}>{colapsada ? <Consejo texto={it.titulo}>{boton}</Consejo> : boton}</li>
               })}
             </ul>
+            {expo && g.id === 'recorrido' && (
+              <div className={clsx('mt-2 border-t border-borde pt-2', colapsada && 'flex justify-center')}>
+                {(() => {
+                  const boton = (
+                    <button
+                      type="button"
+                      data-nav="mas"
+                      aria-expanded={mas}
+                      aria-label={mas ? 'Ocultar las demás pestañas' : 'Mostrar las demás pestañas'}
+                      onClick={() => setMasAbierto(!mas)}
+                      className={clsx(
+                        'flex h-9 items-center rounded-lg text-texto-3 transition-colors hover:bg-superficie-3 hover:text-texto',
+                        colapsada ? 'w-10 justify-center' : 'w-full gap-2.5 px-2.5 text-left',
+                      )}
+                    >
+                      <ChevronDown className={clsx('size-[18px] shrink-0 transition-transform', mas && 'rotate-180')} strokeWidth={1.8} />
+                      {!colapsada && (
+                        <>
+                          <span className="flex-1 truncate text-[13px] font-medium">Más</span>
+                          <span className="text-[11px] tabular">{ITEMS_MAS.length}</span>
+                        </>
+                      )}
+                    </button>
+                  )
+                  return colapsada ? <Consejo texto={mas ? 'Ocultar las demás pestañas' : `Más pestañas (${ITEMS_MAS.length})`}>{boton}</Consejo> : boton
+                })()}
+              </div>
+            )}
           </div>
         ))}
       </div>

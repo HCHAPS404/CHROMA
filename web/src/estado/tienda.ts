@@ -2,11 +2,11 @@ import { create } from 'zustand'
 import { useMovimiento } from './movimiento'
 import { usePatrones } from './patrones'
 
-export type Pestana = 'resumen' | 'proceso' | 'capas' | 'zonas' | 'modelos' | 'patrones' | 'etiquetado' | 'predios' | 'movimiento' | 'validacion'
+export type Pestana = 'resumen' | 'proceso' | 'capas' | 'zonas' | 'modelos' | 'patrones' | 'etiquetado' | 'predios' | 'movimiento' | 'validacion' | 'vivo'
 
 /** Pestañas que ocupan el área principal con su propio visor (el mapa queda oculto). */
 export function mapaOculto(p: Pestana): boolean {
-  return p === 'proceso' || p === 'etiquetado' || p === 'modelos' || p === 'resumen' || p === 'movimiento' || p === 'patrones' || p === 'validacion'
+  return p === 'proceso' || p === 'etiquetado' || p === 'modelos' || p === 'resumen' || p === 'movimiento' || p === 'patrones' || p === 'validacion' || p === 'vivo'
 }
 export type Tema = 'oscuro' | 'claro'
 
@@ -37,6 +37,19 @@ interface Estado {
   presentacion: boolean
   /** Estado del panel lateral antes de entrar al modo presentación (se restaura al salir). */
   panelAntes: boolean
+  /** Modo exposición: recorrido guiado de la sustentación (barra inferior de pasos y navegación reducida). */
+  expo: boolean
+  /** Paso del recorrido (índice en RECORRIDO) y sección dentro del paso. */
+  pasoExpo: number
+  subpasoExpo: number
+  /** Si el modo presentación ya estaba activo al iniciar la exposición (al salir se deja como estaba). */
+  presentacionAntesExpo: boolean
+  /** Momento en que empezó la exposición (ms), para el cronómetro de la barra inferior. */
+  inicioExpo: number | null
+  /** Proceso: mostrar solo las etapas clave. `null` = según el modo (clave en exposición, todas fuera). */
+  etapasClave: boolean | null
+  /** Proceso: vista que debe abrirse en la etapa indicada (la fija el recorrido; se consume al mostrarla). */
+  vistaPedida: { etapa: string; vista: string } | null
   paletaAbierta: boolean
   seleccion: Seleccion | null
   baseSatelital: boolean
@@ -52,15 +65,23 @@ interface Estado {
   alternarPanel: (abierto?: boolean) => void
   alternarNav: () => void
   alternarPresentacion: () => void
+  iniciarExpo: () => void
+  salirExpo: () => void
+  fijarPasoExpo: (paso: number, subpaso?: number) => void
+  reiniciarRelojExpo: () => void
+  fijarEtapasClave: (v: boolean | null) => void
+  pedirVista: (v: { etapa: string; vista: string } | null) => void
   abrirPaleta: (abierta: boolean) => void
   seleccionar: (s: Seleccion | null) => void
   alternarBase: () => void
 }
 
-const PESTANAS: Pestana[] = ['resumen', 'proceso', 'capas', 'zonas', 'modelos', 'patrones', 'etiquetado', 'predios', 'movimiento', 'validacion']
+const PESTANAS: Pestana[] = ['resumen', 'proceso', 'capas', 'zonas', 'modelos', 'patrones', 'etiquetado', 'predios', 'movimiento', 'validacion', 'vivo']
 
 const CLAVE_NAV = 'pdi-coca-nav'
 const CLAVE_PRESENTACION = 'pdi-coca-presentacion'
+const CLAVE_EXPO = 'pdi-coca-expo'
+const CLAVE_PASO_EXPO = 'pdi-coca-expo-paso'
 /** Por debajo de este ancho la barra de navegación arranca reducida a iconos (si no hay preferencia guardada). */
 const ANCHO_NAV_EXPANDIDA = 1280
 
@@ -88,12 +109,19 @@ function leerUrl() {
   const corrida = p.get('corrida')
   const nav = leerPreferencia(CLAVE_NAV)
   // `?presentacion=1|0` manda sobre la preferencia guardada (útil para abrir ya en modo de proyección)
-  const presentacion = (p.get('presentacion') ?? leerPreferencia(CLAVE_PRESENTACION)) === '1'
+  const presentacionSola = (p.get('presentacion') ?? leerPreferencia(CLAVE_PRESENTACION)) === '1'
+  // `?expo=1|0` manda sobre la preferencia guardada. La exposición activa también el modo presentación.
+  const expo = (p.get('expo') ?? leerPreferencia(CLAVE_EXPO)) === '1'
+  const paso = Number(p.get('paso') ?? leerPreferencia(CLAVE_PASO_EXPO) ?? 1)
+  const presentacion = presentacionSola || expo
   return {
     // Sin pestaña en la URL se abre la portada
     pestana: PESTANAS.includes(pestana as Pestana) ? (pestana as Pestana) : 'resumen',
     navColapsada: nav ? nav === 'colapsada' : window.innerWidth < ANCHO_NAV_EXPANDIDA,
     presentacion,
+    expo,
+    pasoExpo: expo && Number.isInteger(paso) && paso >= 1 ? paso - 1 : 0,
+    presentacionAntesExpo: presentacionSola,
     corrida,
     cicloPedido: p.get('ciclo'),
     etapa: p.get('etapa'),
@@ -114,6 +142,10 @@ export const useTienda = create<Estado>((set, get) => ({
   opacidades: {},
   panelAbierto: !inicial.presentacion,
   panelAntes: true,
+  subpasoExpo: 0,
+  inicioExpo: inicial.expo ? Date.now() : null,
+  etapasClave: null,
+  vistaPedida: null,
   paletaAbierta: false,
   seleccion: null,
   baseSatelital: true,
@@ -158,6 +190,43 @@ export const useTienda = create<Estado>((set, get) => ({
     if (presentacion) set({ presentacion: false, panelAbierto: panelAntes })
     else set({ presentacion: true, panelAntes: panelAbierto, panelAbierto: false })
   },
+  iniciarExpo: () => {
+    const { expo, presentacion, panelAbierto } = get()
+    if (expo) return
+    guardarPreferencia(CLAVE_EXPO, '1')
+    guardarPreferencia(CLAVE_PASO_EXPO, '1')
+    set({
+      expo: true,
+      pasoExpo: 0,
+      subpasoExpo: 0,
+      inicioExpo: Date.now(),
+      etapasClave: null,
+      presentacionAntesExpo: presentacion,
+      // La exposición se proyecta: activa el modo presentación si no lo estaba (y recuerda el panel para restaurarlo)
+      ...(presentacion ? {} : { presentacion: true, panelAntes: panelAbierto, panelAbierto: false }),
+    })
+  },
+  salirExpo: () => {
+    const { expo, presentacionAntesExpo, presentacion, panelAntes } = get()
+    if (!expo) return
+    guardarPreferencia(CLAVE_EXPO, '0')
+    set({
+      expo: false,
+      subpasoExpo: 0,
+      inicioExpo: null,
+      etapasClave: null,
+      vistaPedida: null,
+      // Todo vuelve a como estaba: si el modo presentación lo activó la exposición, se apaga y reaparece el panel
+      ...(presentacion && !presentacionAntesExpo ? { presentacion: false, panelAbierto: panelAntes } : {}),
+    })
+  },
+  fijarPasoExpo: (pasoExpo, subpasoExpo = 0) => {
+    guardarPreferencia(CLAVE_PASO_EXPO, String(pasoExpo + 1))
+    set({ pasoExpo, subpasoExpo })
+  },
+  reiniciarRelojExpo: () => set({ inicioExpo: Date.now() }),
+  fijarEtapasClave: (etapasClave) => set({ etapasClave }),
+  pedirVista: (vistaPedida) => set({ vistaPedida }),
   abrirPaleta: (paletaAbierta) => set({ paletaAbierta }),
   seleccionar: (seleccion) => set({ seleccion }),
   alternarBase: () => set({ baseSatelital: !get().baseSatelital }),
@@ -175,6 +244,10 @@ export function sincronizarUrl(): () => void {
     if (s.etapa) p.set('etapa', s.etapa)
     if (s.visiblesDe !== null) p.set('capas', s.visibles.join(','))
     if (s.tema !== 'oscuro') p.set('tema', s.tema)
+    if (s.expo) {
+      p.set('expo', '1')
+      p.set('paso', String(s.pasoExpo + 1))
+    }
     const linea = useMovimiento.getState().linea
     if (s.pestana === 'movimiento' && linea) p.set('linea', linea)
     if (s.pestana === 'patrones') p.set('seccion', usePatrones.getState().seccion)

@@ -75,6 +75,9 @@ await cdp('Runtime.enable'); await cdp('Log.enable'); await cdp('Page.enable')
 
 // Casos sobre la corrida real (por defecto) o sobre el fixture sintético (HUMO_FIXTURE=1)
 const fixture = process.env.HUMO_FIXTURE === '1'
+// La barra del modo exposición debe verse entera dentro de la ventana, debajo del contenido (sin taparlo)
+const BARRA_EXPO = `(() => { const b = document.querySelector('[data-expo-barra]'); const m = document.querySelector('main'); if (!b || !m) return false;
+  const r = b.getBoundingClientRect(); return r.height > 40 && r.bottom <= window.innerHeight + 1 && m.getBoundingClientRect().bottom <= r.top + 1 })()`
 const casos = [
   { nombre: 'proceso', url: '/?pestana=proceso', texto: 'Etapas del procesamiento' },
   fixture
@@ -155,7 +158,45 @@ const casos = [
     { nombre: 'validacion-presentacion', url: '/?pestana=validacion&presentacion=1', texto: 'Prueba externa del modelo congelado', selector: '[data-pestana="validacion"]', diag: false },
     { nombre: 'proceso-guia', url: '/?pestana=proceso&etapa=umbral&presentacion=0', texto: 'Por qué este valor', diag: false, antes: `(() => { document.querySelectorAll('details').forEach((d) => { d.open = true }); const h = [...document.querySelectorAll('*')].find((x) => x.children.length === 0 && /Parámetros del código/i.test(x.textContent || '')); h?.scrollIntoView(); })()` },
     { nombre: 'resumen-c1', url: '/?pestana=resumen&ciclo=c1_sintetico', texto: 'Modelos e hipótesis', selector: '[data-pestana="resumen"]', diag: false },
-    { nombre: 'modelos-c0', url: '/?pestana=modelos&ciclo=c0', texto: 'no tiene resultados de modelos', selector: '[data-pestana="modelos"]', diag: false },
+    // Ciclo sin modelos propios: cae al resultado del ciclo real más reciente, con aviso arriba y la tabla debajo
+    { nombre: 'modelos-c0', url: '/?pestana=modelos&ciclo=c0', texto: ['no entrena modelos: se muestran los de Ciclo 1', 'Comparación de modelos', 'F1 macro'], selector: '[data-pestana="modelos"]', diag: false },
+    // Portada: balance leído del panel de validación
+    { nombre: 'resumen-balance', url: '/?pestana=resumen', texto: ['Iniciar exposición', 'Demostración en vivo', 'Qué funcionó y qué no', 'Lo que funcionó', 'Lo que no'], selector: '[data-pestana="resumen"]', diag: false,
+      antes: `(() => { document.getElementById('res-balance')?.scrollIntoView(); })()` },
+    // Demostración en vivo: zonas preparadas con sus cifras. NO se lanza ningún análisis: el avance se prueba con el estado SIMULADO.
+    { nombre: 'vivo', url: '/?pestana=vivo', texto: ['Zonas preparadas', 'Ver resultado', 'Volver a calcular ahora', 'Otra coordenada', 'calculado en', 'coca analizar --lon'], selector: '[data-pestana="vivo"]', diag: false },
+    { nombre: 'vivo-presentacion', url: '/?pestana=vivo&presentacion=1', texto: ['Zonas preparadas', 'calculado en'], selector: '[data-pestana="vivo"]', diag: false },
+    { nombre: 'vivo-avance', url: '/?pestana=vivo', texto: ['Analizando', 'Textura de cada lote', '0:47'], selector: '[data-pestana="vivo"]', diag: false,
+      comprobar: `document.querySelector('#vivo-avance li[aria-current="step"]')?.textContent.includes('Imagen de alta resolución por lote') === true`,
+      simular: { url: '/api/vivo/estado', modificar: (r) => { r.trabajo = { estado: 'corriendo', paso: 1, segundos: 47.2, ventana: 'ad_demo_catatumbo_a_1',
+        peticion: { lon: -72.84546, lat: 8.76355, km: 2, nombre: 'demo catatumbo a 1', sin_cache: false },
+        registro: ['ESTADO SIMULADO PARA PROBAR LA INTERFAZ', 'Pipeline de 22 etapas… 38,6 s', 'Imagen de alta resolución por lote…', '  82 lotes · descargando recortes de 0,6 m'] }; return r } } },
+    { nombre: 'vivo-listo', url: '/?pestana=vivo', texto: ['Análisis terminado', 'Abrir el resultado'], selector: '[data-pestana="vivo"]', diag: false,
+      simular: { url: '/api/vivo/estado', modificar: (r) => { r.trabajo = { estado: 'listo', paso: 4, segundos: 102.4, ventana: 'ad_demo_catatumbo_a_1',
+        peticion: { lon: -72.84546, lat: 8.76355, km: 2, nombre: 'demo catatumbo a 1', sin_cache: false }, registro: [], resultado: { ciclo: 'adhoc_v0', ventana: 'ad_demo_catatumbo_a_1' } }; return r } } },
+    { nombre: 'vivo-error', url: '/?pestana=vivo', texto: ['El análisis falló', 'Reintentar', 'ERROR SIMULADO'], selector: '[data-pestana="vivo"]', diag: false,
+      simular: { url: '/api/vivo/estado', modificar: (r) => { r.trabajo = { estado: 'error', paso: 0, segundos: 12, ventana: 'ad_consulta',
+        peticion: { lon: -72.9, lat: 8.6, km: 2, nombre: 'consulta', sin_cache: false }, registro: ['ERROR SIMULADO: sin credenciales de Earth Engine'], error: 'ERROR SIMULADO: sin credenciales de Earth Engine' }; return r } } },
+    // Versión en la nube (SIMULADA): sin formulario ni botones de cálculo
+    { nombre: 'vivo-nube', url: '/?pestana=vivo', texto: ['El análisis en vivo se ejecuta en el equipo local', 'Ver resultado'], selector: '[data-pestana="vivo"]', diag: false,
+      comprobar: `(() => { const t = document.body.textContent; return !t.includes('Volver a calcular') && !t.includes('Otra coordenada') && !t.includes('Analizar') && t.includes('coca analizar --lon') })()`,
+      simular: { url: '/api/vivo/estado', modificar: (r) => { r.disponible = false; return r } } },
+    // Modo exposición: barra inferior de pasos; los números saltan a cada paso del recorrido
+    { nombre: 'expo', url: '/?expo=1', texto: ['Qué decir', 'Problema y alcance', 'Salir de la exposición'], selector: '[data-pestana="resumen"]', diag: false, comprobar: BARRA_EXPO },
+    { nombre: 'expo-flujo', url: '/?expo=1', texto: 'Qué decir', diag: false, teclas: [{ tecla: '2' }], comprobar: `${BARRA_EXPO} && document.querySelector('[data-expo-barra]').textContent.includes('Cómo funciona')` },
+    { nombre: 'expo-proceso', url: '/?expo=1', texto: 'Qué decir', diag: false, teclas: [{ tecla: '3' }],
+      comprobar: `(() => { const t = document.body.textContent; const d = [...document.querySelectorAll('[aria-label="Detalle de la etapa"] details')];
+        const r = { barra: ${BARRA_EXPO}, clave: t.includes('Etapa clave'), etapa: t.includes('Máscara de nubes y compuestos temporales'), plegables: d.length >= 2, cerrados: d.every((x) => !x.open) };
+        return Object.values(r).every(Boolean) || r })()` },
+    { nombre: 'expo-segmentacion', url: '/?expo=1', texto: 'Qué decir', diag: false, teclas: [{ tecla: '4' }], comprobar: `${BARRA_EXPO} && document.body.textContent.includes('Segmentación en objetos')` },
+    { nombre: 'expo-fourier', url: '/?expo=1', texto: 'Qué decir', diag: false, teclas: [{ tecla: '5' }], comprobar: `${BARRA_EXPO} && document.body.textContent.includes('Transformada de Fourier 2D') && document.body.textContent.includes('Ver las 6 vistas')` },
+    { nombre: 'expo-zonas', url: '/?expo=1', texto: 'Qué decir', diag: false, teclas: [{ tecla: '6' }, { tecla: '6', espera: 4000 }], comprobar: `${BARRA_EXPO} && new URLSearchParams(location.search).get('corrida') === 'c1/catatumbo_a/manifest.json' && new URLSearchParams(location.search).get('pestana') === 'zonas'` },
+    { nombre: 'expo-vivo', url: '/?expo=1', texto: 'Qué decir', diag: false, teclas: [{ tecla: '7' }], comprobar: `${BARRA_EXPO} && document.body.textContent.includes('Zonas preparadas')` },
+    { nombre: 'expo-validacion', url: '/?expo=1', texto: 'Qué decir', diag: false, teclas: [{ tecla: '8' }], comprobar: `${BARRA_EXPO} && document.body.textContent.includes('Prueba externa del modelo congelado')` },
+    { nombre: 'expo-cierre', url: '/?expo=1', texto: 'Qué decir', diag: false, teclas: [{ tecla: '9' }], comprobar: `${BARRA_EXPO} && document.body.textContent.includes('Lo que funcionó')` },
+    // Fuera de la exposición todo sigue igual: sin barra y con todas las pestañas en la navegación
+    { nombre: 'expo-fuera', url: '/?pestana=proceso&etapa=umbral', texto: 'Etapas del procesamiento', diag: false,
+      comprobar: `!document.querySelector('[data-expo-barra]') && !!document.querySelector('button[data-nav="modelos"]') && !document.body.textContent.includes('Etapa clave ')` },
     { nombre: 'modelos', url: '/?pestana=modelos&ciclo=c1_sintetico', texto: 'Comparación de modelos', selector: '[data-pestana="modelos"]', diag: false },
     { nombre: 'modelos-medio', url: '/?pestana=modelos&ciclo=c1_sintetico', texto: 'Ablación por familia', selector: '[data-pestana="modelos"]', diag: false, antes: `(() => { const e = document.querySelector('[data-pestana="modelos"]'); if (e) e.scrollTop = e.scrollHeight * 0.33; })()` },
     { nombre: 'modelos-abajo', url: '/?pestana=modelos&ciclo=c1_sintetico&tema=claro', texto: 'Áreas con intervalo', selector: '[data-pestana="modelos"]', diag: false, antes: `(() => { const e = document.querySelector('[data-pestana="modelos"]'); if (e) e.scrollTop = e.scrollHeight * 0.62; })()` },
@@ -230,7 +271,7 @@ for (const c of casos.filter((x) => !solo || solo.includes(x.nombre))) {
   let estado = null
   for (let i = 0; i < 40; i++) {
     await esperar(250)
-    estado = await evaluar(`(() => { const m = document.querySelector(${JSON.stringify(c.selector ?? '[data-estado]')}); return { mapa: m?.dataset.estado ?? m?.dataset.etiquetadoEstado ?? null, texto: document.body.textContent.includes(${JSON.stringify(c.texto)}) } })()`)
+    estado = await evaluar(`(() => { const m = document.querySelector(${JSON.stringify(c.selector ?? '[data-estado]')}); const t = document.body.textContent; return { mapa: m?.dataset.estado ?? m?.dataset.etiquetadoEstado ?? null, texto: ${JSON.stringify([].concat(c.texto))}.every((x) => t.includes(x)) } })()`)
     if (estado?.texto && (!c.mapa || estado.mapa === 'listo')) break
   }
   await esperar(1500) // dejar cargar imágenes y teselas
@@ -245,6 +286,8 @@ for (const c of casos.filter((x) => !solo || solo.includes(x.nombre))) {
     await esperar(1800) // dejar que terminen los envíos al servidor
   }
   if (c.antes) { await evaluar(c.antes); await esperar(900) } // p. ej. desplazar antes de capturar
+  const valorComprobado = c.comprobar ? await evaluar(c.comprobar) : true // condición adicional del caso: expresión que debe dar true (otro valor se imprime como diagnóstico)
+  const comprobado = valorComprobado === true
   const shot = await cdp('Page.captureScreenshot', { format: 'png' })
   writeFileSync(join(CAPTURAS, `${c.nombre}.png`), Buffer.from(shot.result.data, 'base64'))
   if (c.mapa && c.diag !== false) {
@@ -257,9 +300,9 @@ for (const c of casos.filter((x) => !solo || solo.includes(x.nombre))) {
   }
   if (c.simular) { await cdp('Fetch.disable'); simulacion = null }
   const nuevos = problemas.slice(antes)
-  const ok = estado?.texto && (!c.mapa || estado.mapa === 'listo') && nuevos.length === 0
+  const ok = estado?.texto && (!c.mapa || estado.mapa === 'listo') && comprobado && nuevos.length === 0
   if (!ok) fallos++
-  console.log(`${ok ? 'OK  ' : 'FALLA'} ${c.nombre.padEnd(14)} texto=${estado?.texto} mapa=${estado?.mapa}${nuevos.length ? `\n      ${nuevos.join('\n      ')}` : ''}`)
+  console.log(`${ok ? 'OK  ' : 'FALLA'} ${c.nombre.padEnd(14)} texto=${estado?.texto} mapa=${estado?.mapa}${c.comprobar ? ` comprobación=${comprobado ? true : JSON.stringify(valorComprobado)}` : ''}${nuevos.length ? `\n      ${nuevos.join('\n      ')}` : ''}`)
 }
 ws.close(); nav.kill()
 console.log(`\nCapturas en ${CAPTURAS}`)

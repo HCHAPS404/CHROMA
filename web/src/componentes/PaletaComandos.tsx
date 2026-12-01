@@ -1,8 +1,9 @@
 import { Command } from 'cmdk'
-import { Eye, EyeOff, Focus, ImageDown, ListOrdered, Moon, PanelLeft, PanelRight, Presentation, ScanSearch, Sun } from 'lucide-react'
+import { Eye, EyeOff, Focus, ImageDown, ListOrdered, MonitorPlay, Moon, PanelLeft, PanelRight, Presentation, ScanSearch, Sun } from 'lucide-react'
 import { useEffect } from 'react'
 import { SECCIONES_PATRONES, usePatrones } from '../estado/patrones'
 import { mapaOculto, useTienda, type ClaveCapa } from '../estado/tienda'
+import { iniciarExposicion } from '../lib/exposicion'
 import { encuadrarVentana, exportarPng } from '../lib/mapa'
 import type { Manifiesto } from '../tipos/manifiesto.gen'
 import { ITEMS } from './BarraNav'
@@ -18,6 +19,7 @@ export function PaletaComandos({ manifiesto }: { manifiesto: Manifiesto | undefi
   const tema = useTienda((s) => s.tema)
   const visibles = useTienda((s) => s.visibles)
   const presentacion = useTienda((s) => s.presentacion)
+  const expo = useTienda((s) => s.expo)
   const navColapsada = useTienda((s) => s.navColapsada)
   const t = useTienda.getState()
 
@@ -164,6 +166,10 @@ export function PaletaComandos({ manifiesto }: { manifiesto: Manifiesto | undefi
           <Command.Item value="tema claro oscuro" onSelect={() => ejecutar(t.alternarTema)} className={claseItem}>
             {tema === 'oscuro' ? <Sun className="size-4" /> : <Moon className="size-4" />}
             Cambiar a tema {tema === 'oscuro' ? 'claro' : 'oscuro'}
+          </Command.Item>
+          <Command.Item value="exposición recorrido guiado sustentación pasos" onSelect={() => ejecutar(() => (expo ? t.salirExpo() : iniciarExposicion()))} className={claseItem}>
+            <MonitorPlay className="size-4" />
+            <span className="flex-1">{expo ? 'Salir de la exposición' : 'Iniciar exposición (recorrido guiado)'}</span>
           </Command.Item>
           <Command.Item value="modo presentación proyectar letra grande" onSelect={() => ejecutar(t.alternarPresentacion)} className={claseItem}>
             <Presentation className="size-4" />

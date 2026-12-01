@@ -1,8 +1,9 @@
-import { ChevronDown, Command, FlaskConical, ImageDown, Moon, PanelRightClose, PanelRightOpen, Presentation, Sun } from 'lucide-react'
+import { ChevronDown, Command, FlaskConical, ImageDown, MonitorPlay, Moon, PanelRightClose, PanelRightOpen, Presentation, Sun } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { mapaOculto, useTienda } from '../estado/tienda'
 import { corridaEnCiclo, descripcionCiclo, nombreCiclo, tituloVentanaLegible, type InfoCiclo } from '../lib/ciclos'
 import { fecha } from '../lib/formato'
+import { iniciarExposicion } from '../lib/exposicion'
 import { exportarPng } from '../lib/mapa'
 import type { EntradaIndice, Manifiesto } from '../tipos/manifiesto.gen'
 import { BotonIcono, Chip, Consejo, Esqueleto, Tecla } from './ui'
@@ -46,6 +47,7 @@ export function Cabecera({ corridas, ciclos, infoCiclo, sintetico, manifiesto, c
   const pestana = useTienda((s) => s.pestana)
   const panelAbierto = useTienda((s) => s.panelAbierto)
   const presentacion = useTienda((s) => s.presentacion)
+  const expo = useTienda((s) => s.expo)
   const { elegirCorrida, alternarTema, alternarPanel, alternarPresentacion, abrirPaleta } = useTienda.getState()
 
   return (
@@ -120,6 +122,22 @@ export function Cabecera({ corridas, ciclos, infoCiclo, sintetico, manifiesto, c
       </div>
 
       <div className="ml-auto flex items-center gap-1">
+        <Consejo texto={expo ? 'Salir del recorrido guiado' : 'Recorrido guiado de la sustentación: pasos, tiempos y guion'} lado="bottom">
+          <button
+            type="button"
+            onClick={() => (expo ? useTienda.getState().salirExpo() : iniciarExposicion())}
+            aria-pressed={expo}
+            aria-label={expo ? 'Salir de la exposición' : 'Iniciar exposición'}
+            className={
+              expo
+                ? 'flex h-8 shrink-0 items-center gap-2 rounded-md border border-acento/50 bg-acento-suave px-2.5 text-xs font-semibold whitespace-nowrap text-acento hover:brightness-110'
+                : 'flex h-8 shrink-0 items-center gap-2 rounded-md border border-borde bg-superficie-2 px-2.5 text-xs font-medium whitespace-nowrap text-texto hover:bg-superficie-3'
+            }
+          >
+            <MonitorPlay className="size-3.5" />
+            <span className="hidden lg:inline">{expo ? 'Salir de la exposición' : 'Exposición'}</span>
+          </button>
+        </Consejo>
         <button
           type="button"
           onClick={() => abrirPaleta(true)}
@@ -127,7 +145,7 @@ export function Cabecera({ corridas, ciclos, infoCiclo, sintetico, manifiesto, c
           aria-label="Abrir paleta de comandos"
         >
           <Command className="size-3.5" />
-          <span>Comandos</span>
+          <span className={expo ? 'hidden 2xl:inline' : undefined}>Comandos</span>
           <Tecla>Ctrl</Tecla>
           <Tecla>K</Tecla>
         </button>
