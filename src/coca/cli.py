@@ -131,6 +131,26 @@ def entrenar(
 
 
 @app.command()
+def analizar(
+    lon: float = typer.Option(..., help="Longitud (WGS84), p. ej. -76.91"),
+    lat: float = typer.Option(..., help="Latitud (WGS84), p. ej. 0.43"),
+    km: float = typer.Option(3.0, help="Lado del cuadrado en km (0,5 a 6)"),
+    nombre: str = typer.Option("consulta", help="Nombre corto de la consulta"),
+    anio: int = typer.Option(2024),
+    modelo: str = typer.Option("v0", help="Modelo congelado a usar (coca congelar)"),
+    sin_cache: bool = typer.Option(False, help="Volver a descargar de Earth Engine"),
+):
+    """Analiza una coordenada cualquiera de extremo a extremo con el modelo congelado (2–5 min en frío)."""
+    from . import analizar as AZ
+
+    r = AZ.analizar(lon, lat, km, nombre, anio, modelo, sin_cache, avisar=con.print)
+    con.print(f"[green]{r['lotes']} lotes · {r['area_ha']:.0f} ha · {r['total_s']:.0f} s · ciclo {r['ciclo']} · ventana {r['ventana']}")
+    con.print("  lotes por clase: " + ", ".join(f"{k} {n}" for k, n in r["lotes_por_clase"].items()))
+    con.print("  mayor probabilidad de textura fina: " + ", ".join(f"#{t['objeto_id']} ({t['prob']:.2f})" for t in r["top_prob_textura_fina"]))
+    con.print(f"  [yellow]{r['aviso']}")
+
+
+@app.command()
 def predios(
     ciclo: str = typer.Option("c0"),
     ventanas: str = typer.Option("catatumbo_a,catatumbo_b,putumayo_a,control_a"),

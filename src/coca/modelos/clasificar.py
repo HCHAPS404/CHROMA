@@ -249,6 +249,8 @@ def experimentos(df: pd.DataFrame, ciclo: str, sintetico: bool, kappa_anotadores
     base = ev.metricas(y, _pred(oof["rf"], clases), clases)
     abl.append(Ablacion(familia="todas", modo="todas", f1_macro=base["f1_macro"], f1_coca=base.get("f1_coca")))
     for fam in D.FAMILIAS:
+        if not any(c in D.FAMILIAS[fam] for c in cols):  # familia opcional que no entró al modelo
+            continue
         for modo, cs in (("sin", [c for c in cols if c not in D.FAMILIAS[fam]]),
                          ("solo", [c for c in cols if c in D.FAMILIAS[fam]])):
             if not cs:

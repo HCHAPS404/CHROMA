@@ -36,8 +36,13 @@ FAMILIAS: dict[str, list[str]] = {
 }
 
 
+#: Familias disponibles pero fuera del modelo por defecto: probadas con región fuera y no mejoran (README, «alternativas»).
+OPCIONALES = {"fenologia_t"}
+
+
 def columnas(familias: list[str] | None = None) -> list[str]:
-    return [c for f in (familias or list(FAMILIAS)) for c in FAMILIAS[f]]
+    fams = familias or [f for f in FAMILIAS if f not in OPCIONALES]
+    return [c for f in fams for c in FAMILIAS[f]]
 
 
 def para_modelo(etiquetas: list[Etiqueta], excluir: tuple[str, ...] = ()) -> list[Etiqueta]:

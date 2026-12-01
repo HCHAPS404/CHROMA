@@ -20,6 +20,7 @@ from ..etapas import Registro
 from ..malla import Malla
 from ..manifiesto import CampoVector, CapaRaster, CapaVector, Cifra, EntradaLeyenda, Leyenda, Manifiesto
 from ..objetos import grafo, poligonizar
+from ..pdi import fenologia as FEN
 from ..pdi import visual as vz
 from ..salidas import calor
 from . import datos as D
@@ -43,6 +44,7 @@ def aplicar(modelo, temperatura: float, clases: list[str], ventanas: list[str], 
         tex = D.textura(origen, v)
         if tex is not None:
             df = df.drop(columns=[c for c in tex.columns if c in df.columns]).join(tex, how="left")
+        df = FEN.derivar(df)  # por si el modelo se congeló con la familia opcional de fenología
         r = np.load(dst / "rasters.npz")
         lab, rgb = r["lab"], r["rgb"]
         cfg = config.ventana(v)

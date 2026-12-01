@@ -55,8 +55,15 @@ def ajustes() -> Ajustes:
     return Ajustes()
 
 
+def ruta_adhoc() -> Path:
+    """Ventanas registradas al vuelo por ``coca analizar`` (fuera del repositorio: son consultas, no parte del estudio)."""
+    return ajustes().data / "ventanas_adhoc.yaml"
+
+
 def ventana(nombre: str) -> ConfigVentana:
-    datos = yaml.safe_load((RAIZ / "config" / "ventanas.yaml").read_text(encoding="utf-8"))
+    datos = yaml.safe_load((RAIZ / "config" / "ventanas.yaml").read_text(encoding="utf-8")) or {}
+    if ruta_adhoc().exists():
+        datos = {**(yaml.safe_load(ruta_adhoc().read_text(encoding="utf-8")) or {}), **datos}
     if nombre not in datos:
         raise KeyError(f"Ventana desconocida: {nombre}. Disponibles: {', '.join(datos)}")
     return ConfigVentana(nombre=nombre, **datos[nombre])
