@@ -3,7 +3,7 @@
 **Análisis de patrones de textura y cobertura compatibles con cultivos de coca en imágenes satelitales y aéreas, con procesamiento digital de imágenes, aprendizaje automático y una aplicación de revisión humana.**
 
 Proyecto final · *Procesamiento Digital de Imágenes* · Universidad Distrital Francisco José de Caldas · Bogotá · 2026
-Helmut Chaparro Sandoval · Diego Alejandro Molano Bayona · Daniel Andrés López Parra
+Helmut Chaparro Sandoval
 
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB)](#instalación-y-uso)
 [![TypeScript](https://img.shields.io/badge/TypeScript-React%2019-3178C6)](#la-aplicación-web)
@@ -380,10 +380,10 @@ PLAN.md  ESTADO.md  GUIA_ETIQUETADO.md
 
 ## Licencia
 
-© 2026 Helmut Chaparro Sandoval, Diego Alejandro Molano Bayona y Daniel Andrés López Parra. El código y los materiales originales se
+© 2026 Helmut Chaparro Sandoval. El código y los materiales originales se
 distribuyen bajo una **licencia de uso académico no comercial** ([`LICENSE`](LICENSE)): se pueden usar, estudiar, modificar y compartir con
-fines académicos, educativos o de investigación, citando a los autores; **cualquier uso comercial requiere autorización escrita** de los
-tres. Los datos e imágenes de terceros conservan sus propias licencias (ver abajo).
+fines académicos, educativos o de investigación, citando al autor; **cualquier uso comercial requiere autorización escrita** del
+autor. Los datos e imágenes de terceros conservan sus propias licencias (ver abajo).
 
 ## Uso responsable y licencias
 

@@ -1,7 +1,7 @@
 LICENCIA DE USO ACADÉMICO NO COMERCIAL — CHROMA
 
-Copyright (c) 2026 Helmut Chaparro Sandoval, Diego Alejandro Molano Bayona y Daniel Andrés López Parra.
-Todos los derechos no concedidos expresamente en esta licencia quedan reservados a los autores.
+Copyright (c) 2026 Helmut Chaparro Sandoval.
+Todos los derechos no concedidos expresamente en esta licencia quedan reservados al autor.
 
 CHROMA es el proyecto final de la asignatura Procesamiento Digital de Imágenes de la Universidad Distrital
 Francisco José de Caldas (Bogotá, 2026). Esta licencia cubre el código fuente, la aplicación web, la documentación
@@ -13,12 +13,12 @@ y los demás materiales originales de este repositorio (el «Software»).
 
 2. Atribución. Toda copia o trabajo derivado debe conservar este aviso de copyright y esta licencia, y toda
    publicación, presentación o trabajo que use el Software o sus resultados debe citarlo así:
-   Chaparro Sandoval, H., Molano Bayona, D. A. y López Parra, D. A. (2026). CHROMA: priorización de lotes agrícolas
+   Chaparro Sandoval, H. (2026). CHROMA: priorización de lotes agrícolas
    con textura compatible con cultivos de coca mediante procesamiento digital de imágenes.
    Universidad Distrital Francisco José de Caldas. https://github.com/HCHAPS404/CHROMA
 
 3. Uso comercial. Queda prohibido cualquier uso comercial del Software o de trabajos derivados sin autorización
-   previa y por escrito de los tres autores. Se entiende por uso comercial, entre otros: venderlo, ofrecerlo como
+   previa y por escrito del autor. Se entiende por uso comercial, entre otros: venderlo, ofrecerlo como
    servicio pagado, incorporarlo en un producto o servicio con fines de lucro, o usarlo dentro de una actividad
    remunerada de consultoría o de análisis para terceros.
 
@@ -33,8 +33,8 @@ y los demás materiales originales de este repositorio (el «Software»).
    y las bibliotecas de código abierto declaradas en pyproject.toml y web/package.json.
 
 6. Sin garantía. EL SOFTWARE SE ENTREGA «TAL CUAL», SIN GARANTÍA DE NINGÚN TIPO, EXPRESA O IMPLÍCITA, INCLUIDAS
-   LAS DE COMERCIABILIDAD, IDONEIDAD PARA UN FIN PARTICULAR Y NO INFRACCIÓN. EN NINGÚN CASO LOS AUTORES SERÁN
+   LAS DE COMERCIABILIDAD, IDONEIDAD PARA UN FIN PARTICULAR Y NO INFRACCIÓN. EN NINGÚN CASO EL AUTOR SERÁ
    RESPONSABLES DE RECLAMACIONES, DAÑOS U OTRAS OBLIGACIONES DERIVADAS DEL USO DEL SOFTWARE O RELACIONADAS CON ÉL.
 
-Para solicitar permisos de uso comercial u otros usos no cubiertos, contactar a los autores a través del
+Para solicitar permisos de uso comercial u otros usos no cubiertos, contactar al autor a través del
 repositorio: https://github.com/HCHAPS404/CHROMA

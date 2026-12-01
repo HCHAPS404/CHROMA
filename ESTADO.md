@@ -15,7 +15,7 @@
 ## Repositorio y datos
 - https://github.com/HCHAPS404/CHROMA, rama `main`. Nunca se versionan: `.env` (clave `COCA_CLAVE`), datos (`C:\datos\pdi-coca`), PDF con imagen de terceros.
 - Datos: `C:\datos\pdi-coca\{runs,cache,alta_res,etiquetas,modelos,entrega,ejemplos}`. Etiquetas finales: `etiquetas\final_0101.jsonl` (2.908 lecturas; también `ultimo.jsonl`).
-- Modal: app `pdi-coca`; volúmenes `pdi-coca-runs` (corridas y `/modelos/v0.joblib`) y `pdi-coca-alta` (recortes Esri); Dicts `pdi-coca-etiquetas` (expira a los 7 días sin uso: respaldar) y `pdi-coca-vivo` (estado del análisis en vivo). Secretos: `COCA_CLAVE` y la credencial de Earth Engine del equipo (`EE_CREDENCIALES`, leída de `~/.config/earthengine/credentials` solo al desplegar).
+- Modal: app `pdi-coca` **DETENIDA el 1-dic-2026 tras la sustentación** (volúmenes y Dicts aún existen); volúmenes `pdi-coca-runs` (corridas y `/modelos/v0.joblib`) y `pdi-coca-alta` (recortes Esri); Dicts `pdi-coca-etiquetas` (expira a los 7 días sin uso: respaldar) y `pdi-coca-vivo` (estado del análisis en vivo). Secretos: `COCA_CLAVE` y la credencial de Earth Engine del equipo (`EE_CREDENCIALES`, leída de `~/.config/earthengine/credentials` solo al desplegar).
 
 ## Estado del estudio
 - 8 ventanas de 5×5 km: entrenamiento Catatumbo A/B, Putumayo A, Control A (Sabana de Torres); prueba externa Nariño A (Cumbitara), Cauca A (El Tambo), Control B (Pitalito), Control C (Villanueva). 3.559 lotes segmentados, 22 etapas por ventana.

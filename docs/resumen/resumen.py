@@ -116,7 +116,7 @@ code {{ font-family: Consolas, monospace; font-size: 8.4pt; background: #f1f5f9;
 </style><body>
 
 <h1>CHROMA</h1>
-<p class="sub">Resumen de estudio · Procesamiento Digital de Imágenes · Universidad Distrital · Helmut Chaparro Sandoval, Diego Alejandro Molano Bayona y Daniel Andrés López Parra<br>App: helmut-chs--pdi-coca.us-east.modal.run · Código: github.com/HCHAPS404/CHROMA · Cifras leídas de los archivos de resultados</p>
+<p class="sub">Resumen de estudio · Procesamiento Digital de Imágenes · Universidad Distrital · Helmut Chaparro Sandoval<br>App: helmut-chs--pdi-coca.us-east.modal.run · Código: github.com/HCHAPS404/CHROMA · Cifras leídas de los archivos de resultados</p>
 
 <div class="caja"><b>En una frase.</b> CHROMA procesa imagen satelital con 22 etapas de procesamiento digital de imágenes, divide el paisaje en lotes, mide la
 textura de cada lote y la clasifica en cuatro clases visuales; con eso ordena miles de lotes para que un experto revise primero los que más se parecen a la

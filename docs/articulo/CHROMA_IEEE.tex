@@ -30,7 +30,7 @@
 
 \title{CHROMA: priorización de lotes agrícolas con textura compatible con cultivos de coca mediante procesamiento digital de imágenes y validación en regiones no vistas}
 
-\author{\IEEEauthorblockN{Helmut Chaparro Sandoval, Diego Alejandro Molano Bayona y Daniel Andrés López Parra}
+\author{\IEEEauthorblockN{Helmut Chaparro Sandoval}
 \IEEEauthorblockA{Procesamiento Digital de Imágenes, Facultad de Ingeniería\\
 Universidad Distrital Francisco José de Caldas, Bogotá, Colombia}}
 
@@ -183,7 +183,7 @@ donde \(T'\) e \(I'\) son la plantilla y el recorte menos sus medias. Los máxim
 \end{figure}
 
 \subsection{Etiquetado}
-Desde una imagen aérea no se reconoce con seguridad la especie; por eso la leyenda describe lo que se ve: \emph{ordenado y uniforme}, \emph{abierto liso}, \emph{copas grandes mezcladas} y \emph{textura fina y apretada}, más las opciones «incierto» y «no es lote». Tres personas (los autores) leyeron lotes de una muestra estratificada por la capa de terreno y el índice heurístico, sin ver predicciones ni lecturas ajenas. La cola exige dos lecturas por lote de personas distintas (cola doble) y, en las ventanas de prueba, un núcleo común de 40 lotes por ventana leído por las tres. El consenso es la mayoría; un empate se resuelve por la lectura de certeza alta y, si persiste, el lote queda «incierto». El acuerdo se mide con \(\kappa\) de Cohen~\cite{cohen},
+Desde una imagen aérea no se reconoce con seguridad la especie; por eso la leyenda describe lo que se ve: \emph{ordenado y uniforme}, \emph{abierto liso}, \emph{copas grandes mezcladas} y \emph{textura fina y apretada}, más las opciones «incierto» y «no es lote». Tres personas (el autor y dos colaboradores) leyeron lotes de una muestra estratificada por la capa de terreno y el índice heurístico, sin ver predicciones ni lecturas ajenas. La cola exige dos lecturas por lote de personas distintas (cola doble) y, en las ventanas de prueba, un núcleo común de 40 lotes por ventana leído por las tres. El consenso es la mayoría; un empate se resuelve por la lectura de certeza alta y, si persiste, el lote queda «incierto». El acuerdo se mide con \(\kappa\) de Cohen~\cite{cohen},
 \begin{equation}
 \kappa=\frac{p_o-p_e}{1-p_e},\qquad p_e=\sum_c p_{a,c}\,p_{b,c}.
 \end{equation}
@@ -301,7 +301,7 @@ La densidad de copas por hectárea (radio 2~px), sin ningún modelo, da un AUC m
 \emph{Alternativas descartadas.} La fenología no resuelve, con compuestos bimestrales, un ciclo de cosecha de 40 a 70 días: es el teorema de muestreo en el tiempo. SWIR y \emph{red-edge} ayudan a clasificar píxeles contra polígonos de coca, no una textura visual por lote. Los embeddings ResNet-50 preentrenados en fotografías de objetos no sustituyen a descriptores de textura con pocas etiquetas. La normalización por ventana borra diferencias que eran señal. AmazonCRIME mide otra cosa: recortes de 2,5~km con una clase que no es coca demostrada y otro nivel de procesamiento (L1C).
 
 \subsection{Límites}
-No hay verdad de terreno: todas las cifras miden coincidencia con una lectura visual de los autores, no detección de coca. La clase no es específica: aparece en los controles según las personas (\FinaCtrlMin{} a \FinaCtrlMax\,\% de los lotes), y los controles son presuntos. La evaluación usa solo los lotes con consenso en cuatro clases (\LotesCuatro{} de \LotesLeidos{} leídos), que son los más fáciles de leer. La mayoría de los parámetros de la cadena son valores convencionales no calibrados, incluidos los de la segmentación, que no se validó contra linderos reales. Varias etapas son demostrativas (remuestreo, realce, filtros de ruido, registro, DFT) y no alimentan la clasificación. Las clases se definieron mirando la misma imagen de alta resolución de la que salen los rasgos que más pesan, lo que introduce una circularidad parcial.
+No hay verdad de terreno: todas las cifras miden coincidencia con una lectura visual de tres personas, no detección de coca. La clase no es específica: aparece en los controles según las personas (\FinaCtrlMin{} a \FinaCtrlMax\,\% de los lotes), y los controles son presuntos. La evaluación usa solo los lotes con consenso en cuatro clases (\LotesCuatro{} de \LotesLeidos{} leídos), que son los más fáciles de leer. La mayoría de los parámetros de la cadena son valores convencionales no calibrados, incluidos los de la segmentación, que no se validó contra linderos reales. Varias etapas son demostrativas (remuestreo, realce, filtros de ruido, registro, DFT) y no alimentan la clasificación. Las clases se definieron mirando la misma imagen de alta resolución de la que salen los rasgos que más pesan, lo que introduce una circularidad parcial.
 
 % =====================================================================================================
 \section{Conclusiones y trabajo futuro}

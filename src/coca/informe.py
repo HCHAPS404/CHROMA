@@ -411,7 +411,7 @@ def generar(ciclo: str, ventana_principal: str = "catatumbo_a", compilar: bool =
     titulo = ("Detección de patrones compatibles con cultivos de coca en imágenes Sentinel-2: procesamiento "
               "digital de imágenes, segmentación en objetos y clasificación calibrada")
     w(r"\title{" + esc(titulo) + "}")
-    w(r"\author{Helmut Chaparro Sandoval, Diego Alejandro Molano Bayona, Daniel Andrés López Parra\\"
+    w(r"\author{Helmut Chaparro Sandoval\\"
       r"Procesamiento Digital de Imágenes, Universidad Distrital Francisco José de Caldas, Bogotá D.\,C.}")
     w(r"\maketitle")
 
