@@ -8,6 +8,7 @@ Helmut Chaparro Sandoval · Diego Alejandro Molano Bayona · Daniel Andrés Lóp
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB)](#instalación-y-uso)
 [![TypeScript](https://img.shields.io/badge/TypeScript-React%2019-3178C6)](#la-aplicación-web)
 [![Pruebas](https://img.shields.io/badge/pruebas-54%20pasan-2EA44F)](#calidad-y-verificación)
+[![Licencia](https://img.shields.io/badge/licencia-acad%C3%A9mica%20no%20comercial-8B5CF6)](LICENSE)
 [![Estado](https://img.shields.io/badge/estado-entrega%20final-2EA44F)](#resultados)
 
 > ### Alcance: qué afirma y qué no afirma este proyecto
@@ -27,7 +28,7 @@ Helmut Chaparro Sandoval · Diego Alejandro Molano Bayona · Daniel Andrés Lóp
 5. [Patrones de textura](#patrones-de-textura-en-alta-resolución) · 6. [Modelos y protocolo de validación](#modelos-y-protocolo-de-validación) · 7. [Etiquetado colaborativo](#etiquetado-colaborativo)
 8. [La aplicación web](#la-aplicación-web) · 9. [Resultados](#resultados) · 10. [Demostración en vivo](#demostración-en-vivo) · 11. [Documentación y entregables](#documentación-y-entregables)
 12. [Instalación y uso](#instalación-y-uso) · 13. [Reproducir los resultados](#reproducir-los-resultados) · 14. [Estructura](#estructura-del-repositorio) · 15. [Calidad y verificación](#calidad-y-verificación)
-16. [Limitaciones](#limitaciones) · 17. [Uso responsable y licencias](#uso-responsable-y-licencias)
+16. [Limitaciones](#limitaciones) · 17. [Licencia](#licencia) · 18. [Uso responsable y licencias](#uso-responsable-y-licencias)
 
 ---
 
@@ -376,6 +377,13 @@ PLAN.md  ESTADO.md  GUIA_ETIQUETADO.md
 - **Catastro desigual**: 100 % en Catatumbo A, 28 % en Catatumbo B, 11 % en Putumayo A. **OpenStreetMap** casi vacío en las zonas cocaleras.
 - **2018** tiene pocas escenas Sentinel-2 L2A y se marca como poco confiable.
 - El **índice heurístico del ciclo 0** no tiene habilidad frente al criterio humano; se conserva solo como línea de base.
+
+## Licencia
+
+© 2026 Helmut Chaparro Sandoval, Diego Alejandro Molano Bayona y Daniel Andrés López Parra. El código y los materiales originales se
+distribuyen bajo una **licencia de uso académico no comercial** ([`LICENSE`](LICENSE)): se pueden usar, estudiar, modificar y compartir con
+fines académicos, educativos o de investigación, citando a los autores; **cualquier uso comercial requiere autorización escrita** de los
+tres. Los datos e imágenes de terceros conservan sus propias licencias (ver abajo).
 
 ## Uso responsable y licencias
 

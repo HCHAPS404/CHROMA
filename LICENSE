@@ -1,0 +1,40 @@
+LICENCIA DE USO ACADÉMICO NO COMERCIAL — CHROMA
+
+Copyright (c) 2026 Helmut Chaparro Sandoval, Diego Alejandro Molano Bayona y Daniel Andrés López Parra.
+Todos los derechos no concedidos expresamente en esta licencia quedan reservados a los autores.
+
+CHROMA es el proyecto final de la asignatura Procesamiento Digital de Imágenes de la Universidad Distrital
+Francisco José de Caldas (Bogotá, 2026). Esta licencia cubre el código fuente, la aplicación web, la documentación
+y los demás materiales originales de este repositorio (el «Software»).
+
+1. Permisos. Se concede, sin costo, a cualquier persona que obtenga una copia del Software, el derecho a usarlo,
+   copiarlo, estudiarlo, modificarlo y compartirlo, con o sin modificaciones, únicamente con fines académicos,
+   educativos, de investigación o personales no comerciales, siempre que se cumplan las condiciones siguientes.
+
+2. Atribución. Toda copia o trabajo derivado debe conservar este aviso de copyright y esta licencia, y toda
+   publicación, presentación o trabajo que use el Software o sus resultados debe citarlo así:
+   Chaparro Sandoval, H., Molano Bayona, D. A. y López Parra, D. A. (2026). CHROMA: priorización de lotes agrícolas
+   con textura compatible con cultivos de coca mediante procesamiento digital de imágenes.
+   Universidad Distrital Francisco José de Caldas. https://github.com/HCHAPS404/CHROMA
+
+3. Uso comercial. Queda prohibido cualquier uso comercial del Software o de trabajos derivados sin autorización
+   previa y por escrito de los tres autores. Se entiende por uso comercial, entre otros: venderlo, ofrecerlo como
+   servicio pagado, incorporarlo en un producto o servicio con fines de lucro, o usarlo dentro de una actividad
+   remunerada de consultoría o de análisis para terceros.
+
+4. Alcance de los resultados. Las clases que produce el Software son texturas visuales; la clase «textura fina» es
+   una apariencia compatible con cultivos de coca y no una identificación. Ningún resultado puede presentarse como
+   detección o prueba de cultivos ilícitos, ni usarse para señalar a personas o predios.
+
+5. Materiales de terceros. Esta licencia no se aplica a datos, imágenes, fuentes tipográficas ni bibliotecas de
+   terceros, que conservan sus propias licencias: Copernicus Sentinel (ESA); AlphaEarth Foundations (Google y Google
+   DeepMind, CC BY 4.0); Hansen/UMD/Google/USGS/NASA; Dynamic World; ESA WorldCover; catastro IGAC (CC BY-SA 4.0);
+   OpenStreetMap (ODbL); imagen © Esri, Maxar, Earthstar Geographics (no se redistribuye); fuente Inter (SIL OFL 1.1);
+   y las bibliotecas de código abierto declaradas en pyproject.toml y web/package.json.
+
+6. Sin garantía. EL SOFTWARE SE ENTREGA «TAL CUAL», SIN GARANTÍA DE NINGÚN TIPO, EXPRESA O IMPLÍCITA, INCLUIDAS
+   LAS DE COMERCIABILIDAD, IDONEIDAD PARA UN FIN PARTICULAR Y NO INFRACCIÓN. EN NINGÚN CASO LOS AUTORES SERÁN
+   RESPONSABLES DE RECLAMACIONES, DAÑOS U OTRAS OBLIGACIONES DERIVADAS DEL USO DEL SOFTWARE O RELACIONADAS CON ÉL.
+
+Para solicitar permisos de uso comercial u otros usos no cubiertos, contactar a los autores a través del
+repositorio: https://github.com/HCHAPS404/CHROMA
