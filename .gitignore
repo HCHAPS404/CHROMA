@@ -52,3 +52,6 @@ docs/articulo/*.toc
 docs/articulo/*.synctex.gz
 docs/diapositivas/*.pptx
 docs/diapositivas/GUION.html
+
+docs/resumen/*.pdf
+docs/resumen/resumen.html
