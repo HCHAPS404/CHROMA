@@ -298,7 +298,8 @@ def publicar(
     filtrado = Indice(corridas=[c for c in indice.corridas if c.ciclo in lista],
                       modelos=[m for m in indice.modelos if m.split("/")[0] in lista],
                       temporales=indice.temporales,
-                      patrones=[m for m in indice.patrones if m.split("/")[0] in lista])
+                      patrones=[m for m in indice.patrones if m.split("/")[0] in lista],
+                      validaciones=[m for m in indice.validaciones if m.split("/")[0] in lista])
     if indice.temporales:
         lista = [*lista, "temporal"]
     for c in lista:
