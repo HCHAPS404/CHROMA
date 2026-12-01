@@ -14,7 +14,7 @@ def densidad(lab: np.ndarray, valor_por_objeto: np.ndarray, sigma_px: float) -> 
     """Estimación de densidad por núcleo gaussiano del valor de los objetos candidatos.
 
     ``valor_por_objeto[i]`` es el peso del objeto i+1 (0 para no candidatos). El resultado se
-    normaliza a [0, 1] por el máximo teórico de un bloque de candidatos con peso 1.
+    normaliza a [0, 1] por el máximo observado en la ventana (no es comparable entre ventanas).
     """
     peso = np.zeros(lab.max() + 1, dtype="float32")
     peso[1:] = valor_por_objeto

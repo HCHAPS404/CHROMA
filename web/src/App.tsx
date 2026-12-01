@@ -9,6 +9,7 @@ import { MapaVentana } from './componentes/mapa/MapaVentana'
 import { PaletaComandos } from './componentes/PaletaComandos'
 import { EsqueletoLista, EstadoError, EstadoVacio } from './componentes/ui'
 import { mapaOculto, useTienda, type Pestana } from './estado/tienda'
+import { tituloVentanaLegible } from './lib/ciclos'
 import { useCorrida } from './lib/corrida'
 import { PanelCapas } from './pestanas/Capas'
 import { useArbitraje } from './estado/arbitraje'
@@ -24,7 +25,7 @@ import { PanelValidacion, VisorValidacion } from './pestanas/Validacion'
 import { PanelZonas } from './pestanas/Zonas'
 
 const TITULO_PANEL: Record<Pestana, string> = {
-  resumen: 'Resumen del ciclo',
+  resumen: 'Proyecto',
   modelos: 'Modelos',
   patrones: 'Patrones de textura',
   proceso: 'Etapas del procesamiento',
@@ -35,6 +36,9 @@ const TITULO_PANEL: Record<Pestana, string> = {
   movimiento: 'Movimiento satelital',
   validacion: 'Validación',
 }
+
+/** Pestañas cuyo visor incluye un mapa propio: no se amplían en modo presentación (sí su cabecera, barra y panel). */
+const VISOR_CON_MAPA: Pestana[] = ['etiquetado', 'movimiento']
 
 export function App() {
   const pestana = useTienda((s) => s.pestana)
@@ -80,41 +84,46 @@ export function App() {
         <LimiteError nombre="Mapa" clave={corrida ?? ''}>
           <MapaVentana manifiesto={m} base={base} oculto={mapaOculto(pestana)} />
         </LimiteError>
-        {pestana === 'proceso' && (
-          <LimiteError nombre="Proceso" clave={`${corrida}-proceso`}>
-            <VisorProceso manifiesto={m} base={base} />
-          </LimiteError>
-        )}
-        {pestana === 'modelos' && (
-          <LimiteError nombre="Modelos" clave={`${corrida}-modelos`}>
-            <VisorModelos />
-          </LimiteError>
-        )}
-        {pestana === 'patrones' && (
-          <LimiteError nombre="Patrones" clave="patrones">
-            <VisorPatrones />
-          </LimiteError>
-        )}
-        {pestana === 'resumen' && (
-          <LimiteError nombre="Resumen" clave={`${corrida}-resumen`}>
-            <VisorResumen />
-          </LimiteError>
-        )}
-        {pestana === 'movimiento' && (
-          <LimiteError nombre="Movimiento satelital" clave="movimiento">
-            <VisorMovimiento />
-          </LimiteError>
-        )}
-        {pestana === 'validacion' && (
-          <LimiteError nombre="Validación" clave={`${corrida}-validacion`}>
-            <VisorValidacion />
-          </LimiteError>
-        )}
-        {pestana === 'etiquetado' && (
-          <LimiteError nombre="Etiquetado" clave="etiquetado">
-            {modoEtiquetado === 'arbitraje' ? <VisorArbitraje /> : <VisorEtiquetado />}
-          </LimiteError>
-        )}
+        {/* Los visores que tapan el mapa van en su propia capa: es la que se amplía en modo presentación. El mapa
+            queda fuera, y también los visores que llevan uno dentro: un `zoom` en los ancestros de MapLibre
+            descuadra el puntero. */}
+        <div className={clsx(!VISOR_CON_MAPA.includes(pestana) && 'escala-presentacion', mapaOculto(pestana) ? 'absolute inset-0' : 'hidden')}>
+          {pestana === 'proceso' && (
+            <LimiteError nombre="Proceso" clave={`${corrida}-proceso`}>
+              <VisorProceso manifiesto={m} base={base} />
+            </LimiteError>
+          )}
+          {pestana === 'modelos' && (
+            <LimiteError nombre="Modelos" clave={`${corrida}-modelos`}>
+              <VisorModelos />
+            </LimiteError>
+          )}
+          {pestana === 'patrones' && (
+            <LimiteError nombre="Patrones" clave="patrones">
+              <VisorPatrones />
+            </LimiteError>
+          )}
+          {pestana === 'resumen' && (
+            <LimiteError nombre="Resumen" clave={`${corrida}-resumen`}>
+              <VisorResumen />
+            </LimiteError>
+          )}
+          {pestana === 'movimiento' && (
+            <LimiteError nombre="Movimiento satelital" clave="movimiento">
+              <VisorMovimiento />
+            </LimiteError>
+          )}
+          {pestana === 'validacion' && (
+            <LimiteError nombre="Validación" clave={`${corrida}-validacion`}>
+              <VisorValidacion />
+            </LimiteError>
+          )}
+          {pestana === 'etiquetado' && (
+            <LimiteError nombre="Etiquetado" clave="etiquetado">
+              {modoEtiquetado === 'arbitraje' ? <VisorArbitraje /> : <VisorEtiquetado />}
+            </LimiteError>
+          )}
+        </div>
       </>
     )
   }
@@ -146,12 +155,12 @@ export function App() {
         />
         <div className="flex min-h-0 flex-1">
           <BarraNav />
-          <main className="relative min-w-0 flex-1 overflow-hidden" role="tabpanel" aria-label={TITULO_PANEL[pestana]}>
+          <main className="relative min-w-0 flex-1 overflow-hidden" aria-label={TITULO_PANEL[pestana]}>
             {lienzo}
           </main>
           <aside
             className={clsx(
-              'flex shrink-0 flex-col border-l border-borde bg-superficie transition-[width] duration-200',
+              'escala-presentacion flex shrink-0 flex-col border-l border-borde bg-superficie transition-[width] duration-200',
               panelAbierto ? 'w-[360px]' : 'w-0 overflow-hidden border-l-0',
             )}
             aria-label={`Panel: ${TITULO_PANEL[pestana]}`}
@@ -159,7 +168,7 @@ export function App() {
           >
             <div className="flex h-11 shrink-0 items-center border-b border-borde px-4">
               <h2 className="truncate text-sm font-semibold">{TITULO_PANEL[pestana]}</h2>
-              {m && pestana !== 'etiquetado' && pestana !== 'resumen' && pestana !== 'modelos' && pestana !== 'patrones' && pestana !== 'movimiento' && pestana !== 'validacion' && <span className="ml-auto truncate pl-2 text-[11px] text-texto-3">{m.ventana.titulo}</span>}
+              {m && pestana !== 'etiquetado' && pestana !== 'resumen' && pestana !== 'modelos' && pestana !== 'patrones' && pestana !== 'movimiento' && pestana !== 'validacion' && <span className="ml-auto truncate pl-2 text-[11px] text-texto-3">{tituloVentanaLegible(m.ventana.nombre, m.ventana.titulo)}</span>}
             </div>
             <div className="min-h-0 w-[360px] flex-1 overflow-y-auto">
               <LimiteError nombre={TITULO_PANEL[pestana]} clave={`${corrida}-${pestana}`}>

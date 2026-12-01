@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { AlertTriangle, BrainCircuit, CheckCircle2, CircleHelp, FlaskConical, Trophy, XCircle } from 'lucide-react'
+import { AlertTriangle, ArrowRight, BrainCircuit, CheckCircle2, CircleHelp, FlaskConical, Trophy, XCircle } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import {
   BarrasH,
@@ -15,9 +15,11 @@ import {
   type FilaBarra,
 } from '../componentes/graficos'
 import { Chip, EsqueletoLista, EstadoError, EstadoVacio, TituloSeccion } from '../componentes/ui'
-import { esSintetico, nombreCiclo, useResultado } from '../lib/ciclos'
+import { esSintetico, nombreCiclo, nombreCicloCorto, useResultado } from '../lib/ciclos'
 import { useCorrida } from '../lib/corrida'
+import { useTienda } from '../estado/tienda'
 import { etiquetaClave, numero } from '../lib/formato'
+import { nombreVentana } from '../lib/validacion'
 import type { Hipotesis, ResultadoModelo, ResultadoModelos } from '../tipos/manifiesto.gen'
 
 export const SECCIONES_MODELOS = [
@@ -77,18 +79,37 @@ function ContenidoModelos({ r }: { r: ResultadoModelos }) {
   const [elegido, setElegido] = useState<string>(r.mejor_modelo)
   const mMatriz = r.modelos.find((m) => m.id === elegido) ?? mejor ?? r.modelos[0]
   const tieneCoca = r.clases.includes('coca')
+  const irA = useTienda((s) => s.irA)
+  // Ventanas con objetos etiquetados que trae el resultado (las de las áreas con intervalo).
+  const ventanas = [...new Set(r.areas.map((a) => a.ventana))]
+  const pl = (n: number, uno: string, varios: string) => `${numero(n, 0)} ${n === 1 ? uno : varios}`
 
   return (
     <div className="space-y-5">
       {/* ------------------------------------------------------------ encabezado */}
       <header className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-xl font-semibold tracking-tight">Modelos · {nombreCiclo(r.ciclo)}</h1>
+          <h1 className="text-xl font-semibold tracking-tight">Modelos · {nombreCicloCorto(r.ciclo)}</h1>
           {sintetico && (
             <span className="inline-flex items-center gap-1 rounded-md bg-peligro-suave px-2 py-0.5 text-[11px] font-bold tracking-wide text-peligro uppercase">
               <FlaskConical className="size-3.5" /> Datos sintéticos
             </span>
           )}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p className="max-w-3xl text-[13px] leading-relaxed text-texto-2">
+            Este ciclo se entrenó con {pl(r.n_etiquetas, 'lectura', 'lecturas')} de {pl(r.n_objetos, 'objeto', 'objetos')}
+            {ventanas.length > 0 ? ` en ${pl(ventanas.length, 'ventana', 'ventanas')} (${ventanas.map(nombreVentana).join(', ')})` : ''}. Las métricas de esta pestaña se
+            estiman dentro de esos mismos datos (validación cruzada por bloques y región fuera); la prueba con ventanas nuevas está en Validación.
+          </p>
+          <button
+            type="button"
+            onClick={() => irA('validacion')}
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-acento/40 bg-acento-suave px-3 text-xs font-semibold text-acento transition-colors hover:brightness-110"
+          >
+            Ver la prueba externa y la región fuera en Validación
+            <ArrowRight className="size-3.5" aria-hidden />
+          </button>
         </div>
         {advertencias.length > 0 && (
           <ul className="space-y-1.5">
@@ -118,7 +139,7 @@ function ContenidoModelos({ r }: { r: ResultadoModelos }) {
             nota={r.kappa_anotadores == null ? 'faltan pares de doble lectura' : r.kappa_anotadores < 0.6 ? 'menor que 0,6: precisar la leyenda' : 'acuerdo suficiente'}
             tono={r.kappa_anotadores != null && r.kappa_anotadores < 0.6 ? 'aviso' : undefined}
           />
-          <Dato titulo="Mejor modelo" valor={mejor?.nombre ?? r.mejor_modelo} nota={tieneCoca ? 'por F1 de «coca»' : 'por F1 macro'} />
+          <Dato titulo="Mejor modelo" valor={mejor?.nombre ?? r.mejor_modelo} nota={tieneCoca ? 'por F1 de «textura fina»' : 'por F1 macro'} />
           <Dato titulo="Temperatura T" valor={numero(r.temperatura, 3)} nota="escalado de temperatura" />
           <Dato titulo="Umbral «incierto»" valor={numero(r.umbral_incierto, 2)} nota="prob. máxima calibrada" />
         </div>
@@ -135,7 +156,7 @@ function ContenidoModelos({ r }: { r: ResultadoModelos }) {
         {tieneCoca && (
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
             <div>
-              <p className="mb-1 text-xs font-medium text-texto-2">F1 de «compatible con coca»</p>
+              <p className="mb-1 text-xs font-medium text-texto-2">F1 de «textura fina» (compatible con coca)</p>
               <BarrasH
                 filas={r.modelos.map((m) => barraModelo(m, 'f1_coca', r.mejor_modelo))}
                 formato={(v) => numero(v, 3)}
@@ -340,7 +361,7 @@ function ContenidoModelos({ r }: { r: ResultadoModelos }) {
       {/* ------------------------------------------------------------ áreas */}
       <Marco
         id="mod-areas"
-        titulo="Área «compatible con coca» con intervalo de confianza"
+        titulo="Área con «textura fina» (compatible con coca) con intervalo de confianza"
         subtitulo="Área de referencia estimada con el diseño muestral (estimador estratificado, principio de Olofsson et al., 2014) frente al área que el mapa clasifica sin corregir."
         pie="El área de referencia se calcula con las etiquetas y los pesos de muestreo de cada estrato, no contando píxeles del mapa. Solo cubre los objetos agropecuarios segmentados (no el cultivo bajo dosel)."
       >
@@ -407,10 +428,10 @@ function barraModelo(m: ResultadoModelo, clave: 'f1_coca' | 'f1_macro', mejor: s
 
 function TablaModelos({ r }: { r: ResultadoModelos }) {
   const cols: { id: string; titulo: string; valor: (m: ResultadoModelo) => number | null | undefined; ic?: string; mejorAlto?: boolean }[] = [
-    { id: 'f1c', titulo: 'F1 coca', valor: (m) => m.metricas.f1_coca, ic: 'f1_coca', mejorAlto: true },
-    { id: 'p', titulo: 'Precisión coca', valor: (m) => m.metricas.precision_coca, mejorAlto: true },
-    { id: 'e', titulo: 'Exhaustividad coca', valor: (m) => m.metricas.exhaustividad_coca, mejorAlto: true },
-    { id: 'iou', titulo: 'IoU coca', valor: (m) => m.metricas.iou_coca, mejorAlto: true },
+    { id: 'f1c', titulo: 'F1 textura fina', valor: (m) => m.metricas.f1_coca, ic: 'f1_coca', mejorAlto: true },
+    { id: 'p', titulo: 'Precisión textura fina', valor: (m) => m.metricas.precision_coca, mejorAlto: true },
+    { id: 'e', titulo: 'Exhaustividad textura fina', valor: (m) => m.metricas.exhaustividad_coca, mejorAlto: true },
+    { id: 'iou', titulo: 'IoU textura fina', valor: (m) => m.metricas.iou_coca, mejorAlto: true },
     { id: 'f1m', titulo: 'F1 macro', valor: (m) => m.metricas.f1_macro, ic: 'f1_macro', mejorAlto: true },
     { id: 'oa', titulo: 'Exactitud', valor: (m) => m.metricas.exactitud, mejorAlto: true },
     { id: 'k', titulo: 'κ', valor: (m) => m.metricas.kappa, mejorAlto: true },
@@ -465,7 +486,9 @@ function TablaModelos({ r }: { r: ResultadoModelos }) {
           })}
         </tbody>
       </table>
-      <p className="mt-1.5 text-[10.5px] text-texto-3">En negrita, el mejor valor de cada columna (ECE: menor es mejor). Entre corchetes, IC 95 %.</p>
+      <p className="mt-1.5 text-[11px] text-texto-3">
+        En negrita, el mejor valor de cada columna (ECE: menor es mejor). Entre corchetes, IC 95 %. «Textura fina» es la clase visual compatible con coca; no es coca confirmada.
+      </p>
     </div>
   )
 }
@@ -506,7 +529,7 @@ function Generalizacion({ r }: { r: ResultadoModelos }) {
       etiqueta: `E2 · prueba en ${g.prueba}`,
       valor: g.metricas.f1_macro,
       color: COLOR_FAMILIA.radar,
-      nota: `${g.entrena}; n = ${g.n_prueba}; F1 coca ${g.metricas.f1_coca == null ? '—' : numero(g.metricas.f1_coca, 3)}`,
+      nota: `${g.entrena}; n = ${g.n_prueba}; F1 de textura fina ${g.metricas.f1_coca == null ? '—' : numero(g.metricas.f1_coca, 3)}`,
     })
   }
   return (
@@ -519,7 +542,7 @@ function Generalizacion({ r }: { r: ResultadoModelos }) {
             <th className="py-1.5 font-medium">Prueba</th>
             <th className="py-1.5 text-right font-medium">n</th>
             <th className="py-1.5 text-right font-medium">F1 macro</th>
-            <th className="py-1.5 text-right font-medium">F1 coca</th>
+            <th className="py-1.5 text-right font-medium">F1 textura fina</th>
             <th className="py-1.5 text-right font-medium">κ</th>
           </tr>
         </thead>
@@ -550,7 +573,7 @@ function Control({ r }: { r: ResultadoModelos }) {
       <div className="rounded-lg border border-borde bg-superficie-2 p-3">
         <div className="text-[11px] text-texto-3">Tasa de falsas alarmas</div>
         <div className={clsx('text-3xl font-semibold tabular', tasa != null && tasa > 0.1 ? 'text-aviso' : 'text-texto')}>{pct(tasa)}</div>
-        <div className="text-[11px] text-texto-2">objetos sin coca de referencia que el modelo marca «compatible con coca»</div>
+        <div className="text-[11px] text-texto-2">objetos sin textura fina en la referencia que el modelo marca con «textura fina»</div>
       </div>
       <dl className="grid grid-cols-3 gap-2 text-center">
         <div className="rounded-md bg-superficie-2 p-2">
@@ -558,11 +581,11 @@ function Control({ r }: { r: ResultadoModelos }) {
           <dd className="text-sm font-semibold tabular">{num('objetos_control_etiquetados')}</dd>
         </div>
         <div className="rounded-md bg-superficie-2 p-2">
-          <dt className="text-[10.5px] text-texto-3">Coca en referencia</dt>
+          <dt className="text-[10.5px] text-texto-3">Textura fina en referencia</dt>
           <dd className="text-sm font-semibold tabular">{num('referencia_coca_en_control')}</dd>
         </div>
         <div className="rounded-md bg-superficie-2 p-2">
-          <dt className="text-[10.5px] text-texto-3">Predichos coca</dt>
+          <dt className="text-[10.5px] text-texto-3">Predichos textura fina</dt>
           <dd className="text-sm font-semibold tabular">{num('predichos_coca')}</dd>
         </div>
       </dl>
@@ -603,7 +626,7 @@ function Ablacion({ r }: { r: ResultadoModelos }) {
               metrica === k ? 'bg-acento-suave text-acento' : 'text-texto-2 hover:bg-superficie-3',
             )}
           >
-            {k === 'f1_coca' ? 'F1 de coca' : 'F1 macro'}
+            {k === 'f1_coca' ? 'F1 de textura fina' : 'F1 macro'}
           </button>
         ))}
       </div>
@@ -629,10 +652,10 @@ function PorTamano({ r }: { r: ResultadoModelos }) {
       <BarrasH
         filas={r.por_tamano.flatMap((f) => [
           { id: `${f.rango}-oa`, etiqueta: `${f.rango} · exactitud`, valor: f.exactitud, color: COLOR_FAMILIA.espectral, nota: `n = ${f.n}` },
-          ...(tieneCoca ? [{ id: `${f.rango}-f1`, etiqueta: `${f.rango} · F1 coca`, valor: f.f1_coca ?? null, color: COLOR_CLASE.coca, nota: `n = ${f.n}` }] : []),
+          ...(tieneCoca ? [{ id: `${f.rango}-f1`, etiqueta: `${f.rango} · F1 textura fina`, valor: f.f1_coca ?? null, color: COLOR_CLASE.coca, nota: `n = ${f.n}` }] : []),
         ])}
         formato={(v) => numero(v, 3)}
-        anchoEtiqueta={150}
+        anchoEtiqueta={170}
       />
       <ul className="mt-2 flex flex-wrap gap-2 text-[11px] text-texto-3">
         {r.por_tamano.map((f) => (
@@ -714,7 +737,7 @@ export function PanelModelos() {
             </div>
             <dl className="mt-2 grid grid-cols-2 gap-2 text-xs">
               <div>
-                <dt className="text-texto-3">F1 coca</dt>
+                <dt className="text-texto-3">F1 textura fina</dt>
                 <dd className="font-semibold tabular">{mejor.metricas.f1_coca == null ? '—' : numero(mejor.metricas.f1_coca, 3)}</dd>
               </div>
               <div>
@@ -726,7 +749,7 @@ export function PanelModelos() {
                 <dd className="font-semibold tabular">{numero(mejor.metricas.kappa, 3)}</dd>
               </div>
               <div>
-                <dt className="text-texto-3">IoU coca</dt>
+                <dt className="text-texto-3">IoU textura fina</dt>
                 <dd className="font-semibold tabular">{mejor.metricas.iou_coca == null ? '—' : numero(mejor.metricas.iou_coca, 3)}</dd>
               </div>
             </dl>
@@ -761,7 +784,7 @@ export function PanelModelos() {
         </div>
         <div>
           <dt className="font-medium text-texto">IoU</dt>
-          <dd>Intersección sobre unión de los objetos «coca» predichos y de referencia.</dd>
+          <dd>Intersección sobre unión de los objetos con «textura fina» predichos y de referencia.</dd>
         </div>
         <div>
           <dt className="font-medium text-texto">ECE</dt>

@@ -1,11 +1,12 @@
 import { Command } from 'cmdk'
-import { Eye, EyeOff, Focus, ImageDown, ListOrdered, Moon, PanelRight, ScanSearch, Sun } from 'lucide-react'
+import { Eye, EyeOff, Focus, ImageDown, ListOrdered, Moon, PanelLeft, PanelRight, Presentation, ScanSearch, Sun } from 'lucide-react'
 import { useEffect } from 'react'
 import { SECCIONES_PATRONES, usePatrones } from '../estado/patrones'
 import { mapaOculto, useTienda, type ClaveCapa } from '../estado/tienda'
 import { encuadrarVentana, exportarPng } from '../lib/mapa'
 import type { Manifiesto } from '../tipos/manifiesto.gen'
 import { ITEMS } from './BarraNav'
+import { Tecla } from './ui'
 
 const claseItem =
   'flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-texto-2 data-[selected=true]:bg-acento-suave data-[selected=true]:text-texto data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-40'
@@ -16,13 +17,29 @@ export function PaletaComandos({ manifiesto }: { manifiesto: Manifiesto | undefi
   const abierta = useTienda((s) => s.paletaAbierta)
   const tema = useTienda((s) => s.tema)
   const visibles = useTienda((s) => s.visibles)
+  const presentacion = useTienda((s) => s.presentacion)
+  const navColapsada = useTienda((s) => s.navColapsada)
   const t = useTienda.getState()
 
+  // Atajos globales: Ctrl+K paleta, Ctrl+B barra de navegación y P modo presentación (estos dos, fuera de campos de texto)
   useEffect(() => {
     const alTecla = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      const k = e.key.toLowerCase()
+      const conCtrl = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey
+      if (conCtrl && k === 'k') {
         e.preventDefault()
         useTienda.getState().abrirPaleta(!useTienda.getState().paletaAbierta)
+        return
+      }
+      const d = e.target as HTMLElement | null
+      if (d && (d.closest('input, select, textarea, [cmdk-root], [role="dialog"]') || d.isContentEditable)) return
+      if (e.repeat) return
+      if (conCtrl && k === 'b') {
+        e.preventDefault()
+        useTienda.getState().alternarNav()
+      } else if (!e.ctrlKey && !e.metaKey && !e.altKey && k === 'p') {
+        e.preventDefault()
+        useTienda.getState().alternarPresentacion()
       }
     }
     window.addEventListener('keydown', alTecla)
@@ -47,7 +64,7 @@ export function PaletaComandos({ manifiesto }: { manifiesto: Manifiesto | undefi
       onOpenChange={t.abrirPaleta}
       label="Paleta de comandos"
       overlayClassName="fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px]"
-      contentClassName="fixed top-[14vh] left-1/2 z-50 w-[min(560px,92vw)] -translate-x-1/2 overflow-hidden rounded-xl border border-borde bg-superficie shadow-flotante animate-entrar"
+      contentClassName="escala-presentacion fixed top-[14vh] left-1/2 z-50 w-[min(560px,92vw)] -translate-x-1/2 overflow-hidden rounded-xl border border-borde bg-superficie shadow-flotante animate-entrar"
     >
       <Command.Input
         placeholder="Buscar pestaña, etapa, capa o acción…"
@@ -63,13 +80,11 @@ export function PaletaComandos({ manifiesto }: { manifiesto: Manifiesto | undefi
               <Command.Item
                 key={it.id}
                 value={`pestaña ${it.titulo}`}
-                disabled={!it.pestana}
-                onSelect={() => it.pestana && ejecutar(() => t.irA(it.pestana!))}
+                onSelect={() => ejecutar(() => t.irA(it.pestana))}
                 className={claseItem}
               >
                 <Icono className="size-4" />
                 <span className="flex-1">{it.titulo}</span>
-                {it.ciclo && <span className="text-[11px] text-aviso">{it.ciclo}</span>}
               </Command.Item>
             )
           })}
@@ -149,6 +164,17 @@ export function PaletaComandos({ manifiesto }: { manifiesto: Manifiesto | undefi
           <Command.Item value="tema claro oscuro" onSelect={() => ejecutar(t.alternarTema)} className={claseItem}>
             {tema === 'oscuro' ? <Sun className="size-4" /> : <Moon className="size-4" />}
             Cambiar a tema {tema === 'oscuro' ? 'claro' : 'oscuro'}
+          </Command.Item>
+          <Command.Item value="modo presentación proyectar letra grande" onSelect={() => ejecutar(t.alternarPresentacion)} className={claseItem}>
+            <Presentation className="size-4" />
+            <span className="flex-1">{presentacion ? 'Salir del modo presentación' : 'Entrar al modo presentación'}</span>
+            <Tecla>P</Tecla>
+          </Command.Item>
+          <Command.Item value="barra de navegación contraer expandir nombres iconos" onSelect={() => ejecutar(t.alternarNav)} className={claseItem}>
+            <PanelLeft className="size-4" />
+            <span className="flex-1">{navColapsada ? 'Mostrar los nombres en la barra de navegación' : 'Contraer la barra de navegación a iconos'}</span>
+            <Tecla>Ctrl</Tecla>
+            <Tecla>B</Tecla>
           </Command.Item>
           <Command.Item value="panel lateral mostrar ocultar" onSelect={() => ejecutar(() => t.alternarPanel())} className={claseItem}>
             <PanelRight className="size-4" />

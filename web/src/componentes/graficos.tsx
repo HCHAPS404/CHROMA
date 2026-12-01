@@ -58,7 +58,9 @@ export function useAncho(predeterminado: number): [RefObject<HTMLDivElement | nu
     const el = ref.current
     if (!el) return
     const medir = () => {
-      const w = Math.round(el.getBoundingClientRect().width)
+      // Con `zoom` de CSS (modo presentación) el rectángulo viene en píxeles de pantalla: se devuelve a los del elemento.
+      const escala = (el as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom || 1
+      const w = Math.round(el.getBoundingClientRect().width / escala)
       if (w > 0) setAncho(w)
     }
     medir()

@@ -1,117 +1,309 @@
 import { useQueries } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { AlertTriangle, ArrowRight, BrainCircuit, Clock, FlaskConical, Layers3, ShieldCheck, Workflow } from 'lucide-react'
+import { AlertTriangle, ArrowRight, BrainCircuit, ChevronRight, ExternalLink, FlaskConical, ShieldCheck } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { COLOR_CLASE, pct } from '../componentes/graficos'
+import { nombrePestana } from '../componentes/BarraNav'
+import { COLOR_CLASE, NOMBRE_CLASE, pct } from '../componentes/graficos'
 import { Boton, Chip, Esqueleto, EstadoError, EstadoVacio, TituloSeccion } from '../componentes/ui'
-import { useTienda } from '../estado/tienda'
-import { esSintetico, nombreCiclo, useResultado } from '../lib/ciclos'
+import { useTienda, type Pestana } from '../estado/tienda'
+import { cicloDeRuta, descripcionCiclo, esEstudio, esSintetico, nombreCiclo, nombreCicloCorto, tituloVentanaLegible, useResultado } from '../lib/ciclos'
 import { useCorrida } from '../lib/corrida'
-import { baseDeRuta, urlArchivo } from '../lib/datos'
-import { duracion, numero, valor } from '../lib/formato'
-import type { AreaVentana, EntradaIndice, Manifiesto, ResultadoModelos } from '../tipos/manifiesto.gen'
+import { baseDeRuta, json, urlArchivo } from '../lib/datos'
+import { numero, valor } from '../lib/formato'
+import { tituloVentana } from '../lib/patrones'
+import { useValidacion } from '../lib/validacion'
+import type { EntradaIndice, Etapa, Manifiesto, ResultadoModelos } from '../tipos/manifiesto.gen'
+import type { PanelValidacion } from '../tipos/validacion'
 
-async function leerManifiesto(ruta: string): Promise<Manifiesto> {
-  const res = await fetch(`/data/${ruta.replace(/^\/+/, '')}`, { cache: 'no-cache' })
-  if (!res.ok) throw new Error(`Error ${res.status} al leer ${ruta}`)
-  return (await res.json()) as Manifiesto
+// ============================================================================ constantes explicadas
+/** Reparto de las ventanas del estudio si el panel de validación no lo declara (prueba_externa.modelo.ventanas_entrenamiento
+ *  y prueba_externa.ventanas). Es el diseño del estudio: cuatro ventanas para entrenar y cuatro que el modelo nunca vio. */
+const ENTRENAMIENTO_POR_DEFECTO = ['catatumbo_a', 'catatumbo_b', 'putumayo_a', 'control_a']
+const PRUEBA_POR_DEFECTO = ['narino_a', 'cauca_a', 'control_b', 'control_c']
+
+const REPOSITORIO = 'https://github.com/HCHAPS404/CHROMA'
+
+/** Líneas de trabajo futuro (texto del equipo; no salen de los datos). */
+const TRABAJO_FUTURO: { titulo: string; detalle: string }[] = [
+  { titulo: 'Verdad de terreno', detalle: 'Contrastar las clases con los polígonos de SIMCI o con visitas de campo; hoy la referencia es solo lectura visual.' },
+  { titulo: 'Series temporales más finas', detalle: 'Composiciones más frecuentes que las bimestrales, para resolver el ciclo de cosecha que ahora queda submuestreado.' },
+  { titulo: 'Imagen multiespectral de dron', detalle: 'Resolución centimétrica con bandas fuera del visible sobre un subconjunto de lotes, para separar textura de especie.' },
+]
+
+interface Destino {
+  pestana: Pestana
+  /** Etapa que se abre en Proceso. */
+  etapa?: string
+  /** Sección de Validación a la que se desplaza. */
+  ancla?: string
 }
 
-function useManifiestosCiclo(corridas: EntradaIndice[]) {
+/** Los seis bloques del flujo. Cada etapa del manifiesto cae en un bloque por su id (si figura en `ids`) o, si no, por su grupo. */
+const BLOQUES: { id: string; titulo: string; detalle: string; grupos: string[]; ids: string[]; destinos: Destino[] }[] = [
+  { id: 'adquisicion', titulo: 'Adquisición', detalle: 'Sentinel-2 y Sentinel-1 a 10 m, e imagen de 0,6 m para leer la textura.', grupos: ['adquisicion'], ids: [], destinos: [{ pestana: 'proceso', etapa: 'adquisicion' }] },
+  { id: 'realce', titulo: 'Realce y filtrado', detalle: 'Remuestreo, contraste, reducción de ruido y registro entre fechas.', grupos: ['realce'], ids: [], destinos: [{ pestana: 'proceso', etapa: 'ruido' }] },
+  { id: 'indices', titulo: 'Índices y desmezcla', detalle: 'NDVI, NDMI y radar por píxel; fracciones de dosel, suelo y cultivo.', grupos: ['indices'], ids: [], destinos: [{ pestana: 'capas' }] },
+  { id: 'segmentacion', titulo: 'Segmentación en lotes', detalle: 'Umbrales, bordes y morfología; cuenca y fusión de regiones hasta polígonos.', grupos: ['segmentacion'], ids: ['segmentacion', 'poligonos'], destinos: [{ pestana: 'proceso', etapa: 'segmentacion' }] },
+  { id: 'rasgos', titulo: 'Rasgos', detalle: 'Forma, textura (GLCM, LBP, Fourier, Gabor) y plantilla de copas por lote.', grupos: ['objetos', 'frecuencia'], ids: [], destinos: [{ pestana: 'proceso', etapa: 'textura' }] },
+  { id: 'clasificacion', titulo: 'Clasificación y validación', detalle: 'Cuatro clases visuales por lote, mapa de calor y prueba en ventanas no vistas.', grupos: ['modelo', 'salida'], ids: [], destinos: [{ pestana: 'modelos' }, { pestana: 'validacion' }] },
+]
+
+const RECORRIDO: { destino: Destino; mostrar: string }[] = [
+  { destino: { pestana: 'proceso' }, mostrar: 'Una ventana etapa por etapa: entrada, salida, fórmula y parámetros de cada operación.' },
+  { destino: { pestana: 'capas' }, mostrar: 'Los productos sobre el mapa: índices, clases de terreno y mapa de calor, con opacidad ajustable.' },
+  { destino: { pestana: 'zonas' }, mostrar: 'Los lotes con mayor puntaje y sus cifras; clic en un lote para ver sus rasgos.' },
+  { destino: { pestana: 'patrones' }, mostrar: 'Los grupos de textura que salen sin etiquetas y qué rasgos los separan.' },
+  { destino: { pestana: 'modelos' }, mostrar: 'Comparación de modelos, ablación por familia de rasgos e hipótesis.' },
+  { destino: { pestana: 'validacion' }, mostrar: 'Acuerdo entre personas, prueba externa, región fuera y alternativas descartadas.' },
+]
+
+function ir(d: Destino) {
+  const t = useTienda.getState()
+  if (d.etapa) t.elegirEtapa(d.etapa)
+  t.irA(d.pestana)
+  const ancla = d.ancla
+  if (ancla) setTimeout(() => document.getElementById(ancla)?.scrollIntoView({ block: 'start' }), 200)
+}
+
+// ============================================================================ datos
+function useManifiestos(entradas: EntradaIndice[]) {
   return useQueries({
-    queries: corridas.map((c) => ({
+    queries: entradas.map((c) => ({
       queryKey: ['manifiesto', c.ruta],
-      queryFn: () => leerManifiesto(c.ruta),
+      queryFn: () => json<Manifiesto>(`/data/${c.ruta.replace(/^\/+/, '')}`),
       staleTime: 30_000,
     })),
   })
 }
 
+interface GrupoVentanas {
+  id: string
+  titulo: string
+  detalle: string
+  entradas: EntradaIndice[]
+}
+
+/** Corrida con que se muestra cada ventana: la del ciclo real más alto que la tenga (c1 antes que c0). */
+function entradaDeVentana(corridas: EntradaIndice[], ventana: string): EntradaIndice | undefined {
+  return corridas
+    .filter((c) => c.ventana === ventana && esEstudio(cicloDeRuta(c.ruta)))
+    .sort((a, b) => cicloDeRuta(b.ruta).localeCompare(cicloDeRuta(a.ruta), undefined, { numeric: true }))[0]
+}
+
+function gruposDeVentanas(corridas: EntradaIndice[], panel: PanelValidacion | undefined, delCiclo: EntradaIndice[]): GrupoVentanas[] {
+  const pe = panel?.prueba_externa
+  const entrenamiento = pe?.modelo?.ventanas_entrenamiento?.length ? pe.modelo.ventanas_entrenamiento : ENTRENAMIENTO_POR_DEFECTO
+  const prueba = pe?.ventanas?.length ? pe.ventanas : PRUEBA_POR_DEFECTO
+  const resolver = (ids: string[]) => ids.map((v) => entradaDeVentana(corridas, v)).filter((e): e is EntradaIndice => e != null)
+  const grupos: GrupoVentanas[] = [
+    { id: 'entrenamiento', titulo: 'Entrenamiento', detalle: 'Con sus lecturas se ajustó el modelo.', entradas: resolver(entrenamiento) },
+    { id: 'prueba', titulo: 'Prueba externa', detalle: 'El modelo congelado nunca las vio; solo sirven para medirlo.', entradas: resolver(prueba) },
+  ].filter((g) => g.entradas.length > 0)
+  // Índices que no contienen las ventanas del estudio (p. ej. datos de prueba): se muestran las del ciclo activo.
+  if (grupos.length === 0 && delCiclo.length > 0) return [{ id: 'ciclo', titulo: 'Ventanas del ciclo activo', detalle: '', entradas: delCiclo }]
+  return grupos
+}
+
+const cifra = (m: Manifiesto, id: string): number | null => {
+  const v = m.cifras.find((c) => c.id === id)?.valor
+  return typeof v === 'number' ? v : null
+}
+
+const capitalizar = (s: string) => s.replace(/(^|\s)(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase())
+
+function bloqueDeEtapa(e: Etapa): string | null {
+  return (BLOQUES.find((b) => b.ids.includes(e.id)) ?? BLOQUES.find((b) => b.grupos.includes(e.grupo)))?.id ?? null
+}
+
 // ============================================================================ visor principal
 export function VisorResumen() {
-  const { infoCiclo, rutaResultado, indice } = useCorrida()
-  const corridas = infoCiclo?.corridas ?? []
-  const consultas = useManifiestosCiclo(corridas)
+  const { infoCiclo, rutaResultado, indice, corridas, manifiesto } = useCorrida()
+  const { q: validacion, ruta: rutaPanel, indiceListo } = useValidacion()
+  const panel = validacion.data
+  const grupos = gruposDeVentanas(corridas, panel, infoCiclo?.corridas ?? [])
+  const entradas = grupos.flatMap((g) => g.entradas)
+  const consultas = useManifiestos(entradas)
   const resultado = useResultado(rutaResultado)
   const r = resultado.data
-  const sintetico = (infoCiclo?.sintetico ?? false) || (r?.sintetico ?? false)
 
   let cuerpo: ReactNode
   if (indice.isError) cuerpo = <EstadoError error={indice.error} alReintentar={() => void indice.refetch()} />
   else if (!infoCiclo) cuerpo = <Esqueleto className="h-64" />
   else {
+    const porRuta = new Map<string, (typeof consultas)[number]>()
+    entradas.forEach((e, i) => {
+      const q = consultas[i]
+      if (q) porRuta.set(e.ruta, q)
+    })
     const manifiestos = consultas.map((q) => q.data).filter((m): m is Manifiesto => m != null)
-    const etapas = manifiestos[0]?.etapas.length ?? 0
-    const tiempo = manifiestos.reduce((s, m) => s + m.duracion_total_s, 0)
-    const mejor = r?.modelos.find((m) => m.id === r.mejor_modelo)
-    const enControl = manifiestos.filter((m) => m.ventana.rol === 'control').length
+    const cargandoVentanas = consultas.some((q) => q.isPending)
+    // Referencia para contar etapas: una corrida del ciclo de procesamiento (c0) si está cargada; si no, la activa.
+    const referencia = manifiestos.find((m) => m.ciclo === 'c0') ?? manifiesto.data ?? manifiestos[0]
+    const etapas = referencia?.etapas ?? []
+    const conteo = new Map<string, number>()
+    for (const e of etapas) {
+      const b = bloqueDeEtapa(e)
+      if (b) conteo.set(b, (conteo.get(b) ?? 0) + 1)
+    }
+    const idsEtapaActiva = new Set((manifiesto.data?.etapas ?? []).map((e) => e.id))
+    const anio = referencia?.ventana.anio
+
     cuerpo = (
-      <div className="space-y-5">
-        <header className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-semibold tracking-tight">Resumen · {nombreCiclo(infoCiclo.ciclo)}</h1>
-            {sintetico && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-peligro-suave px-2 py-0.5 text-[11px] font-bold tracking-wide text-peligro uppercase">
-                <FlaskConical className="size-3.5" /> Datos sintéticos
-              </span>
-            )}
+      <div className="space-y-8">
+        {/* a) Encabezado */}
+        <header className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+          <div className="space-y-2.5">
+            <div className="text-[11px] font-semibold tracking-wider text-texto-3 uppercase">Procesamiento Digital de Imágenes · Universidad Distrital · proyecto final</div>
+            <h1 className="text-2xl font-semibold tracking-tight">CHROMA</h1>
+            <p className="max-w-3xl text-sm leading-relaxed text-texto-2">
+              CHROMA procesa imagen satelital{anio ? ` de ${anio}` : ''} (Sentinel-2 y Sentinel-1 a 10 m, e imagen de 0,6 m){' '}
+              {etapas.length > 0 ? `con ${numero(etapas.length, 0)} etapas de procesamiento digital de imágenes` : 'con una cadena de procesamiento digital de imágenes'}, segmenta el
+              paisaje agropecuario en lotes y mide la textura de cada uno. Con esos rasgos clasifica los lotes en clases de textura visual y contrasta el resultado con lecturas
+              humanas en ventanas que el modelo no vio.
+            </p>
           </div>
-          <p className="max-w-3xl text-sm leading-relaxed text-texto-2">
-            Patrones del paisaje agropecuario compatibles con cultivos de coca en imágenes Sentinel-2 y Sentinel-1 de {manifiestos[0]?.ventana.anio ?? '—'}.
-            Cada ventana pasa por {etapas} etapas de procesamiento digital de imágenes y modelos; el resultado es un mapa de candidatos a revisión, no
-            una identificación.
-          </p>
-          <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-            <Kpi icono={<Layers3 className="size-4" />} titulo="Ventanas" valor={numero(corridas.length, 0)} nota={`${corridas.length - enControl} con coca · ${enControl} de control`} />
-            <Kpi icono={<Workflow className="size-4" />} titulo="Etapas por ventana" valor={numero(etapas, 0)} nota="PDI clásico + modelos" />
-            <Kpi icono={<Clock className="size-4" />} titulo="Cómputo total" valor={duracion(tiempo)} nota="suma de las ventanas" />
-            <Kpi
-              icono={<BrainCircuit className="size-4" />}
-              titulo="F1 «coca» del mejor modelo"
-              valor={mejor?.metricas.f1_coca != null ? numero(mejor.metricas.f1_coca, 3) : '—'}
-              nota={
-                mejor
-                  ? `${mejor.nombre}${mejor.ic95?.f1_coca ? ` · IC 95 % ${numero(mejor.ic95.f1_coca[0] ?? 0, 2)}–${numero(mejor.ic95.f1_coca[1] ?? 0, 2)}` : ''}`
-                  : 'sin etiquetas en este ciclo'
-              }
-              tono={sintetico && mejor ? 'peligro' : undefined}
-            />
-          </div>
+          <section className="rounded-xl border border-aviso/40 bg-aviso-suave p-4" aria-labelledby="resumen-alcance">
+            <h2 id="resumen-alcance" className="mb-1.5 flex items-center gap-2 text-sm font-semibold">
+              <AlertTriangle className="size-4 text-aviso" aria-hidden /> Alcance de los resultados
+            </h2>
+            <p className="text-xs leading-relaxed text-texto">
+              La clase «{NOMBRE_CLASE.coca ?? 'textura fina'}» describe una apariencia visual, no una confirmación. No hay verdad de terreno: la referencia son lecturas visuales
+              de estudiantes, y ninguna cifra de la aplicación mide presencia de coca.
+            </p>
+          </section>
         </header>
 
-        <section aria-label="Ventanas">
-          <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
-            {corridas.map((c, i) => {
-              const q = consultas[i]
+        {/* b) Cómo funciona */}
+        <Seccion titulo="Cómo funciona" nota={etapas.length > 0 ? `${numero(etapas.length, 0)} etapas por ventana, agrupadas en seis bloques` : undefined}>
+          <ol className="grid gap-x-0 gap-y-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+            {BLOQUES.map((b, i) => {
+              const n = conteo.get(b.id) ?? 0
               return (
-                <TarjetaVentana
-                  key={c.ruta}
-                  entrada={c}
-                  manifiesto={q?.data}
-                  error={q?.error ?? null}
-                  cargando={q?.isPending ?? true}
-                  area={r?.areas.find((a) => a.ventana === c.ventana)}
-                  sintetico={sintetico}
-                />
+                <li key={b.id} className="relative flex pr-5 last:pr-0">
+                  <div className="flex min-w-0 flex-1 flex-col rounded-xl border border-borde bg-superficie p-3.5">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-[11px] font-semibold text-texto-3 tabular">{i + 1}</span>
+                      {etapas.length > 0 && (
+                        <span className="text-[11px] text-texto-3 tabular">
+                          {numero(n, 0)} {n === 1 ? 'etapa' : 'etapas'}
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="mt-1 text-sm leading-snug font-semibold">{b.titulo}</h3>
+                    <p className="mt-1 flex-1 text-xs leading-relaxed text-texto-2">{b.detalle}</p>
+                    <div className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1">
+                      {b.destinos.map((d) => (
+                        <Enlace key={d.pestana} onClick={() => ir(d.etapa && !idsEtapaActiva.has(d.etapa) ? { pestana: d.pestana } : d)}>
+                          Ver en {nombrePestana(d.pestana)}
+                        </Enlace>
+                      ))}
+                    </div>
+                  </div>
+                  {i < BLOQUES.length - 1 && <ChevronRight className="absolute top-1/2 right-0 size-5 -translate-y-1/2 text-texto-3" strokeWidth={1.6} aria-hidden />}
+                </li>
               )
             })}
-          </div>
-        </section>
+          </ol>
+        </Seccion>
+
+        {/* c) El estudio en cifras */}
+        <Seccion
+          titulo="El estudio en cifras"
+          nota={panel ? `Del índice, los manifiestos y el panel de validación${panel.ciclo ? ` (${nombreCicloCorto(panel.ciclo)})` : ''}` : 'Del índice y los manifiestos'}
+        >
+          <CifrasEstudio manifiestos={manifiestos} nVentanas={entradas.length} cargando={cargandoVentanas} panel={panel} />
+          {!panel && indiceListo && (
+            <p className="mt-3 text-xs leading-relaxed text-texto-2">
+              {validacion.isError
+                ? 'No se pudo leer el panel de validación; faltan las cifras de lecturas y de validación.'
+                : rutaPanel == null
+                  ? 'El índice no declara un panel de validación: no hay cifras de lecturas ni de validación que mostrar.'
+                  : 'Cargando el panel de validación…'}
+            </p>
+          )}
+        </Seccion>
 
         {r && <ConclusionModelos r={r} />}
 
-        <section className="rounded-xl border border-aviso/40 bg-aviso-suave p-4">
-          <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold">
-            <AlertTriangle className="size-4 text-aviso" /> Alcance de los resultados
-          </h2>
-          <ul className="space-y-1 text-xs leading-relaxed text-texto">
-            {[...new Set(manifiestos.flatMap((m) => m.advertencias ?? []))].map((a) => (
-              <li key={a} className={clsx(/sint[eé]tic/i.test(a) && 'font-semibold text-peligro')}>
-                · {a}
+        {/* d) Las ventanas */}
+        <Seccion titulo="Las ventanas" nota="Clic en una ventana para abrirla en Zonas">
+          {grupos.length === 0 ? (
+            <EstadoVacio titulo="El índice no contiene ventanas" />
+          ) : (
+            <div className="space-y-5">
+              {grupos.map((g) => (
+                <div key={g.id}>
+                  <div className="mb-2 flex flex-wrap items-baseline gap-x-2.5">
+                    <h3 className="text-sm font-semibold">{g.titulo}</h3>
+                    <span className="text-xs text-texto-3">
+                      {numero(g.entradas.length, 0)} {g.entradas.length === 1 ? 'ventana' : 'ventanas'}
+                      {g.detalle ? ` · ${g.detalle}` : ''}
+                    </span>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    {g.entradas.map((c) => {
+                      const q = porRuta.get(c.ruta)
+                      return <TarjetaVentana key={c.ruta} entrada={c} manifiesto={q?.data} error={q?.error ?? null} cargando={q?.isPending ?? true} />
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Seccion>
+
+        {/* e) Recorrido */}
+        <Seccion titulo="Recorrido sugerido para la sustentación">
+          <ol className="grid gap-2 lg:grid-cols-2">
+            {RECORRIDO.map((p, i) => (
+              <li key={p.destino.pestana}>
+                <button
+                  type="button"
+                  onClick={() => ir(p.destino)}
+                  className="group flex w-full items-start gap-3 rounded-xl border border-borde bg-superficie p-3 text-left transition-colors hover:bg-superficie-2"
+                >
+                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-superficie-3 text-xs font-semibold text-texto-2 tabular">{i + 1}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold">{nombrePestana(p.destino.pestana)}</span>
+                    <span className="block text-xs leading-relaxed text-texto-2">{p.mostrar}</span>
+                  </span>
+                  <ArrowRight className="mt-1 size-4 shrink-0 text-texto-3 transition-colors group-hover:text-acento" aria-hidden />
+                </button>
               </li>
             ))}
-          </ul>
-        </section>
+          </ol>
+        </Seccion>
+
+        {/* f) Límites y trabajo futuro */}
+        <Seccion titulo="Límites y trabajo futuro">
+          <div className="grid gap-3 lg:grid-cols-2">
+            <div className="rounded-xl border border-borde bg-superficie p-4">
+              <h3 className="mb-2 text-sm font-semibold">Límites</h3>
+              {panel?.limites?.length ? (
+                <ul className="space-y-1.5 text-xs leading-relaxed text-texto-2">
+                  {panel.limites.map((l) => (
+                    <li key={l} className="flex gap-2">
+                      <span className="mt-[7px] size-1 shrink-0 rounded-full bg-texto-3" aria-hidden />
+                      {l}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-xs leading-relaxed text-texto-2">El panel de validación no declara límites.</p>
+              )}
+            </div>
+            <div className="rounded-xl border border-borde bg-superficie p-4">
+              <h3 className="mb-2 text-sm font-semibold">Trabajo futuro</h3>
+              <ul className="space-y-2 text-xs leading-relaxed">
+                {TRABAJO_FUTURO.map((t) => (
+                  <li key={t.titulo}>
+                    <span className="font-medium text-texto">{t.titulo}.</span> <span className="text-texto-2">{t.detalle}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </Seccion>
       </div>
     )
   }
@@ -123,33 +315,147 @@ export function VisorResumen() {
   )
 }
 
-function Kpi({ icono, titulo, valor: v, nota, tono }: { icono: ReactNode; titulo: string; valor: ReactNode; nota?: string; tono?: 'peligro' }) {
+function Seccion({ titulo, nota, children }: { titulo: string; nota?: string; children: ReactNode }) {
   return (
-    <div className="rounded-xl border border-borde bg-superficie p-3.5">
-      <div className="flex items-center gap-1.5 text-[11px] text-texto-3">
-        <span className="text-acento">{icono}</span>
-        {titulo}
+    <section aria-label={titulo}>
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-borde pb-2">
+        <h2 className="text-base font-semibold tracking-tight">{titulo}</h2>
+        {nota && <span className="text-xs text-texto-3">{nota}</span>}
       </div>
-      <div className={clsx('mt-1 text-2xl font-semibold tabular', tono === 'peligro' && 'text-peligro')}>{v}</div>
-      {nota && <div className="truncate text-[11px] text-texto-3" title={nota}>{nota}</div>}
+      {children}
+    </section>
+  )
+}
+
+function Enlace({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} className="inline-flex items-center gap-1 rounded text-xs font-medium text-acento hover:underline">
+      {children} <ArrowRight className="size-3.5" aria-hidden />
+    </button>
+  )
+}
+
+// ---------------------------------------------------------------------------- cifras
+function Cifra({ titulo, valor: v, detalle, lectura, ancla }: { titulo: string; valor: ReactNode; detalle?: ReactNode; lectura: string; ancla?: string }) {
+  return (
+    <div className="flex flex-col rounded-xl border border-borde bg-superficie p-3.5">
+      <div className="text-[11px] text-texto-3">{titulo}</div>
+      <div className="mt-0.5 text-2xl font-semibold tabular">{v}</div>
+      {detalle && <div className="text-xs text-texto-2 tabular">{detalle}</div>}
+      <p className="mt-2 flex-1 text-xs leading-relaxed text-texto-2">{lectura}</p>
+      {ancla && (
+        <div className="mt-2">
+          <Enlace onClick={() => ir({ pestana: 'validacion', ancla })}>Ver en Validación</Enlace>
+        </div>
+      )}
     </div>
   )
 }
 
-function TarjetaVentana({ entrada, manifiesto: m, error, cargando, area, sintetico }: {
+const n2 = (v: number | null | undefined, d = 2) => (v == null || !Number.isFinite(v) ? '—' : numero(v, d))
+
+function CifrasEstudio({ manifiestos, nVentanas, cargando, panel }: { manifiestos: Manifiesto[]; nVentanas: number; cargando: boolean; panel: PanelValidacion | undefined }) {
+  const control = manifiestos.filter((m) => m.ventana.rol === 'control').length
+  const lotes = manifiestos.reduce((s, m) => s + (cifra(m, 'objetos') ?? 0), 0)
+  const parcial = cargando || manifiestos.length < nVentanas
+  const et = panel?.etiquetas
+  const personas = Object.keys(et?.por_anotador ?? {}).length
+  const g = panel?.prueba_externa?.global
+  const ic = g?.ic95?.f1_macro
+  const nPrueba = panel?.prueba_externa?.ventanas?.length ?? 0
+
+  // Región fuera: el modelo con mejor F1 macro medio entre regiones
+  const nombreModelo = (id: string) => panel?.alternativas?.find((a) => a.id === id)?.nombre ?? id.toUpperCase()
+  const mejorRegion = Object.entries(panel?.region_fuera?.modelos ?? {})
+    .map(([id, m]) => ({ id, f1: m.f1_macro_medio }))
+    .filter((x): x is { id: string; f1: number } => typeof x.f1 === 'number')
+    .sort((a, b) => b.f1 - a.f1)[0]
+  const nRegiones = panel?.region_fuera?.regiones?.length ?? 0
+
+  // Textura fina frente al resto: el mejor AUC medio entre regiones
+  const aucs = Object.values(panel?.binaria?.auc_medio ?? {}).filter((v): v is number => typeof v === 'number')
+  const mejorAuc = aucs.length > 0 ? Math.max(...aucs) : null
+
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <Cifra
+        titulo="Ventanas del estudio"
+        valor={numero(nVentanas, 0)}
+        detalle={parcial ? 'leyendo los manifiestos…' : `${numero(nVentanas - control, 0)} con coca en el censo · ${numero(control, 0)} de control`}
+        lectura="«Con coca en el censo» indica que el censo reporta coca en la zona, no en cada lote. Las de control son zonas agropecuarias sin coca reportada."
+      />
+      <Cifra
+        titulo="Lotes segmentados"
+        valor={parcial && lotes === 0 ? '—' : numero(lotes, 0)}
+        detalle={parcial ? 'leyendo los manifiestos…' : `objetos agropecuarios en ${numero(manifiestos.length, 0)} ventanas`}
+        lectura="Unidades que produce la segmentación. Todo lo demás (rasgos, clases, lecturas) se mide por lote, no por píxel."
+      />
+      {et && (
+        <>
+          <Cifra
+            titulo="Lecturas humanas"
+            valor={numero(et.lecturas, 0)}
+            detalle={`${numero(et.lotes, 0)} lotes leídos${personas > 0 ? ` · ${numero(personas, 0)} ${personas === 1 ? 'persona' : 'personas'}` : ''}`}
+            lectura="Cada lectura es la clase visual que una persona asignó a un lote sin ver las de las demás. Es la única referencia del estudio."
+            ancla="val-etiquetas"
+          />
+          <Cifra
+            titulo="κ entre personas"
+            valor={n2(et.kappa)}
+            detalle={`acuerdo observado ${pct(et.acuerdo)}${et.pares != null ? ` · ${numero(et.pares, 0)} pares de lecturas` : ''}`}
+            lectura="κ de Cohen: 0 es el acuerdo esperado por azar y 1 el acuerdo total. Es el techo: el modelo no puede coincidir con la referencia más que las personas entre sí."
+            ancla="val-etiquetas"
+          />
+        </>
+      )}
+      {g && (
+        <Cifra
+          titulo="Prueba externa · F1 macro"
+          valor={n2(g.f1_macro)}
+          detalle={
+            <>
+              {ic ? `IC 95 % ${n2(ic[0])}–${n2(ic[1])} · ` : ''}exactitud {pct(g.exactitud)} frente a {pct(g.trivial)} de la trivial
+            </>
+          }
+          lectura={`Modelo congelado medido en ${nPrueba > 0 ? `${numero(nPrueba, 0)} ventanas` : 'ventanas'} que no vio (${numero(g.n, 0)} lotes). La trivial es responder siempre la clase más frecuente.`}
+          ancla="val-externa"
+        />
+      )}
+      {mejorRegion && (
+        <Cifra
+          titulo="Región fuera · mejor F1 macro medio"
+          valor={n2(mejorRegion.f1)}
+          detalle={nombreModelo(mejorRegion.id)}
+          lectura={`Se entrena sin una región y se mide en ella${nRegiones > 0 ? `, para cada una de las ${numero(nRegiones, 0)} regiones` : ''}; la cifra es la media. Mide cuánto se sostiene el modelo al cambiar de paisaje.`}
+          ancla="val-region"
+        />
+      )}
+      {mejorAuc != null && (
+        <Cifra
+          titulo="Textura fina frente al resto · AUC medio"
+          valor={n2(mejorAuc)}
+          detalle={`azar = 0,5${panel?.binaria?.prevalencia != null ? ` · textura fina en ${pct(panel.binaria.prevalencia, 0)} de los lotes` : ''}`}
+          lectura="Probabilidad de que un lote leído como textura fina reciba más puntaje que uno leído con otra clase, en una región no vista."
+          ancla="val-textura"
+        />
+      )}
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------- ventanas
+function TarjetaVentana({ entrada, manifiesto: m, error, cargando }: {
   entrada: EntradaIndice
   manifiesto: Manifiesto | undefined
   error: Error | null
   cargando: boolean
-  area: AreaVentana | undefined
-  sintetico: boolean
 }) {
-  const ir = () => {
+  const abrir = () => {
     const t = useTienda.getState()
     t.elegirCorrida(entrada.ruta)
     t.irA('zonas')
   }
-  if (cargando) return <Esqueleto className="h-[420px] rounded-xl" />
+  if (cargando) return <Esqueleto className="h-[300px] rounded-xl" />
   if (error || !m) {
     return (
       <div className="rounded-xl border border-borde bg-superficie">
@@ -158,96 +464,75 @@ function TarjetaVentana({ entrada, manifiesto: m, error, cargando, area, sinteti
     )
   }
   const base = baseDeRuta(entrada.ruta)
+  const titulo = tituloVentanaLegible(m.ventana.nombre, m.ventana.titulo)
   const fondo = m.capas.find((c) => c.id === 'color_verdadero')
   const calor = m.capas.find((c) => c.id === 'calor_modelo') ?? m.capas.find((c) => c.id === 'calor')
-  const cifras = m.cifras.filter((c) => c.id !== 'duracion' && c.id !== 'escenas').slice(0, 6)
   const control = m.ventana.rol === 'control'
+  const objetos = m.cifras.find((c) => c.id === 'objetos')
   return (
-    <article className="flex flex-col overflow-hidden rounded-xl border border-borde bg-superficie">
-      <button type="button" onClick={ir} className="group relative block aspect-square w-full overflow-hidden bg-superficie-3" aria-label={`Abrir ${m.ventana.titulo} en Zonas de interés`}>
-        {fondo && <img src={urlArchivo(base, fondo.archivo)} alt="" className="absolute inset-0 size-full object-cover" loading="lazy" />}
-        {calor && <img src={urlArchivo(base, calor.archivo)} alt="" className="absolute inset-0 size-full object-cover" loading="lazy" />}
-        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between bg-gradient-to-t from-black/70 to-transparent p-3 text-white">
-          <span className="text-[11px] opacity-90">{calor ? calor.titulo : 'Sin mapa de calor'}</span>
-          <span className="flex items-center gap-1 text-xs font-medium opacity-0 transition-opacity group-hover:opacity-100">
-            Ver en el mapa <ArrowRight className="size-3.5" />
+    <article className="overflow-hidden rounded-xl border border-borde bg-superficie">
+      <button type="button" onClick={abrir} className="group block w-full text-left" aria-label={`Abrir ${titulo} en Zonas de interés`}>
+        <div className="relative aspect-[4/3] w-full overflow-hidden bg-superficie-3">
+          {fondo && <img src={urlArchivo(base, fondo.archivo)} alt="" className="absolute inset-0 size-full object-cover" loading="lazy" />}
+          {calor && <img src={urlArchivo(base, calor.archivo)} alt="" className="absolute inset-0 size-full object-cover" loading="lazy" />}
+          <div className="absolute inset-x-0 bottom-0 flex items-end justify-between bg-gradient-to-t from-black/70 to-transparent p-2.5 text-white">
+            <span className="text-[11px] opacity-90">{calor ? calor.titulo : 'Sin mapa de calor'}</span>
+            <span className="flex items-center gap-1 text-xs font-medium opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+              Abrir en Zonas <ArrowRight className="size-3.5" />
+            </span>
+          </div>
+          <span
+            className={clsx(
+              'absolute top-2 left-2 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold',
+              control ? 'bg-sky-900/80 text-sky-100' : 'bg-black/60 text-white',
+            )}
+          >
+            {control ? <ShieldCheck className="size-3" /> : <span className="size-2 rounded-full" style={{ background: COLOR_CLASE.coca }} />}
+            {control ? 'Control' : 'Coca en el censo'}
           </span>
         </div>
-        <span
-          className={clsx(
-            'absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold',
-            control ? 'bg-sky-900/80 text-sky-100' : 'bg-black/60 text-white',
-          )}
-        >
-          {control ? <ShieldCheck className="size-3" /> : <span className="size-2 rounded-full" style={{ background: COLOR_CLASE.coca }} />}
-          {control ? 'Control · sin coca' : 'Con coca en el censo'}
-        </span>
-      </button>
-      <div className="flex flex-1 flex-col gap-3 p-3.5">
-        <div>
-          <h3 className="text-sm leading-snug font-semibold">{m.ventana.titulo}</h3>
-          <p className="text-[11px] text-texto-3 tabular">
-            {numero(m.ventana.km, 0)}×{numero(m.ventana.km, 0)} km · {numero(m.ventana.lat, 3)}, {numero(m.ventana.lon, 3)} · {m.etapas.length} etapas · {duracion(m.duracion_total_s)}
+        <div className="p-3">
+          <h4 className="text-sm leading-snug font-semibold">{tituloVentana(m.ventana.nombre)}</h4>
+          <p className="truncate text-xs text-texto-2" title={titulo}>
+            {titulo.includes('—') ? titulo.split('—').slice(1).join('—').trim() : titulo}
+          </p>
+          <p className="mt-1 text-[11px] text-texto-3 tabular">
+            {numero(m.ventana.km, 0)}×{numero(m.ventana.km, 0)} km
+            {objetos ? ` · ${valor(objetos.valor, 0)} lotes` : ''} · {m.etapas.length} etapas · {nombreCicloCorto(cicloDeRuta(entrada.ruta))}
           </p>
         </div>
-        <dl className="grid grid-cols-2 gap-x-3 gap-y-2">
-          {cifras.map((c) => (
-            <div key={c.id} className="min-w-0">
-              <dt className="truncate text-[10.5px] text-texto-3" title={c.titulo}>{c.titulo}</dt>
-              <dd className="truncate text-sm font-semibold tabular" title={c.nota ?? undefined}>
-                {valor(c.valor, 1)}
-                {c.unidad && <span className="ml-0.5 text-[11px] font-normal text-texto-3">{c.unidad}</span>}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        {area && (
-          <div className={clsx('rounded-lg border p-2.5', sintetico ? 'border-peligro/40 bg-peligro-suave' : 'border-borde bg-superficie-2')}>
-            <div className="text-[10.5px] text-texto-3">Área «coca» estimada (referencia, IC 95 %)</div>
-            <div className="text-base font-semibold tabular">
-              {numero(area.ha, 1)} ha{' '}
-              <span className="text-xs font-normal text-texto-2">
-                [{numero(area.ic95[0] ?? 0, 1)} – {numero(area.ic95[1] ?? 0, 1)}]
-              </span>
-            </div>
-            <div className="text-[10.5px] text-texto-3">mapa sin corregir: {numero(area.ha_mapa, 1)} ha · n = {area.n}</div>
-          </div>
-        )}
-        <Boton tamano="sm" className="mt-auto w-full" onClick={ir}>
-          Abrir en Zonas de interés <ArrowRight className="size-3.5" />
-        </Boton>
-      </div>
+      </button>
     </article>
   )
 }
 
+// ---------------------------------------------------------------------------- hipótesis del ciclo activo
 function ConclusionModelos({ r }: { r: ResultadoModelos }) {
   const mejor = r.modelos.find((m) => m.id === r.mejor_modelo)
-  const ir = () => useTienda.getState().irA('modelos')
   return (
     <section className={clsx('rounded-xl border p-4', r.sintetico ? 'border-peligro/40 bg-peligro-suave' : 'border-borde bg-superficie')}>
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <BrainCircuit className="size-4 text-acento" /> Modelos e hipótesis
-          {r.sintetico && <Chip className="!bg-peligro-suave !text-peligro">sintético: no reportar</Chip>}
+        <h2 className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+          <BrainCircuit className="size-4 text-acento" aria-hidden /> Modelos e hipótesis
+          <span className="font-normal text-texto-3">{nombreCicloCorto(r.ciclo)} · estimado dentro de las ventanas de entrenamiento</span>
+          {r.sintetico && (
+            <Chip className="!bg-peligro-suave !text-peligro">
+              <FlaskConical className="mr-1 size-3" /> sintético: no reportar
+            </Chip>
+          )}
         </h2>
-        <Boton tamano="sm" variante="fantasma" onClick={ir}>
-          Ver detalle <ArrowRight className="size-3.5" />
+        <Boton tamano="sm" variante="fantasma" onClick={() => ir({ pestana: 'modelos' })}>
+          Ver en Modelos <ArrowRight className="size-3.5" />
         </Boton>
       </div>
-      <div className="grid gap-3 lg:grid-cols-4">
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
         <div className="rounded-lg bg-superficie-2 p-3 text-xs">
-          <div className="text-[10.5px] text-texto-3">Mejor modelo</div>
+          <div className="text-[11px] text-texto-3">Mejor modelo</div>
           <div className="text-sm font-semibold">{mejor?.nombre ?? r.mejor_modelo}</div>
           <div className="mt-1 text-texto-2 tabular">
             F1 macro {mejor ? numero(mejor.metricas.f1_macro, 3) : '—'} · κ {mejor ? numero(mejor.metricas.kappa, 3) : '—'}
           </div>
-          <div className="text-texto-2 tabular">
-            {numero(r.n_objetos, 0)} objetos · κ anotadores {r.kappa_anotadores == null ? '—' : numero(r.kappa_anotadores, 2)}
-          </div>
-          {typeof r.control.tasa_falsas_alarmas === 'number' && (
-            <div className="text-texto-2 tabular">Falsas alarmas en control: {pct(r.control.tasa_falsas_alarmas)}</div>
-          )}
+          <div className="text-texto-2 tabular">{numero(r.n_objetos, 0)} lotes con lectura</div>
         </div>
         {r.hipotesis.map((h) => (
           <div key={h.id} className="rounded-lg bg-superficie-2 p-3 text-xs">
@@ -255,7 +540,7 @@ function ConclusionModelos({ r }: { r: ResultadoModelos }) {
               <span className="font-semibold">{h.id}</span>
               <span
                 className={clsx(
-                  'rounded px-1.5 py-0.5 text-[10.5px] font-semibold',
+                  'rounded px-1.5 py-0.5 text-[11px] font-semibold',
                   h.resultado === 'se_sostiene' && 'bg-acento-suave text-acento',
                   h.resultado === 'no_se_sostiene' && 'bg-peligro-suave text-peligro',
                   h.resultado === 'no_concluyente' && 'bg-aviso-suave text-aviso',
@@ -275,14 +560,19 @@ function ConclusionModelos({ r }: { r: ResultadoModelos }) {
 // ============================================================================ panel lateral
 export function PanelResumen() {
   const { infoCiclo, ciclos, manifiesto } = useCorrida()
+  const { q: validacion } = useValidacion()
   const m = manifiesto.data
   if (!infoCiclo) return null
+  const equipo = Object.keys(validacion.data?.etiquetas?.por_anotador ?? {})
+    .map(capitalizar)
+    .sort((a, b) => a.localeCompare(b, 'es'))
   return (
     <div className="pb-4">
       <TituloSeccion>Ciclos disponibles</TituloSeccion>
       <ul className="space-y-1 px-2">
         {ciclos.map((c) => {
           const activo = c.ciclo === infoCiclo.ciclo
+          const descripcion = descripcionCiclo(c.ciclo)
           return (
             <li key={c.ciclo}>
               <button
@@ -292,32 +582,54 @@ export function PanelResumen() {
                   if (destino) useTienda.getState().elegirCorrida(destino.ruta)
                 }}
                 className={clsx(
-                  'flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm',
-                  activo ? 'bg-acento-suave text-acento' : 'text-texto-2 hover:bg-superficie-3 hover:text-texto',
+                  'block w-full rounded-md px-2 py-1.5 text-left',
+                  activo ? 'bg-acento-suave' : 'hover:bg-superficie-3',
                 )}
-                aria-current={activo}
+                aria-current={activo ? 'true' : undefined}
               >
-                <span className="truncate">{nombreCiclo(c.ciclo)}</span>
-                <span className="flex items-center gap-1.5">
-                  {esSintetico(c.ciclo) && <Chip className="!bg-peligro-suave !text-peligro">sintético</Chip>}
-                  <span className="text-[11px] text-texto-3 tabular">{c.corridas.length} vent.</span>
+                <span className="flex items-center justify-between gap-2">
+                  <span className={clsx('truncate text-sm', activo ? 'font-medium text-acento' : 'text-texto')}>{nombreCiclo(c.ciclo)}</span>
+                  <span className="flex shrink-0 items-center gap-1.5">
+                    {esSintetico(c.ciclo) && <Chip className="!bg-peligro-suave !text-peligro">sintético</Chip>}
+                    <span className="text-[11px] text-texto-3 tabular">{c.corridas.length} vent.</span>
+                  </span>
                 </span>
+                {descripcion && <span className="mt-0.5 block text-[11px] leading-snug text-texto-3">{descripcion}</span>}
               </button>
             </li>
           )
         })}
       </ul>
-      {m && (
+
+      {equipo.length > 0 && (
         <>
-          <TituloSeccion>Fuentes</TituloSeccion>
-          <ul className="space-y-1 px-4 text-[11.5px] leading-relaxed text-texto-2">
+          <TituloSeccion>Equipo</TituloSeccion>
+          <ul className="space-y-1 px-4 text-sm text-texto">
+            {equipo.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+          <p className="px-4 pt-1.5 text-[11px] leading-relaxed text-texto-3">Autores del proyecto y lectores de la referencia visual.</p>
+        </>
+      )}
+
+      <TituloSeccion>Repositorio</TituloSeccion>
+      <a href={REPOSITORIO} target="_blank" rel="noreferrer" className="mx-4 inline-flex items-center gap-1.5 text-xs font-medium break-all text-acento hover:underline">
+        {REPOSITORIO.replace(/^https:\/\//, '')} <ExternalLink className="size-3.5 shrink-0" aria-hidden />
+      </a>
+
+      {m ? (
+        <>
+          <TituloSeccion>Fuentes de datos</TituloSeccion>
+          <ul className="space-y-1 px-4 text-xs leading-relaxed text-texto-2">
             {(m.fuentes ?? []).map((f) => (
               <li key={f}>· {f}</li>
             ))}
           </ul>
         </>
+      ) : (
+        <EstadoVacio titulo="Cargando corrida…" />
       )}
-      {!m && <EstadoVacio titulo="Cargando corrida…" />}
     </div>
   )
 }

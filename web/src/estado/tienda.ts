@@ -31,6 +31,12 @@ interface Estado {
   opacidades: Record<string, number>
   tema: Tema
   panelAbierto: boolean
+  /** Barra de navegación reducida a iconos. */
+  navColapsada: boolean
+  /** Modo presentación: escala mayor y panel lateral oculto, para proyectar. */
+  presentacion: boolean
+  /** Estado del panel lateral antes de entrar al modo presentación (se restaura al salir). */
+  panelAntes: boolean
   paletaAbierta: boolean
   seleccion: Seleccion | null
   baseSatelital: boolean
@@ -44,6 +50,8 @@ interface Estado {
   fijarOpacidad: (clave: ClaveCapa, valor: number) => void
   alternarTema: () => void
   alternarPanel: (abierto?: boolean) => void
+  alternarNav: () => void
+  alternarPresentacion: () => void
   abrirPaleta: (abierta: boolean) => void
   seleccionar: (s: Seleccion | null) => void
   alternarBase: () => void
@@ -51,14 +59,41 @@ interface Estado {
 
 const PESTANAS: Pestana[] = ['resumen', 'proceso', 'capas', 'zonas', 'modelos', 'patrones', 'etiquetado', 'predios', 'movimiento', 'validacion']
 
+const CLAVE_NAV = 'pdi-coca-nav'
+const CLAVE_PRESENTACION = 'pdi-coca-presentacion'
+/** Por debajo de este ancho la barra de navegación arranca reducida a iconos (si no hay preferencia guardada). */
+const ANCHO_NAV_EXPANDIDA = 1280
+
+function leerPreferencia(clave: string): string | null {
+  try {
+    return localStorage.getItem(clave)
+  } catch {
+    return null
+  }
+}
+
+function guardarPreferencia(clave: string, valor: string) {
+  try {
+    localStorage.setItem(clave, valor)
+  } catch {
+    /* almacenamiento no disponible: la preferencia dura lo que la sesión */
+  }
+}
+
 function leerUrl() {
   const p = new URLSearchParams(window.location.search)
   const pestana = p.get('pestana')
   const capas = p.get('capas')
-  const tema = p.get('tema') ?? localStorage.getItem('pdi-coca-tema')
+  const tema = p.get('tema') ?? leerPreferencia('pdi-coca-tema')
   const corrida = p.get('corrida')
+  const nav = leerPreferencia(CLAVE_NAV)
+  // `?presentacion=1|0` manda sobre la preferencia guardada (útil para abrir ya en modo de proyección)
+  const presentacion = (p.get('presentacion') ?? leerPreferencia(CLAVE_PRESENTACION)) === '1'
   return {
-    pestana: PESTANAS.includes(pestana as Pestana) ? (pestana as Pestana) : 'proceso',
+    // Sin pestaña en la URL se abre la portada
+    pestana: PESTANAS.includes(pestana as Pestana) ? (pestana as Pestana) : 'resumen',
+    navColapsada: nav ? nav === 'colapsada' : window.innerWidth < ANCHO_NAV_EXPANDIDA,
+    presentacion,
     corrida,
     cicloPedido: p.get('ciclo'),
     etapa: p.get('etapa'),
@@ -77,7 +112,8 @@ const { capasEnUrl, ...inicial } = leerUrl()
 export const useTienda = create<Estado>((set, get) => ({
   ...inicial,
   opacidades: {},
-  panelAbierto: true,
+  panelAbierto: !inicial.presentacion,
+  panelAntes: true,
   paletaAbierta: false,
   seleccion: null,
   baseSatelital: true,
@@ -110,6 +146,18 @@ export const useTienda = create<Estado>((set, get) => ({
   fijarOpacidad: (clave, valor) => set({ opacidades: { ...get().opacidades, [clave]: valor } }),
   alternarTema: () => set({ tema: get().tema === 'oscuro' ? 'claro' : 'oscuro' }),
   alternarPanel: (abierto) => set({ panelAbierto: abierto ?? !get().panelAbierto }),
+  alternarNav: () => {
+    const navColapsada = !get().navColapsada
+    guardarPreferencia(CLAVE_NAV, navColapsada ? 'colapsada' : 'abierta')
+    set({ navColapsada })
+  },
+  alternarPresentacion: () => {
+    const { presentacion, panelAbierto, panelAntes } = get()
+    guardarPreferencia(CLAVE_PRESENTACION, presentacion ? '0' : '1')
+    // Al entrar se oculta el panel lateral (se puede reabrir a mano); al salir vuelve a como estaba.
+    if (presentacion) set({ presentacion: false, panelAbierto: panelAntes })
+    else set({ presentacion: true, panelAntes: panelAbierto, panelAbierto: false })
+  },
   abrirPaleta: (paletaAbierta) => set({ paletaAbierta }),
   seleccionar: (seleccion) => set({ seleccion }),
   alternarBase: () => set({ baseSatelital: !get().baseSatelital }),
@@ -135,11 +183,10 @@ export function sincronizarUrl(): () => void {
       window.history.replaceState(null, '', nueva)
     }
     document.documentElement.dataset.tema = s.tema
-    try {
-      localStorage.setItem('pdi-coca-tema', s.tema)
-    } catch {
-      /* almacenamiento no disponible: el tema sigue en la URL */
-    }
+    // El atributo activa la escala de proyección definida en index.css (.escala-presentacion)
+    if (s.presentacion) document.documentElement.dataset.presentacion = ''
+    else delete document.documentElement.dataset.presentacion
+    guardarPreferencia('pdi-coca-tema', s.tema)
   }
   escribir(useTienda.getState())
   const quitar1 = useTienda.subscribe(escribir)

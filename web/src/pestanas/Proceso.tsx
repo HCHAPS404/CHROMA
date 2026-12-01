@@ -2,8 +2,10 @@ import clsx from 'clsx'
 import { ArrowLeftRight, ChevronLeft, ChevronRight, Clock, ImageOff } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Comparador } from '../componentes/Comparador'
+import { GuiaDetalle, GuiaPorQue } from '../componentes/GuiaEtapa'
 import { Histograma } from '../componentes/Histograma'
 import { Boton, BotonIcono, Chip, EstadoVacio, Tecla, TituloSeccion } from '../componentes/ui'
+import { guiaDeEtapa } from '../datos/guiaEtapas'
 import { useTienda } from '../estado/tienda'
 import { ORDEN_GRUPO_ETAPA, TITULOS_GRUPO_ETAPA } from '../lib/corrida'
 import { urlArchivo } from '../lib/datos'
@@ -176,7 +178,7 @@ export function VisorProceso({ manifiesto, base }: { manifiesto: Manifiesto; bas
         </div>
       </header>
 
-      <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_400px]">
         <VistasEtapa etapa={etapa} base={base} />
         <aside className="min-h-0 space-y-4 overflow-y-auto pr-1 pb-2" aria-label="Detalle de la etapa">
           <DetalleEtapa etapa={etapa} />
@@ -321,12 +323,15 @@ function DetalleEtapa({ etapa }: { etapa: Etapa }) {
   const parametros = Object.entries(etapa.parametros ?? {})
   const metricas = Object.entries(etapa.metricas ?? {})
   const histogramas = etapa.histogramas ?? []
+  // Guía escrita a mano (por qué, parámetros, código). Si la etapa no está en la guía, no se muestra.
+  const guia = guiaDeEtapa(etapa.id)
   return (
     <>
       <section>
         <h2 className="mb-1.5 text-[11px] font-semibold tracking-wider text-texto-3 uppercase">Descripción</h2>
         <p className="text-sm leading-relaxed text-texto-2">{etapa.descripcion}</p>
       </section>
+      {guia && <GuiaPorQue guia={guia} />}
       {etapa.formula && (
         <section>
           <h2 className="mb-1.5 text-[11px] font-semibold tracking-wider text-texto-3 uppercase">Fórmula</h2>
@@ -369,6 +374,7 @@ function DetalleEtapa({ etapa }: { etapa: Etapa }) {
           </table>
         </section>
       )}
+      {guia && <GuiaDetalle guia={guia} />}
       {histogramas.length > 0 && (
         <section className="space-y-2">
           <h2 className="text-[11px] font-semibold tracking-wider text-texto-3 uppercase">Histogramas</h2>

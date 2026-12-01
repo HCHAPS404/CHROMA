@@ -314,7 +314,7 @@ def ejecutar(ventana: str, anio: int, ciclo: str, presupuesto: str, usar_cache: 
 
     # ================================================================== 6b. Registro
     with reg.etapa("registro", "Registro: correlación de fase, ORB y RANSAC", "realce",
-                   "Correlación, template matching; puntos de interés ORB; homografía, correspondencias y RANSAC",
+                   "Correlación, template matching; puntos de interés ORB; transformación afín, correspondencias y RANSAC",
                    [8, 12, 13],
                    "Dos comprobaciones. (1) La correlación de fase estima, con precisión subpíxel, el desplazamiento "
                    "entre el NDVI de cada periodo y el del primero: si los compuestos están bien alineados debe ser "
@@ -377,13 +377,13 @@ def ejecutar(ventana: str, anio: int, ciclo: str, presupuesto: str, usar_cache: 
         bosque_crudo = veg & (est["ndmi_media"] > t_ndmi) & (np.nan_to_num(est["ndvi_min"]) > t_veg)
         adapt = ndvi_s > op.umbral_adaptativo(ndvi_s, 51)
         e.vista("ndvi", "NDVI medio filtrado (mediana 3×3)", vz.color(ndvi_s, "viridis", 0.2, 0.95), rol="entrada")
-        e.vista("vegetacion", f"Vegetación: NDVI > {t_veg:.3f} (Otsu)", vz.mascara_sobre(rgb_anual, veg, vz.OKABE["verde"]))
+        e.vista("vegetacion", f"Vegetación: NDVI > {t_veg:.3f} (Otsu acotado a 0,25–0,50)", vz.mascara_sobre(rgb_anual, veg, vz.OKABE["verde"]))
         e.vista("bosque_crudo", f"Bosque candidato: NDMI > {t_ndmi:.3f} y NDVI mín > {t_veg:.3f}",
                 vz.mascara_sobre(rgb_anual, bosque_crudo, vz.OKABE["verde"], 0.6))
         e.vista("agua", "Agua: NDWI > 0,20", vz.mascara_sobre(rgb_anual, agua, vz.OKABE["celeste"], 0.8))
         e.vista("adaptativo", "Umbral adaptativo (gaussiano 51×51): resalta lo localmente más verde",
                 vz.mascara_sobre(rgb_anual, adapt, vz.OKABE["amarillo"], 0.5))
-        e.histograma("NDVI medio", ndvi_s, rango=(-0.2, 1), umbral=t_veg, umbral_etiqueta=f"Otsu {t_veg:.3f}")
+        e.histograma("NDVI medio", ndvi_s, rango=(-0.2, 1), umbral=t_veg, umbral_etiqueta=f"Umbral {t_veg:.3f} (Otsu acotado)")
         e.histograma("NDMI medio (solo vegetación)", np.where(veg, est["ndmi_media"], np.nan), rango=(-0.2, 0.6),
                      umbral=t_ndmi, umbral_etiqueta=f"Otsu {t_ndmi:.3f}")
         e.param(umbral_partida_ndvi=0.35, otsu_ndvi=t_otsu, umbral_ndvi_usado=t_veg, otsu_ndmi=t_ndmi,
@@ -722,7 +722,7 @@ def ejecutar(ventana: str, anio: int, ciclo: str, presupuesto: str, usar_cache: 
         colores_k = {i: tab[i] for i in range(pres.k_clusters)}
         e.vista("rgb", "Color verdadero", rgb_anual, rol="entrada")
         e.vista("pca", f"Embedding → PCA RGB (varianza explicada {sum(var):.0%})", pca_img)
-        e.vista("clusters", f"K-medias, k = {pres.k_clusters} (similitud coseno)", vz.categorica(clus, colores_k)[..., :3])
+        e.vista("clusters", f"K-medias, k = {pres.k_clusters} (vectores de norma 1)", vz.categorica(clus, colores_k)[..., :3])
         e.param(modelo="GOOGLE/SATELLITE_EMBEDDING/V1/ANNUAL", dimensiones=64, anio=anio, k=pres.k_clusters,
                 muestra_px=60000, semilla=0)
         e.metrica(varianza_pca=", ".join(f"{v:.1%}" for v in var), **kinfo)

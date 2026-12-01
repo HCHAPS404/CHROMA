@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import type { ResultadoPatrones } from '../tipos/manifiesto.gen'
 import type { ItemRevision } from '../tipos/patrones'
-import { cicloDeRuta } from './ciclos'
+import { cicloDeRuta, tituloVentanaLegible } from './ciclos'
 import { ErrorDatos, useIndice } from './datos'
 import { pedir } from './etiquetado'
 
@@ -17,10 +17,12 @@ export const TITULO_VENTANA: Record<string, string> = {
   control_b: 'Control B',
   control_c: 'Control C',
 }
-/** Nombre corto de una ventana; para ids desconocidos se deriva del id («guaviare_a» → «Guaviare a»). */
+/** Nombre corto de una ventana; para ids desconocidos se deriva del id («guaviare_a» → «Guaviare a») y las
+ *  consultas siguen la regla común («ad_demo_catatumbo_a_1» → «Demostración · Catatumbo A · zona 1»). */
 export const tituloVentana = (v: string) => {
   const conocido = TITULO_VENTANA[v]
   if (conocido) return conocido
+  if (/^ad_/i.test(v)) return tituloVentanaLegible(v)
   const t = v.replace(/_/g, ' ').trim()
   return t ? t.charAt(0).toUpperCase() + t.slice(1) : v
 }

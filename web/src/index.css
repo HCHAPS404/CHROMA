@@ -123,6 +123,13 @@
   image-rendering: pixelated;
 }
 
+/* Modo presentación (para proyectar): todo lo que no es el mapa se amplía un 15 %. Se usa `zoom` y no el tamaño de
+   letra raíz porque buena parte del texto está en píxeles. El lienzo de MapLibre queda fuera a propósito: un `zoom`
+   en sus ancestros descuadra las coordenadas del puntero. */
+[data-presentacion] .escala-presentacion {
+  zoom: 1.15;
+}
+
 /* Controles de MapLibre armonizados con el tema */
 .maplibregl-ctrl-group {
   background: var(--superficie) !important;

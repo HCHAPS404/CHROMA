@@ -39,6 +39,8 @@ export function BarrasAgrupadas({ series, grupos, dominio = [0, 1], referencia, 
   const anchoGrupo = (ANCHO - M.izq - M.der) / Math.max(1, grupos.length)
   const anchoBarra = Math.max(6, Math.min(30, (anchoGrupo * 0.78) / Math.max(1, series.length)))
   const anchoBloque = anchoBarra * series.length
+  // El valor sobre cada barra crece con el ancho disponible (legible proyectado) sin llegar a solaparse con el vecino.
+  const tamanoValor = anchoBarra >= 26 ? 10.5 : anchoBarra >= 21 ? 9.5 : 8
   const ticks = marcas(d0, d1, 5)
   const resumen = grupos
     .map((g) => `${g.etiqueta}: ${series.map((s, i) => `${s.nombre} ${g.valores[i] == null ? 'sin dato' : formato(g.valores[i] as number)}`).join(', ')}${g.marca != null && nombreMarca ? `, ${nombreMarca} ${formato(g.marca)}` : ''}`)
@@ -51,7 +53,7 @@ export function BarrasAgrupadas({ series, grupos, dominio = [0, 1], referencia, 
         {ticks.map((t) => (
           <g key={t}>
             <line x1={M.izq} x2={ANCHO - M.der} y1={py(t)} y2={py(t)} className="stroke-borde" />
-            <text x={M.izq - 6} y={py(t) + 3.5} textAnchor="end" className="fill-texto-3 text-[10px] tabular">{numero(t, 2)}</text>
+            <text x={M.izq - 6} y={py(t) + 3.5} textAnchor="end" className="fill-texto-3 text-[11px] tabular">{numero(t, 2)}</text>
           </g>
         ))}
         <line x1={M.izq} x2={ANCHO - M.der} y1={py(d0)} y2={py(d0)} className="stroke-borde-fuerte" />
@@ -72,7 +74,7 @@ export function BarrasAgrupadas({ series, grupos, dominio = [0, 1], referencia, 
                     <rect x={x + 1} y={yTop} width={Math.max(2, anchoBarra - 2)} height={Math.max(1, py(d0) - yTop)} rx={2} fill={s.color} opacity={activo ? 1 : 0.85}>
                       <title>{`${g.etiqueta} · ${s.nombre}: ${formato(v)}`}</title>
                     </rect>
-                    <text x={x + anchoBarra / 2} y={yTop - 3} textAnchor="middle" className="fill-texto-2 text-[8px] tabular">{formato(v)}</text>
+                    <text x={x + anchoBarra / 2} y={yTop - 3} textAnchor="middle" className="fill-texto-2 tabular" style={{ fontSize: tamanoValor }}>{formato(v)}</text>
                   </g>
                 )
               })}
@@ -82,7 +84,7 @@ export function BarrasAgrupadas({ series, grupos, dominio = [0, 1], referencia, 
                   <title>{`${g.etiqueta} · ${nombreMarca ?? 'referencia'}: ${formato(g.marca)}`}</title>
                 </g>
               )}
-              <text x={M.izq + gi * anchoGrupo + anchoGrupo / 2} y={ALTO - M.inf + 14} textAnchor="middle" className={activo ? 'fill-texto text-[11px] font-medium' : 'fill-texto-2 text-[11px]'}>
+              <text x={M.izq + gi * anchoGrupo + anchoGrupo / 2} y={ALTO - M.inf + 14} textAnchor="middle" className={activo ? 'fill-texto text-xs font-medium' : 'fill-texto-2 text-xs'}>
                 {g.etiqueta}
               </text>
               {g.nota && <text x={M.izq + gi * anchoGrupo + anchoGrupo / 2} y={ALTO - M.inf + 27} textAnchor="middle" className="fill-texto-3 text-[10px] tabular">{g.nota}</text>}
@@ -92,7 +94,7 @@ export function BarrasAgrupadas({ series, grupos, dominio = [0, 1], referencia, 
         {referencia && (
           <g>
             <line x1={M.izq} x2={ANCHO - M.der + 4} y1={py(referencia.valor)} y2={py(referencia.valor)} className="stroke-peligro" strokeWidth={1.5} strokeDasharray="6 3" />
-            <text x={ANCHO - M.der + 8} y={py(referencia.valor) + 3.5} className="fill-peligro text-[10px] font-medium">{referencia.etiqueta}</text>
+            <text x={ANCHO - M.der + 8} y={py(referencia.valor) + 3.5} className="fill-peligro text-[11px] font-medium">{referencia.etiqueta}</text>
           </g>
         )}
       </svg>

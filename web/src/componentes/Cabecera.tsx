@@ -1,7 +1,7 @@
-import { ChevronDown, Command, FlaskConical, ImageDown, Moon, PanelRightClose, PanelRightOpen, Sun } from 'lucide-react'
+import { ChevronDown, Command, FlaskConical, ImageDown, Moon, PanelRightClose, PanelRightOpen, Presentation, Sun } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { mapaOculto, useTienda } from '../estado/tienda'
-import { corridaEnCiclo, nombreCiclo, type InfoCiclo } from '../lib/ciclos'
+import { corridaEnCiclo, descripcionCiclo, nombreCiclo, tituloVentanaLegible, type InfoCiclo } from '../lib/ciclos'
 import { fecha } from '../lib/formato'
 import { exportarPng } from '../lib/mapa'
 import type { EntradaIndice, Manifiesto } from '../tipos/manifiesto.gen'
@@ -45,10 +45,11 @@ export function Cabecera({ corridas, ciclos, infoCiclo, sintetico, manifiesto, c
   const tema = useTienda((s) => s.tema)
   const pestana = useTienda((s) => s.pestana)
   const panelAbierto = useTienda((s) => s.panelAbierto)
-  const { elegirCorrida, alternarTema, alternarPanel, abrirPaleta } = useTienda.getState()
+  const presentacion = useTienda((s) => s.presentacion)
+  const { elegirCorrida, alternarTema, alternarPanel, alternarPresentacion, abrirPaleta } = useTienda.getState()
 
   return (
-    <header className="flex h-12 shrink-0 items-center gap-3 border-b border-borde bg-superficie px-3">
+    <header className="escala-presentacion flex h-12 shrink-0 items-center gap-3 border-b border-borde bg-superficie px-3">
       <div className="flex items-center gap-2.5 pr-1">
         <img src="/favicon.svg" alt="" className="size-7" />
         <div className="leading-tight">
@@ -68,7 +69,7 @@ export function Cabecera({ corridas, ciclos, infoCiclo, sintetico, manifiesto, c
               etiqueta="Ciclo"
               valor={infoCiclo?.ciclo ?? ''}
               deshabilitado={ciclos.length === 0}
-              ancho="w-[12.5rem]"
+              ancho="w-[14.5rem]"
               alCambiar={(id) => {
                 const info = ciclos.find((c) => c.ciclo === id)
                 const actual = corridas.find((c) => c.ruta === corrida)?.ventana ?? null
@@ -78,7 +79,7 @@ export function Cabecera({ corridas, ciclos, infoCiclo, sintetico, manifiesto, c
             >
               {ciclos.length === 0 && <option value="">Sin ciclos</option>}
               {ciclos.map((c) => (
-                <option key={c.ciclo} value={c.ciclo}>
+                <option key={c.ciclo} value={c.ciclo} title={descripcionCiclo(c.ciclo) || undefined}>
                   {nombreCiclo(c.ciclo)}
                 </option>
               ))}
@@ -93,7 +94,7 @@ export function Cabecera({ corridas, ciclos, infoCiclo, sintetico, manifiesto, c
               {!infoCiclo && <option value="">Sin corridas</option>}
               {infoCiclo?.corridas.map((c) => (
                 <option key={c.ruta} value={c.ruta}>
-                  {c.titulo}
+                  {tituloVentanaLegible(c.ventana, c.titulo)}
                 </option>
               ))}
             </Selector>
@@ -109,7 +110,7 @@ export function Cabecera({ corridas, ciclos, infoCiclo, sintetico, manifiesto, c
             </span>
           </Consejo>
         )}
-        {manifiesto && (
+        {manifiesto && !presentacion && (
           <div className="hidden items-center gap-1.5 xl:flex">
             <Chip>Presupuesto {manifiesto.presupuesto}</Chip>
             <Chip>{manifiesto.ventana.anio}</Chip>
@@ -130,6 +131,18 @@ export function Cabecera({ corridas, ciclos, infoCiclo, sintetico, manifiesto, c
           <Tecla>Ctrl</Tecla>
           <Tecla>K</Tecla>
         </button>
+        <Consejo
+          texto={
+            <span className="flex items-center gap-1.5">
+              {presentacion ? 'Salir del modo presentación' : 'Modo presentación: letra más grande y sin panel lateral'} <Tecla>P</Tecla>
+            </span>
+          }
+          lado="bottom"
+        >
+          <BotonIcono etiqueta="Modo presentación" aria-pressed={presentacion} activo={presentacion} onClick={alternarPresentacion}>
+            <Presentation className="size-4" />
+          </BotonIcono>
+        </Consejo>
         <Consejo texto="Exportar la vista del mapa (PNG)" lado="bottom">
           <BotonIcono etiqueta="Exportar mapa a PNG" onClick={() => exportarPng(manifiesto?.ventana.nombre)} disabled={mapaOculto(pestana) || !manifiesto}>
             <ImageDown className="size-4" />

@@ -148,6 +148,12 @@ const casos = [
   ]),
   ...(fixture ? [] : [
     { nombre: 'resumen', url: '/?pestana=resumen', texto: 'Alcance de los resultados', selector: '[data-pestana="resumen"]', diag: false },
+    { nombre: 'resumen-cifras', url: '/?pestana=resumen', texto: 'El estudio en cifras', selector: '[data-pestana="resumen"]', diag: false, antes: `(() => { const e = document.querySelector('[data-pestana="resumen"]'); if (e) e.scrollTop = e.scrollHeight * 0.22; })()` },
+    { nombre: 'resumen-ventanas', url: '/?pestana=resumen', texto: 'Prueba externa', selector: '[data-pestana="resumen"]', diag: false, antes: `(() => { const e = document.querySelector('[data-pestana="resumen"]'); if (e) e.scrollTop = e.scrollHeight * 0.5; })()` },
+    { nombre: 'resumen-fin', url: '/?pestana=resumen&tema=claro', texto: 'trabajo futuro', selector: '[data-pestana="resumen"]', diag: false, antes: `(() => { const e = document.querySelector('[data-pestana="resumen"]'); if (e) e.scrollTop = e.scrollHeight * 1; })()` },
+    { nombre: 'resumen-presentacion', url: '/?pestana=resumen&presentacion=1', texto: 'Cómo funciona', selector: '[data-pestana="resumen"]', diag: false },
+    { nombre: 'validacion-presentacion', url: '/?pestana=validacion&presentacion=1', texto: 'Prueba externa del modelo congelado', selector: '[data-pestana="validacion"]', diag: false },
+    { nombre: 'proceso-guia', url: '/?pestana=proceso&etapa=umbral&presentacion=0', texto: 'Por qué este valor', diag: false, antes: `(() => { document.querySelectorAll('details').forEach((d) => { d.open = true }); const h = [...document.querySelectorAll('*')].find((x) => x.children.length === 0 && /Parámetros del código/i.test(x.textContent || '')); h?.scrollIntoView(); })()` },
     { nombre: 'resumen-c1', url: '/?pestana=resumen&ciclo=c1_sintetico', texto: 'Modelos e hipótesis', selector: '[data-pestana="resumen"]', diag: false },
     { nombre: 'modelos-c0', url: '/?pestana=modelos&ciclo=c0', texto: 'no tiene resultados de modelos', selector: '[data-pestana="modelos"]', diag: false },
     { nombre: 'modelos', url: '/?pestana=modelos&ciclo=c1_sintetico', texto: 'Comparación de modelos', selector: '[data-pestana="modelos"]', diag: false },
