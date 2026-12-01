@@ -64,7 +64,7 @@ k_pcca = list(rf.classes_).index("illicit_crops_PCCA")
 resumen = {"n": int(len(y)), "exactitud_cv": float(np.mean(pred == y)), "f1_macro_cv": float(f1_score(y, pred, average="macro"))}
 
 # ---------------------------------------------------------------- 2) aplicarlo a nuestros lotes
-et = [e for e in D.leer_jsonl(pathlib.Path(r"C:\datos\pdi-coca\etiquetas\sin_diego.jsonl")) if e.modo == "ciego"]
+et = [e for e in D.leer_jsonl(pathlib.Path(r"C:\datos\pdi-coca\etiquetas\ultimo.jsonl")) if e.modo == "ciego"]
 V = "catatumbo_a,catatumbo_b,putumayo_a,control_a,narino_a,cauca_a,control_b,control_c".split(",")
 cons = D.consenso(et)
 filas = []

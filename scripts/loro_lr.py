@@ -6,7 +6,7 @@ from coca.modelos import datos as D
 from coca.modelos import robustez as RB
 
 sys.stdout.reconfigure(encoding="utf-8")
-et = [e for e in D.leer_jsonl(pathlib.Path(r"C:\datos\pdi-coca\etiquetas\sin_diego.jsonl")) if e.modo == "ciego"]
+et = [e for e in D.leer_jsonl(pathlib.Path(r"C:\datos\pdi-coca\etiquetas\ultimo.jsonl")) if e.modo == "ciego"]
 V = "catatumbo_a,catatumbo_b,putumayo_a,control_a,narino_a,cauca_a,control_b,control_c".split(",")
 df = D.conjunto("c0", V, et)
 df = df[df["clase"].isin(D.CLASES_ENTRENO)].reset_index(drop=True)
