@@ -16,6 +16,7 @@ import pandas as pd
 from .. import config
 from ..config import ajustes
 from ..etiquetado.almacen import Etiqueta
+from ..pdi import fenologia as FEN
 from ..pdi import textura_hr as TEX
 
 CLASES_ENTRENO = ["bloque", "pasto", "mixto", "coca"]
@@ -30,6 +31,7 @@ FAMILIAS: dict[str, list[str]] = {
     "contexto": ["contacto_bosque", "dist_bosque_m", "dist_bosque_media_m", "frac_perdida_reciente",
                  "dist_perdida_reciente_m", "pendiente_deg", "elevacion_m", "dist_abierto_m", "dist_via_m"],
     "embedding": [f"emb_{i:02d}" for i in range(64)],
+    "fenologia_t": list(FEN.COLUMNAS),  # forma de la serie temporal (S2 y S1 bimestrales)
     "textura_hr": list(TEX.COLUMNAS),  # 75 rasgos de textura en imagen de muy alta resolución (Esri, ~0,6 m/px)
 }
 
@@ -71,6 +73,7 @@ def objetos(ciclo: str, ventana: str) -> pd.DataFrame:
     tex = textura(ciclo, ventana)
     if tex is not None:
         df = df.join(tex, how="left")
+    df = FEN.derivar(df)
     df["ventana"] = ventana
     cfg = config.ventana(ventana)
     df["region"] = cfg.region
