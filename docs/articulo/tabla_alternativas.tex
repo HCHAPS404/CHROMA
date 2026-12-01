@@ -1,0 +1,13 @@
+% Generado por cifras.py; no editar a mano.
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{1.55cm}@{}}\toprule
+Alternativa & Resultado & Veredicto\\\midrule
+Bosque aleatorio / XGBoost / ensamble & F1 región fuera 0{,}38 / 0{,}42 / 0{,}40 & equivalentes\\
+Regresión logística ($C=0{,}01$) & AUC binario 0{,}81 & mejor en binario\\
+Rasgos estables + logística & AUC binario 0{,}77 & casi igual, menos rasgos\\
+Plantilla de copas añadida & AUC 0{,}768 $\to$ 0{,}779; F1 0{,}417 $\to$ 0{,}420 & marginal\\
+Fenología (35 rasgos) & RF 0,364 $\to$ 0,316 al añadirla (4 ventanas) & descartada\\
+SWIR y \emph{red-edge} & 0,395 $\to$ 0,382--0,403 (8 ventanas, referencia anterior) & sin efecto\\
+Embeddings ResNet-50 & F1 0,25 frente a 0,39 de XGBoost (4 ventanas) & descartada\\
+Normalización por ventana & RF 0,400 $\to$ 0,358; XGBoost 0,387 $\to$ 0,314 (corrida con 705 lotes) & empeora\\
+AmazonCRIME & F1 0{,}81 en sus datos; AUC 0{,}55 con las nuestras & no coincide\\
+\bottomrule\end{tabular}

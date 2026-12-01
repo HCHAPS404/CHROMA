@@ -1,0 +1,347 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>CHROMA · sustentación</title>
+<!-- Plantilla: los marcadores {{...}} los rellena construir.py. No editar index.html a mano. -->
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<!-- 1 · PORTADA ------------------------------------------------------------------------------------------>
+<section class="s portada">
+  <div class="izq">
+    <div class="k">Procesamiento Digital de Imágenes · Proyecto final</div>
+    <h1>CHROMA</h1>
+    <p class="sub">Textura de lotes agropecuarios en imagen satelital, para decidir qué revisar primero</p>
+    <div class="autores">
+      <div>Helmut Chaparro Sandoval</div>
+      <div>Diego Alejandro Molano Bayona</div>
+      <div>Daniel Andrés López Parra</div>
+    </div>
+    <div class="inst">Universidad Distrital Francisco José de Caldas · Bogotá, 1 de diciembre de 2026</div>
+  </div>
+  <figure class="der">
+    <img src="img/segmentacion_objetos.png" alt="">
+    <figcaption>Catatumbo A (Tibú) · compuesto Sentinel-2 de 2024 · {{seg_objetos}} lotes segmentados</figcaption>
+  </figure>
+</section>
+
+<!-- 2 · PROBLEMA ----------------------------------------------------------------------------------------->
+<section class="s">
+  <div class="k">01 · El problema</div>
+  <h2>Describimos la textura de cada lote; «textura fina» es una apariencia compatible con coca, no una detección</h2>
+  <div class="fila problema">
+    <div class="fotos">
+      <div class="tira">
+        <img src="img/planta_1.jpg" alt=""><img src="img/planta_2.jpg" alt=""><img src="img/planta_3.jpg" alt="">
+      </div>
+      <p class="cap">La planta es un arbusto: desde el satélite no se ve la especie, solo cómo se agrupan las copas en el lote. Fotos: GBIF/iNaturalist.</p>
+    </div>
+    <div class="tres">
+      <div class="punto"><h3>Qué hacemos</h3><p>Dividir la imagen en lotes y clasificar la textura de cada uno en cuatro clases visuales: ordenado, abierto liso, copas mezcladas y textura fina.</p></div>
+      <div class="punto"><h3>Qué no afirmamos</h3><p>Que un lote con textura fina tenga coca. Esa textura también aparece en los municipios de control.</p></div>
+      <div class="punto"><h3>Sin verdad de terreno</h3><p>La referencia son lecturas visuales de tres personas. Ninguna cifra de esta exposición mide detección de coca.</p></div>
+    </div>
+  </div>
+  <footer><span>CHROMA · PDI 2026 · Universidad Distrital</span><span class="num">2</span></footer>
+</section>
+
+<!-- 3 · ÁREA DE ESTUDIO ---------------------------------------------------------------------------------->
+<section class="s">
+  <div class="k">02 · Área de estudio</div>
+  <h2>{{n_ventanas}} ventanas de {{km}} × {{km}} km: {{n_entr}} para ajustar el modelo y {{n_prueba}}, en regiones que no vio, para probarlo</h2>
+  <div class="fila area">
+    <figure class="mapa">
+      {{svg_mapa}}
+      <div class="leyenda"><span><i class="pt lleno"></i>Ajuste</span><span><i class="pt hueco"></i>Prueba externa</span></div>
+    </figure>
+    <div class="tabla-v">
+      <table class="tv">
+        <thead><tr><th>Ventana</th><th>Municipio</th><th>Rol</th><th class="r">Lotes</th></tr></thead>
+        <tbody>{{tabla_ventanas}}</tbody>
+      </table>
+      <p class="cap">Rol según el censo de coca 2024: «control» = municipio sin coca registrada (presunto; falta confirmar en la tabla municipal). Contorno: Natural Earth.</p>
+    </div>
+  </div>
+  <footer><span>CHROMA · PDI 2026 · Universidad Distrital</span><span class="num">3</span></footer>
+</section>
+
+<!-- 4 · FLUJO -------------------------------------------------------------------------------------------->
+<section class="s">
+  <div class="k">03 · Cómo funciona</div>
+  <h2>{{n_etapas}} etapas en seis bloques; desde la segmentación todo se mide por lote, no por píxel</h2>
+  <div class="flujo">{{svg_flujo}}</div>
+  <p class="nota">Cada etapa deja su imagen, sus parámetros y sus métricas en un manifiesto; mover la ventana no toca el código.</p>
+  <footer><span>CHROMA · PDI 2026 · Universidad Distrital</span><span class="num">4</span></footer>
+</section>
+
+<!-- 5 · COMPUESTOS --------------------------------------------------------------------------------------->
+<section class="s">
+  <div class="k">04 · Adquisición · filtro de orden en el tiempo</div>
+  <h2>La mediana de las escenas enmascaradas píxel a píxel convierte un cielo nublado en una imagen usable</h2>
+  <div class="trio">
+    <figure><img src="img/compuestos_crudo.png" alt=""><figcaption><b>Escena cruda</b> · {{fecha_escena}} · {{nubes_escena}} nubosa</figcaption></figure>
+    <div class="flecha">→</div>
+    <figure><img src="img/adquisicion_cloud_score.png" alt=""><figcaption><b>Cloud Score+</b> · se descarta el píxel si &lt; {{umbral_cs}}</figcaption></figure>
+    <div class="flecha">→</div>
+    <figure><img src="img/compuestos_compuesto_anual.png" alt=""><figcaption><b>Compuesto</b> · {{periodos}} periodos, {{agrupacion}}</figcaption></figure>
+  </div>
+  <div class="ecuacion">Compuesto(<i>x</i>, <i>y</i>) = mediana { <i>I<sub>t</sub></i>(<i>x</i>, <i>y</i>) : CS⁺<sub><i>t</i></sub>(<i>x</i>, <i>y</i>) ≥ {{umbral_cs}} }
+    <span class="eq-nota">{{escenas_min}}–{{escenas_max}} escenas por ventana en 2024; la mediana ignora los valores extremos que dejan nubes y sombras</span></div>
+  <footer><span>CHROMA · PDI 2026 · Universidad Distrital</span><span class="num">5</span></footer>
+</section>
+
+<!-- 6 · SEGMENTACIÓN ------------------------------------------------------------------------------------->
+<section class="s">
+  <div class="k">05 · Segmentación por regiones</div>
+  <h2>Cuenca con marcadores y fusión por grafo convierten {{px_ventana}} píxeles en {{seg_objetos}} lotes</h2>
+  <div class="fila seg">
+    <figure><img src="img/segmentacion_objetos.png" alt=""><figcaption>Catatumbo A · lindero en amarillo</figcaption></figure>
+    <figure><img class="pix" src="img/segmentacion_detalle.png" alt=""><figcaption>Detalle a 10 m por píxel</figcaption></figure>
+    <div class="embudo">
+      <div class="paso"><span class="n num">{{seg_marcadores}}</span><span class="t">marcadores (mínimos separados ≥ {{seg_sep}} px)</span></div>
+      <div class="paso"><span class="n num">{{seg_cuencas}}</span><span class="t">cuencas sobre el gradiente multibanda</span></div>
+      <div class="paso"><span class="n num">{{seg_rag}}</span><span class="t">tras fusionar vecinas en el grafo</span></div>
+      <div class="paso fin"><span class="n num">{{seg_objetos}}</span><span class="t">lotes (los de &lt; {{seg_min}} px se absorben)</span></div>
+      <div class="ecuacion chica">unir (<i>i</i>, <i>j</i>) si ‖<i>μ<sub>i</sub></i> − <i>μ<sub>j</sub></i>‖<sub>2</sub> &lt; {{seg_umbral}}</div>
+    </div>
+  </div>
+  <p class="nota">En las {{n_ventanas}} ventanas: {{lotes_total}} lotes. El lote es la unidad de todo lo que sigue.</p>
+  <footer><span>CHROMA · PDI 2026 · Universidad Distrital</span><span class="num">6</span></footer>
+</section>
+
+<!-- 7 · FOURIER ------------------------------------------------------------------------------------------>
+<section class="s">
+  <div class="k">06 · Frecuencia · teorema de muestreo</div>
+  <h2>Con píxel de {{res_s2}} m el periodo más corto es de {{periodo_min}} m: el surco no está en la imagen, y a {{pixel_hr}} m tampoco la planta</h2>
+  <div class="fila fourier">
+    <figure><img src="img/fourier_espectro.png" alt=""><figcaption>Espectro del NDVI ({{fourier_recorte}} px, ventana de Hann): el borde es Nyquist</figcaption></figure>
+    <div class="nyq">
+      <div class="ecuacion"><i>f</i><sub>máx</sub> = 1 / (2 Δ<i>x</i>) &nbsp;⇒&nbsp; periodo mínimo = 2 Δ<i>x</i></div>
+      <div class="cifras3">
+        <div><span class="n num">{{periodo_min}}<small> m</small></span><span class="t">periodo mínimo<br>Sentinel-2, Δ<i>x</i> = {{res_s2}}&nbsp;m</span></div>
+        <div><span class="n num">{{periodo_hr}}<small> m</small></span><span class="t">periodo mínimo<br>Esri, Δ<i>x</i> ≈ {{pixel_hr}}&nbsp;m</span></div>
+        <div class="ac"><span class="n num">≈&#8239;{{periodo_surco}}<small> m</small></span><span class="t">separación<br>entre plantas</span></div>
+      </div>
+      <p>El surco queda {{veces_nyq}} veces por debajo del límite de Sentinel-2 ({{nyq_ciclos}} ciclos/m). Incluso a {{pixel_hr}}&nbsp;m, una planta por metro cae por debajo de Nyquist: no se cuentan plantas, se mide el <b>grano</b> de la textura de cada lote.</p>
+    </div>
+  </div>
+  <footer><span>CHROMA · PDI 2026 · Universidad Distrital</span><span class="num">7</span></footer>
+</section>
+
+<!-- 8 · PLANTILLA ---------------------------------------------------------------------------------------->
+<section class="s">
+  <div class="k">07 · Correspondencia con plantilla</div>
+  <h2>Contar copas con una plantilla de «sombrero mexicano» separa la textura fina sin ningún modelo: AUC {{auc_pl}}</h2>
+  <div class="fila plantilla">
+    <figure>
+      <div class="par">
+        <div><img src="img/plantilla_fina.png" alt=""><div class="etq">Leído «textura fina»</div></div>
+        <div><img src="img/plantilla_liso.png" alt=""><div class="etq">Leído «abierto liso»</div></div>
+      </div>
+      <figcaption>Cauca A, imagen de 0,6 m. Círculos: máximos de correlación con la plantilla (copas). Imagen © Esri, Maxar, Earthstar Geographics</figcaption>
+    </figure>
+    <div class="lado">
+      <div class="ecuacion chica">γ = Σ(<i>f</i> − <i>f̄</i>)(<i>t</i> − <i>t̄</i>) / √(Σ(<i>f</i> − <i>f̄</i>)² Σ(<i>t</i> − <i>t̄</i>)²)</div>
+      <div class="kv"><span>Copas por hectárea, solas</span><b class="num">AUC {{auc_pl}}</b></div>
+      <div class="kv"><span>Binario, sin → con plantilla</span><b class="num">{{pl_bin_base}} → {{pl_bin_con}}</b></div>
+      <div class="kv"><span>Cuatro clases, sin → con</span><b class="num">{{pl_4c_base}} → {{pl_4c_con}}</b></div>
+      <p>Un solo número interpretable casi iguala al modelo completo; añadido a él, la mejora es marginal. Detecta el grano de la textura, no plantas.</p>
+    </div>
+  </div>
+  <footer><span>CHROMA · PDI 2026 · Universidad Distrital</span><span class="num">8</span></footer>
+</section>
+
+<!-- 9 · REFERENCIA HUMANA -------------------------------------------------------------------------------->
+<section class="s">
+  <div class="k">08 · La referencia</div>
+  <h2>Tres personas leyeron los lotes a ciegas y coincidieron con κ = {{kappa}}: ese acuerdo es el techo de cualquier modelo</h2>
+  <div class="fila referencia">
+    <figure><img src="img/etiquetado_mapas.png" alt=""><figcaption>Herramienta de lectura: el mismo lote a 10 m (falso color) y a 0,6 m. Imagen © Esri, Maxar, Earthstar Geographics</figcaption></figure>
+    <div class="lado">
+      <div class="cifras2">
+        <div><span class="n num">{{lecturas}}</span><span class="t">lecturas</span></div>
+        <div><span class="n num">{{lotes_etiq}}</span><span class="t">lotes</span></div>
+        <div><span class="n num">{{pares}}</span><span class="t">pares dobles</span></div>
+      </div>
+      <div class="graf">{{svg_kappa}}</div>
+      <div class="ecuacion chica">κ = (<i>p</i><sub>o</sub> − <i>p</i><sub>e</sub>) / (1 − <i>p</i><sub>e</sub>) &nbsp;·&nbsp; acuerdo observado {{acuerdo}}</div>
+      <p>Las clases son puntos de un continuo y no hubo calibración ni arbitraje entre lectores.</p>
+    </div>
+  </div>
+  <footer><span>CHROMA · PDI 2026 · Universidad Distrital</span><span class="num">9</span></footer>
+</section>
+
+<!-- 10 · PROTOCOLO --------------------------------------------------------------------------------------->
+<section class="s">
+  <div class="k">09 · Protocolo de validación</div>
+  <h2>El modelo se congeló antes de ver la prueba y se midió en {{n_prueba}} ventanas de regiones que nunca vio</h2>
+  <div class="protocolo">
+    <div class="caja">
+      <div class="ct">Ajuste</div>
+      <div class="n num">{{v0_lotes}}<small> lotes</small></div>
+      <p>{{v0_ventanas}}</p>
+      <p class="sec">Validación cruzada por bloques de 1&nbsp;km: F1&nbsp;macro <b class="num">{{cv_f1}}</b></p>
+    </div>
+    <div class="flecha">→</div>
+    <div class="caja central">
+      <div class="ct">Modelo {{v0_nombre}} congelado</div>
+      <div class="n num">{{v0_rasgos}}<small> rasgos</small></div>
+      <p>{{v0_modelo}}; temperatura {{v0_temp}}; «incierto» si&nbsp;p&nbsp;&lt;&nbsp;{{v0_umbral}}</p>
+      <p class="sec">Huella de las etiquetas <span class="mono">{{v0_huella}}</span> · {{v0_creado}}</p>
+    </div>
+    <div class="flecha">→</div>
+    <div class="caja">
+      <div class="ct">Prueba externa</div>
+      <div class="n num">{{pe_n}}<small> lotes</small></div>
+      <p>{{pe_ventanas}}</p>
+      <p class="sec">{{pe_n_etiq}} lecturas; sin reentrenar ni ajustar umbrales</p>
+    </div>
+  </div>
+  <div class="tres-h">
+    <div><h3>Región fuera</h3><p>Se entrena sin una región y se prueba en ella: {{n_regiones}} rotaciones, {{bin_lotes}} lotes.</p></div>
+    <div><h3>Referencia trivial</h3><p>Responder siempre la clase más frecuente. Toda cifra se compara con ella.</p></div>
+    <div><h3>Techo humano</h3><p>El acuerdo entre personas (κ = {{kappa}}) acota lo que un modelo puede alcanzar.</p></div>
+  </div>
+  <footer><span>CHROMA · PDI 2026 · Universidad Distrital</span><span class="num">10</span></footer>
+</section>
+
+<!-- 11 · LO QUE FUNCIONÓ --------------------------------------------------------------------------------->
+<section class="s">
+  <div class="k">10 · Lo que funcionó</div>
+  <h2>Como lista ordenada sí sirve: {{p10_n}} de los 10 primeros lotes tienen textura fina, frente a {{base_pct}} al azar</h2>
+  <div class="fila dos-graf">
+    <div class="panel">
+      <h3>Precisión entre los k lotes de mayor puntaje · prueba externa</h3>
+      {{svg_top}}
+      <p class="cap">De {{mejora_min}} a {{mejora_max}} veces la base. Con 10 lotes la cifra es frágil; la estable es la de 50 o 100 (≈ {{mejora_50}} veces).</p>
+    </div>
+    <div class="panel">
+      <h3>Textura fina frente al resto · AUC con la región fuera</h3>
+      {{svg_auc}}
+      <p class="cap">Media {{auc_medio}} (regresión logística, {{bin_lotes}} lotes con lectura concordante). Con solo los rasgos estables entre regiones, {{auc_estables}}: la señal que se transfiere es el grano.</p>
+    </div>
+  </div>
+  <footer><span>CHROMA · PDI 2026 · Universidad Distrital</span><span class="num">11</span></footer>
+</section>
+
+<!-- 12 · LO QUE NO --------------------------------------------------------------------------------------->
+<section class="s">
+  <div class="k">11 · Lo que no funcionó</div>
+  <h2>En cuatro clases, el modelo queda por debajo de la respuesta trivial en {{n_bajo_trivial}} de las {{n_prueba}} ventanas nuevas</h2>
+  <div class="fila nofun">
+    <div class="panel">
+      <h3>Exactitud por ventana de prueba <span class="ley"><i class="sw ac"></i>modelo <i class="sw gr"></i>trivial</span></h3>
+      {{svg_trivial}}
+    </div>
+    <div class="lado">
+      <div class="kv grande col"><span>F1 macro, del ajuste a la prueba</span><b class="num">{{cv_f1}} → {{pe_f1}}</b></div>
+      <ul class="razones">
+        <li><b>Clases desbalanceadas:</b> «{{clase_mayor}}» es el {{clase_mayor_pct}} de la prueba y la trivial es alta (global {{pe_trivial}}; modelo {{pe_exact}}).</li>
+        <li><b>Frontera continua:</b> copas ↔ textura fina concentra {{err_frontera}} de los {{err_total}} errores.</li>
+        <li><b>Clase no específica:</b> en los controles, falsas alarmas de textura fina en el {{fa_control}} de los lotes.</li>
+        <li><b>Referencia ruidosa:</b> κ entre personas {{kappa}}.</li>
+      </ul>
+    </div>
+  </div>
+  <footer><span>CHROMA · PDI 2026 · Universidad Distrital</span><span class="num">12</span></footer>
+</section>
+
+<!-- 13 · ALTERNATIVAS ------------------------------------------------------------------------------------>
+<section class="s">
+  <div class="k">12 · Alternativas probadas</div>
+  <h2>Probamos {{n_alt}} alternativas y ninguna movió las cuatro clases más allá del ruido: el límite es la referencia, no el modelo</h2>
+  <table class="alt">
+    <thead><tr><th>Alternativa</th><th>Resultado</th><th>Veredicto</th></tr></thead>
+    <tbody>{{tabla_alt}}</tbody>
+  </table>
+  <p class="nota">Base: bosque aleatorio, XGBoost y su ensamble con un perceptrón (el congelado). No comparar filas medidas con distintas ventanas.</p>
+  <footer><span>CHROMA · PDI 2026 · Universidad Distrital</span><span class="num">13</span></footer>
+</section>
+
+<!-- 14 · DEMOSTRACIÓN ------------------------------------------------------------------------------------>
+<section class="s">
+  <div class="k">13 · Demostración en vivo</div>
+  <h2>Una coordenada cualquiera atraviesa las {{n_etapas}} etapas y el modelo congelado en menos de dos minutos</h2>
+  <div class="fila demo">
+    <figure><img src="img/vivo.png" alt=""><figcaption>Pestaña «En vivo» de la aplicación</figcaption></figure>
+    <div class="lado">
+      <ol class="pasos">
+        <li><b>Pipeline de {{n_etapas}} etapas</b> sobre una zona de {{demo_km}}&nbsp;km: compuestos, segmentación, rasgos.</li>
+        <li><b>Imagen de {{pixel_hr}}&nbsp;m</b> de cada lote.</li>
+        <li><b>Textura de cada lote:</b> Fourier, GLCM, Gabor, plantilla de copas.</li>
+        <li><b>Clasificación</b> con el modelo {{v0_nombre}}, sin reentrenar.</li>
+      </ol>
+      <p>{{n_zonas_demo}} zonas preparadas; la más lenta tardó {{demo_max}}&nbsp;s. Están dentro de ventanas de ajuste: muestran el flujo, no miden rendimiento.</p>
+    </div>
+  </div>
+  <footer><span>CHROMA · PDI 2026 · Universidad Distrital</span><span class="num">14</span></footer>
+</section>
+
+<!-- 15 · LÍMITES ----------------------------------------------------------------------------------------->
+<section class="s">
+  <div class="k">14 · Límites y trabajo futuro</div>
+  <h2>Subir el acuerdo de la referencia es lo único que sube el techo; más modelos no</h2>
+  <div class="fila limites">
+    <div>
+      <h3>Límites</h3>
+      <ul>
+        <li>Sin verdad de terreno: se mide coincidencia con una lectura visual.</li>
+        <li>Referencia ruidosa: κ {{kappa}}, lectores = autores, sin arbitraje.</li>
+        <li>Clase no específica: falsas alarmas del {{fa_control}} en controles.</li>
+        <li>Imagen de 0,6 m de fecha desconocida; segmentación sin linderos reales.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Trabajo futuro</h3>
+      <ul>
+        <li>Calibrar a los lectores, arbitrar discordancias y sumar a un experto.</li>
+        <li>Una referencia de coca: polígonos SIMCI o visitas de campo.</li>
+        <li>Producto binario y ordenado: modelo lineal con pocos rasgos estables.</li>
+        <li>Más regiones antes que más lotes: la curva de aprendizaje es plana.</li>
+      </ul>
+    </div>
+  </div>
+  <footer><span>CHROMA · PDI 2026 · Universidad Distrital</span><span class="num">15</span></footer>
+</section>
+
+<!-- 16 · CIERRE ------------------------------------------------------------------------------------------>
+<section class="s cierre">
+  <div class="k">Cierre</div>
+  <h2 class="mensaje">El valor de CHROMA es ordenar miles de lotes para que un experto revise primero los que más se parecen a la textura fina</h2>
+  <div class="cierre-cifras">
+    <div><span class="n num">{{lotes_total}}</span><span class="t">lotes segmentados en {{n_ventanas}} ventanas</span></div>
+    <div><span class="n num">{{p10_n}}<small>/10</small></span><span class="t">primeros con textura fina, frente a {{base_pct}} al azar</span></div>
+    <div><span class="n num">{{auc_medio}}</span><span class="t">AUC en regiones no vistas</span></div>
+  </div>
+  <div class="enlaces">
+    <div><span>Aplicación</span>helmut-chs--pdi-coca.us-east.modal.run</div>
+    <div><span>Código</span>github.com/HCHAPS404/CHROMA</div>
+  </div>
+  <footer><span>Helmut Chaparro Sandoval · Diego Alejandro Molano Bayona · Daniel Andrés López Parra</span><span class="num">16</span></footer>
+</section>
+
+<!-- 17 · ANEXO: PROPUESTA FRENTE A ENTREGADO ------------------------------------------------------------->
+<section class="s anexo">
+  <div class="k">Anexo · Propuesta v3 frente a lo entregado</div>
+  <h2>Se cumplió el diseño de validación; cambiaron la referencia y el entregable, y la hipótesis de la serie temporal no se sostuvo</h2>
+  <table class="pe">
+    <thead><tr><th>Tema</th><th>Propuesta aprobada (v3)</th><th>Entregado</th></tr></thead>
+    <tbody>
+      <tr><td>Ventanas</td><td>6 de 5 × 5 km en 3 regiones</td><td>{{n_ventanas}}: {{n_coca}} en {{n_regiones_coca}} regiones con coca y {{n_controles}} controles; {{n_prueba}} solo para prueba</td></tr>
+      <tr><td>Referencia</td><td>1.800 objetos; 20 % con doble lectura; κ&nbsp;≥&nbsp;0,6</td><td>{{lecturas}} lecturas de {{lotes_etiq}} lotes; {{pares}} pares; κ {{kappa}}</td></tr>
+      <tr><td>Clases</td><td>Bloque, mixto denso, mosaico compatible, incierto</td><td>Cuatro texturas visuales + incierto (leyenda redefinida por textura)</td></tr>
+      <tr><td>Métodos</td><td>Reglas, bosque aleatorio, XGBoost, perceptrón, ResNet-18</td><td>Los cinco, más transformer temporal, ensamble y modelo lineal</td></tr>
+      <tr><td>Generalización</td><td>Región fuera y curva de aprendizaje</td><td>Ambas, más prueba externa con modelo congelado</td></tr>
+      <tr><td>H1 · serie y radar</td><td>Mejoran la clase compatible</td><td>No se sostuvo: la fenología empeora el resultado</td></tr>
+      <tr><td>H2 · cambio de región</td><td>El desempeño cae y se mide</td><td>Se sostuvo: F1 {{cv_f1}} → {{pe_f1}}</td></tr>
+      <tr><td>H3 · árboles frente a red</td><td>Igualan o superan a la red</td><td>Se sostuvo: las redes quedaron por debajo</td></tr>
+      <tr><td>Entregable</td><td>Script e informe; control en MATLAB</td><td>Aplicación web con análisis en vivo, informe, guía; control entre dos librerías de Python</td></tr>
+    </tbody>
+  </table>
+  <footer><span>Fuente: Propuesta_PDI_2026_v3 · PLAN.md · ESTADO.md</span><span class="num">17</span></footer>
+</section>
+
+</body>
+</html>

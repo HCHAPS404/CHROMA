@@ -1,0 +1,475 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>CHROMA · sustentación</title>
+<!-- Plantilla: los marcadores {{...}} los rellena construir.py. No editar index.html a mano. -->
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<!-- 1 · PORTADA ------------------------------------------------------------------------------------------>
+<section class="s portada">
+  <div class="izq">
+    <div class="k">Procesamiento Digital de Imágenes · Proyecto final</div>
+    <h1>CHROMA</h1>
+    <p class="sub">Textura de lotes agropecuarios en imagen satelital, para decidir qué revisar primero</p>
+    <div class="autores">
+      <div>Helmut Chaparro Sandoval</div>
+      <div>Diego Alejandro Molano Bayona</div>
+      <div>Daniel Andrés López Parra</div>
+    </div>
+    <div class="inst">Universidad Distrital Francisco José de Caldas · Bogotá, 1 de diciembre de 2026</div>
+  </div>
+  <figure class="der">
+    <img src="img/segmentacion_objetos.png" alt="">
+    <figcaption>Catatumbo A (Tibú) · compuesto Sentinel-2 de 2024 · 458 lotes segmentados</figcaption>
+  </figure>
+</section>
+
+<!-- 2 · PROBLEMA ----------------------------------------------------------------------------------------->
+<section class="s">
+  <div class="k">01 · El problema</div>
+  <h2>Describimos la textura de cada lote; «textura fina» es una apariencia compatible con coca, no una detección</h2>
+  <div class="fila problema">
+    <div class="fotos">
+      <div class="tira">
+        <img src="img/planta_1.jpg" alt=""><img src="img/planta_2.jpg" alt=""><img src="img/planta_3.jpg" alt="">
+      </div>
+      <p class="cap">La planta es un arbusto: desde el satélite no se ve la especie, solo cómo se agrupan las copas en el lote. Fotos: GBIF/iNaturalist.</p>
+    </div>
+    <div class="tres">
+      <div class="punto"><h3>Qué hacemos</h3><p>Dividir la imagen en lotes y clasificar la textura de cada uno en cuatro clases visuales: ordenado, abierto liso, copas mezcladas y textura fina.</p></div>
+      <div class="punto"><h3>Qué no afirmamos</h3><p>Que un lote con textura fina tenga coca. Esa textura también aparece en los municipios de control.</p></div>
+      <div class="punto"><h3>Sin verdad de terreno</h3><p>La referencia son lecturas visuales de tres personas. Ninguna cifra de esta exposición mide detección de coca.</p></div>
+    </div>
+  </div>
+  <footer><span>CHROMA · PDI 2026 · Universidad Distrital</span><span class="num">2</span></footer>
+</section>
+
+<!-- 3 · ÁREA DE ESTUDIO ---------------------------------------------------------------------------------->
+<section class="s">
+  <div class="k">02 · Área de estudio</div>
+  <h2>8 ventanas de 5 × 5 km: 4 para ajustar el modelo y 4, en regiones que no vio, para probarlo</h2>
+  <div class="fila area">
+    <figure class="mapa">
+      <svg viewBox="0 0 640 760" width="640" height="760" xmlns="http://www.w3.org/2000/svg">
+<defs><clipPath id="marco"><rect width="640" height="760"/></clipPath></defs><g clip-path="url(#marco)">
+<path d="M1191.6,2057.7 L1179.4,2032.6 L1198.9,2011.7 L1173.3,1981.6 L1138.7,1957.2 L1093.2,1928.9 L1076.8,1930.2 L1032.5,1896.0 L1003.8,1900.7 L1062.7,1840.5 L1112.6,1797.6 L1142.3,1779.6 L1179.5,1755.2 L1180.4,1719.9 L1158.2,1694.4 L1136.3,1702.9 L1145.0,1677.4 L1151.0,1651.3 L1151.0,1627.0 L1135.1,1619.0 L1118.5,1626.1 L1102.1,1624.1 L1096.9,1607.1 L1092.8,1566.6 L1084.5,1553.4 L1054.7,1541.5 L1036.6,1550.1 L990.0,1541.7 L992.9,1481.7 L979.9,1457.1 L993.7,1448.0 L989.4,1422.8 L1001.5,1403.4 L1009.4,1368.6 L998.9,1341.2 L974.8,1328.7 L970.1,1311.3 L976.6,1285.8 L891.8,1284.0 L874.8,1232.5 L887.7,1231.8 L887.2,1212.7 L878.5,1199.8 L876.6,1174.3 L850.9,1161.2 L823.1,1161.6 L804.8,1148.8 L775.0,1140.0 L757.6,1123.5 L708.1,1116.2 L660.1,1076.6 L663.7,1047.0 L658.3,1030.0 L663.0,996.9 L605.1,1004.4 L581.9,1021.0 L543.2,1038.9 L533.4,1052.3 L510.6,1053.2 L477.8,1049.5 L452.8,1057.1 L432.7,1052.0 L435.7,984.9 L399.4,1011.0 L360.4,1009.8 L343.7,986.2 L314.4,983.7 L323.7,964.7 L299.2,937.8 L280.8,898.0 L292.5,890.0 L292.4,871.3 L319.1,858.5 L314.7,834.6 L326.0,819.3 L329.2,798.6 L379.7,768.6 L415.9,760.1 L421.9,753.4 L461.7,755.5 L481.5,634.3 L482.6,615.2 L475.7,589.9 L456.1,573.8 L456.3,541.7 L481.2,534.4 L490.0,539.0 L491.5,522.0 L465.6,517.5 L465.1,489.8 L551.2,490.8 L565.8,475.6 L578.0,489.6 L586.7,515.6 L595.0,510.2 L619.3,533.6 L653.7,530.7 L662.2,517.2 L695.1,506.9 L713.3,499.6 L718.4,480.9 L750.0,468.3 L747.6,459.0 L710.2,455.2 L704.0,427.4 L705.8,397.8 L686.0,386.3 L694.3,382.3 L727.0,387.9 L762.2,399.0 L774.9,388.5 L806.7,381.7 L856.1,365.1 L872.3,348.3 L866.4,335.8 L889.4,333.8 L899.7,344.0 L893.9,363.4 L909.1,370.1 L919.2,390.7 L907.0,406.2 L900.0,443.8 L911.3,466.2 L914.5,486.6 L941.7,507.4 L963.3,509.5 L968.2,500.9 L982.2,499.0 L1002.2,491.2 L1016.6,479.5 L1041.0,483.2 L1051.7,481.6 L1075.8,485.3 L1079.8,476.2 L1072.3,467.5 L1076.8,454.7 L1094.6,458.6 L1115.5,454.1 L1140.8,463.4 L1160.1,472.5 L1173.7,460.6 L1183.6,462.4 L1189.6,474.9 L1210.8,471.7 L1227.7,454.9 L1241.3,422.4 L1267.4,381.9 L1282.5,379.8 L1293.4,404.3 L1318.2,481.6 L1341.8,488.9 L1343.0,519.4 L1309.8,555.7 L1323.5,569.0 L1401.6,576.0 L1403.2,620.3 L1436.8,591.3 L1492.4,607.2 L1565.8,634.1 L1587.4,660.0 L1580.1,684.5 L1631.5,670.9 L1717.5,694.3 L1783.5,692.5 L1848.8,729.1 L1905.3,778.6 L1939.3,791.3 L1977.1,793.1 L1993.1,807.1 L2008.1,863.3 L2015.4,890.0 L1997.8,963.1 L1975.3,991.9 L1913.1,1053.4 L1884.9,1103.4 L1852.2,1141.7 L1841.2,1142.5 L1828.8,1175.1 L1831.9,1257.8 L1819.6,1326.0 L1814.9,1355.1 L1801.0,1372.5 L1793.1,1431.6 L1748.3,1489.3 L1740.8,1534.9 L1705.0,1554.1 L1694.7,1580.5 L1646.7,1580.4 L1577.2,1597.4 L1546.1,1617.1 L1496.6,1630.0 L1444.6,1665.2 L1407.2,1709.0 L1400.7,1742.0 L1408.1,1766.4 L1399.8,1811.0 L1389.8,1832.6 L1358.9,1856.9 L1309.9,1934.7 L1271.1,1969.7 L1241.0,1990.4 L1220.9,2032.4 L1191.6,2057.7 Z" fill="#0f1726" stroke="#1e293b" stroke-width="1.5"/>
+<path d="M461.7,755.5 L421.9,753.4 L415.9,760.1 L379.7,768.6 L329.2,798.6 L326.0,819.3 L314.7,834.6 L319.1,858.5 L292.4,871.3 L292.5,890.0 L280.8,898.0 L299.2,937.8 L323.7,964.7 L314.4,983.7 L343.7,986.2 L360.4,1009.8 L399.4,1011.0 L435.7,984.9 L432.7,1052.0 L452.8,1057.1 L477.8,1049.5 L516.0,1120.6 L506.5,1135.6 L504.3,1166.6 L503.4,1204.2 L486.2,1226.3 L494.1,1242.7 L483.9,1257.5 L502.9,1294.7 L475.1,1342.4 L463.2,1365.0 L440.5,1376.3 L396.2,1350.9 L392.4,1332.8 L304.8,1288.4 L225.5,1240.1 L191.5,1212.9 L173.1,1176.4 L180.4,1163.6 L143.0,1105.7 L99.4,1024.1 L57.7,936.2 L39.6,916.0 L25.7,883.5 L-8.6,854.6 L-40.1,836.7 L-25.8,817.0 L-47.2,774.9 L-33.5,743.9 L1.7,716.0 L7.0,734.4 L-5.6,744.9 L-4.4,761.1 L13.8,757.6 L31.7,762.4 L50.2,784.7 L75.2,766.5 L83.6,736.7 L110.7,698.3 L163.8,680.8 L212.0,634.6 L225.7,605.9 L219.6,572.3 L231.3,568.1 L260.7,589.0 L274.8,609.9 L295.3,621.3 L321.3,667.6 L354.2,673.1 L378.6,661.5 L394.5,669.1 L421.0,665.3 L454.9,686.0 L426.4,731.0 L439.6,732.0 L461.7,755.5 Z" fill="#0f1726" stroke="#1e293b" stroke-width="1.5"/>
+<path d="M132.1,182.5 L126.7,188.9 L137.0,215.0 L128.6,228.1 L114.4,224.9 L108.7,246.4 L94.0,233.6 L84.5,209.8 L95.4,198.0 L84.2,195.0 L76.0,180.4 L54.0,168.1 L34.7,170.9 L25.7,186.3 L7.8,197.4 L-1.8,198.9 L-6.1,208.1 L15.0,232.1 L2.9,237.7 L-3.5,244.3 L-24.1,246.5 L-31.7,220.1 L-37.5,227.7 L-52.0,225.1 L-60.9,207.3 L-79.1,204.3 L-90.5,199.2 L-109.5,199.2 L-110.9,208.8 L-115.9,202.1 L-113.6,193.4 L-109.9,184.4 L-111.6,176.4 L-105.0,171.2 L-114.2,164.6 L-114.5,146.8 L-97.4,142.9 L-81.5,158.7 L-82.4,168.1 L-64.8,170.1 L-60.6,166.5 L-48.5,177.4 L-26.7,174.2 L-7.9,163.0 L18.9,154.1 L34.0,140.9 L58.4,143.5 L56.7,147.8 L81.4,149.3 L101.0,157.0 L115.4,170.3 L132.1,182.5 Z" fill="#0f1726" stroke="#1e293b" stroke-width="1.5"/>
+<path d="M866.4,335.8 L872.3,348.3 L856.1,365.1 L806.7,381.7 L774.9,388.5 L762.2,399.0 L727.0,387.9 L694.3,382.3 L686.0,386.3 L705.8,397.8 L704.0,427.4 L710.2,455.2 L747.6,459.0 L750.0,468.3 L718.4,480.9 L713.3,499.6 L695.1,506.9 L662.2,517.2 L653.7,530.7 L619.3,533.6 L595.0,510.2 L581.5,466.1 L569.8,450.7 L553.7,440.9 L576.1,419.0 L574.6,409.1 L562.1,395.9 L553.2,366.6 L556.6,334.9 L566.5,320.0 L574.4,296.2 L558.8,288.7 L533.6,293.7 L501.8,291.3 L484.0,296.1 L452.9,258.0 L427.2,252.4 L370.4,256.6 L359.8,241.2 L349.0,237.6 L347.4,228.3 L352.7,212.0 L349.2,194.2 L339.4,184.5 L333.8,164.1 L310.9,161.2 L323.2,135.4 L328.6,103.8 L341.4,87.4 L358.5,74.7 L369.8,52.6 L398.1,45.2 L396.9,55.7 L370.9,60.8 L385.4,80.9 L384.8,104.0 L365.3,129.7 L382.1,164.7 L401.1,161.8 L411.0,129.9 L397.3,114.4 L395.1,80.9 L450.1,62.9 L444.0,42.1 L459.5,28.2 L475.3,59.2 L506.3,59.9 L535.0,84.6 L536.8,99.2 L576.4,99.6 L623.7,95.1 L649.0,114.8 L682.7,120.3 L707.5,106.5 L708.0,95.4 L762.8,92.7 L815.7,92.1 L778.2,105.2 L793.3,126.0 L828.6,129.3 L862.1,151.1 L869.2,186.5 L892.2,185.5 L909.5,195.9 L874.5,221.8 L870.6,237.9 L885.8,254.3 L874.8,262.6 L847.6,269.7 L848.5,290.1 L836.5,302.3 L866.4,335.8 Z" fill="#0f1726" stroke="#1e293b" stroke-width="1.5"/>
+<path d="M219.6,572.3 L225.7,605.9 L212.0,634.6 L163.8,680.8 L110.7,698.3 L83.6,736.7 L75.2,766.5 L50.2,784.7 L31.7,762.4 L13.8,757.6 L-4.4,761.1 L-5.6,744.9 L7.0,734.4 L1.7,716.0 L25.3,683.0 L15.7,663.7 L-1.2,684.2 L-27.6,664.9 L-18.7,652.4 L-26.1,612.3 L-10.7,605.6 L-2.5,578.1 L14.2,549.7 L11.1,531.6 L35.3,522.1 L65.7,504.6 L109.9,529.8 L118.1,529.1 L128.9,548.1 L166.4,554.2 L178.9,547.2 L200.6,561.8 L219.6,572.3 Z" fill="#0f1726" stroke="#1e293b" stroke-width="1.5"/>
+<path d="M595.0,510.2 L586.7,515.6 L578.0,489.6 L565.8,475.6 L551.2,490.8 L465.1,489.8 L465.6,517.5 L491.5,522.0 L490.0,539.0 L481.2,534.4 L456.3,541.7 L456.1,573.8 L475.7,589.9 L482.6,615.2 L481.5,634.3 L461.7,755.5 L439.6,732.0 L426.4,731.0 L454.9,686.0 L421.0,665.3 L394.5,669.1 L378.6,661.5 L354.2,673.1 L321.3,667.6 L295.3,621.3 L274.8,609.9 L260.7,589.0 L231.3,568.1 L219.6,572.3 L200.6,561.8 L178.9,547.2 L166.4,554.2 L128.9,548.1 L118.1,529.1 L109.9,529.8 L65.7,504.6 L59.7,490.8 L76.2,487.5 L74.2,465.4 L84.6,449.4 L106.5,446.4 L125.1,418.7 L142.0,395.5 L125.7,385.0 L134.1,359.3 L124.1,318.9 L133.6,307.3 L126.6,269.9 L108.7,246.4 L114.4,224.9 L128.6,228.1 L137.0,215.0 L126.7,188.9 L132.1,182.5 L154.9,183.9 L188.0,153.0 L206.2,148.3 L206.7,133.7 L214.8,96.4 L240.2,75.9 L268.0,75.0 L271.5,65.8 L306.1,69.5 L340.9,47.2 L358.1,37.3 L379.5,16.0 L395.1,18.7 L406.7,30.4 L398.1,45.2 L369.8,52.6 L358.5,74.7 L341.4,87.4 L328.6,103.8 L323.2,135.4 L310.9,161.2 L333.8,164.1 L339.4,184.5 L349.2,194.2 L352.7,212.0 L347.4,228.3 L349.0,237.6 L359.8,241.2 L370.4,256.6 L427.2,252.4 L452.9,258.0 L484.0,296.1 L501.8,291.3 L533.6,293.7 L558.8,288.7 L574.4,296.2 L566.5,320.0 L556.6,334.9 L553.2,366.6 L562.1,395.9 L574.6,409.1 L576.1,419.0 L553.7,440.9 L569.8,450.7 L581.5,466.1 L595.0,510.2 Z" fill="#172030" stroke="#475569" stroke-width="2"/>
+</g>
+<circle cx="328.0" cy="184.7" r="10" fill="#2dd4bf" stroke="#0b1220" stroke-width="3"/>
+<text x="346.0" y="206.7" font-size="24" fill="#e6ebf2" text-anchor="start" font-weight="500" >Catatumbo B</text>
+<circle cx="331.0" cy="179.0" r="10" fill="#2dd4bf" stroke="#0b1220" stroke-width="3"/>
+<text x="349.0" y="165.0" font-size="24" fill="#e6ebf2" text-anchor="start" font-weight="500" >Catatumbo A</text>
+<circle cx="174.2" cy="548.8" r="10" fill="#2dd4bf" stroke="#0b1220" stroke-width="3"/>
+<text x="192.2" y="558.8" font-size="24" fill="#e6ebf2" text-anchor="start" font-weight="500" >Putumayo A</text>
+<circle cx="300.1" cy="237.7" r="10" fill="#2dd4bf" stroke="#0b1220" stroke-width="3"/>
+<text x="318.1" y="247.7" font-size="24" fill="#e6ebf2" text-anchor="start" font-weight="500" >Control A</text>
+<circle cx="122.0" cy="492.2" r="9" fill="#0b1220" stroke="#e6ebf2" stroke-width="4"/>
+<text x="104.0" y="506.2" font-size="24" fill="#e6ebf2" text-anchor="end" font-weight="500" >Nariño A</text>
+<circle cx="154.3" cy="464.0" r="9" fill="#0b1220" stroke="#e6ebf2" stroke-width="4"/>
+<text x="136.3" y="458.0" font-size="24" fill="#e6ebf2" text-anchor="end" font-weight="500" >Cauca A</text>
+<circle cx="185.2" cy="481.6" r="9" fill="#0b1220" stroke="#e6ebf2" stroke-width="4"/>
+<text x="203.2" y="481.6" font-size="24" fill="#e6ebf2" text-anchor="start" font-weight="500" >Control B</text>
+<circle cx="329.7" cy="358.8" r="9" fill="#0b1220" stroke="#e6ebf2" stroke-width="4"/>
+<text x="347.7" y="368.8" font-size="24" fill="#e6ebf2" text-anchor="start" font-weight="500" >Control C</text>
+</svg>
+      <div class="leyenda"><span><i class="pt lleno"></i>Ajuste</span><span><i class="pt hueco"></i>Prueba externa</span></div>
+    </figure>
+    <div class="tabla-v">
+      <table class="tv">
+        <thead><tr><th>Ventana</th><th>Municipio</th><th>Rol</th><th class="r">Lotes</th></tr></thead>
+        <tbody><tr class="grupo ajuste"><td colspan="4">Ajuste</td></tr>
+<tr><td>Catatumbo A</td><td class="lugar">Tibú (Norte de Santander)</td><td class="rol">coca</td><td class="num r">458</td></tr>
+<tr><td>Catatumbo B</td><td class="lugar">Tibú occidental (Norte de Santander)</td><td class="rol">coca</td><td class="num r">512</td></tr>
+<tr><td>Putumayo A</td><td class="lugar">Puerto Asís (Putumayo)</td><td class="rol">coca</td><td class="num r">214</td></tr>
+<tr><td>Control A</td><td class="lugar">Sabana de Torres (Santander)</td><td class="rol">control</td><td class="num r">405</td></tr>
+<tr class="grupo prueba"><td colspan="4">Prueba externa</td></tr>
+<tr><td>Nariño A</td><td class="lugar">Cumbitara (Nariño)</td><td class="rol">coca</td><td class="num r">549</td></tr>
+<tr><td>Cauca A</td><td class="lugar">El Tambo sur (Cauca)</td><td class="rol">coca</td><td class="num r">634</td></tr>
+<tr><td>Control B</td><td class="lugar">Pitalito rural (Huila)</td><td class="rol">control</td><td class="num r">599</td></tr>
+<tr><td>Control C</td><td class="lugar">Villanueva mixto (Casanare)</td><td class="rol">control</td><td class="num r">188</td></tr></tbody>
+      </table>
+      <p class="cap">Rol según el censo de coca 2024: «control» = municipio sin coca registrada (presunto; falta confirmar en la tabla municipal). Contorno: Natural Earth.</p>
+    </div>
+  </div>
+  <footer><span>CHROMA · PDI 2026 · Universidad Distrital</span><span class="num">3</span></footer>
+</section>
+
+<!-- 4 · FLUJO -------------------------------------------------------------------------------------------->
+<section class="s">
+  <div class="k">03 · Cómo funciona</div>
+  <h2>22 etapas en seis bloques; desde la segmentación todo se mide por lote, no por píxel</h2>
+  <div class="flujo"><div class="bloque"><div class="bn num">1</div><h3>Adquisición</h3><div class="bc">3 etapas</div><ul><li><span class="num">01</span>Sentinel-2 crudo</li><li><span class="num">02</span>Nubes y compuestos</li><li><span class="num">07</span>Registro ORB + RANSAC</li></ul></div>
+<div class="bloque"><div class="bn num">2</div><h3>Realce y filtrado</h3><div class="bc">3 etapas</div><ul><li><span class="num">03</span>Remuestreo y aliasing</li><li><span class="num">04</span>Realce de contraste</li><li><span class="num">05</span>Ruido: mediana, Lee</li></ul></div>
+<div class="bloque"><div class="bn num">3</div><h3>Índices</h3><div class="bc">2 etapas</div><ul><li><span class="num">06</span>Índices y fenología</li><li><span class="num">17</span>Desmezcla espectral</li></ul></div>
+<div class="bloque lote"><div class="bn num">4</div><h3>Segmentación en lotes</h3><div class="bc">6 etapas</div><ul><li><span class="num">08</span>Umbral de Otsu</li><li><span class="num">09</span>Bordes: Sobel, Canny</li><li><span class="num">10</span>Morfología</li><li><span class="num">11</span>Cuenca + grafo RAG</li><li><span class="num">12</span>Poligonización</li><li><span class="num">15</span>Capa 1: terreno</li></ul></div>
+<div class="bloque lote"><div class="bn num">5</div><h3>Rasgos por lote</h3><div class="bc">5 etapas</div><ul><li><span class="num">13</span>Forma y momentos</li><li><span class="num">14</span>Hough: linderos</li><li><span class="num">16</span>Textura GLCM</li><li><span class="num">18</span>Fourier y Nyquist</li><li><span class="num">19</span>Embedding y grupos</li></ul></div>
+<div class="bloque lote"><div class="bn num">6</div><h3>Clasificación y salida</h3><div class="bc">3 etapas</div><ul><li><span class="num">20</span>Índice heurístico</li><li><span class="num">21</span>Ocultamiento</li><li><span class="num">22</span>Calor y núcleos</li></ul></div></div>
+  <p class="nota">Cada etapa deja su imagen, sus parámetros y sus métricas en un manifiesto; mover la ventana no toca el código.</p>
+  <footer><span>CHROMA · PDI 2026 · Universidad Distrital</span><span class="num">4</span></footer>
+</section>
+
+<!-- 5 · COMPUESTOS --------------------------------------------------------------------------------------->
+<section class="s">
+  <div class="k">04 · Adquisición · filtro de orden en el tiempo</div>
+  <h2>La mediana de las escenas enmascaradas píxel a píxel convierte un cielo nublado en una imagen usable</h2>
+  <div class="trio">
+    <figure><img src="img/compuestos_crudo.png" alt=""><figcaption><b>Escena cruda</b> · 2024-02-17 · 37 % nubosa</figcaption></figure>
+    <div class="flecha">→</div>
+    <figure><img src="img/adquisicion_cloud_score.png" alt=""><figcaption><b>Cloud Score+</b> · se descarta el píxel si &lt; 0,60</figcaption></figure>
+    <div class="flecha">→</div>
+    <figure><img src="img/compuestos_compuesto_anual.png" alt=""><figcaption><b>Compuesto</b> · 6 periodos, bimestral</figcaption></figure>
+  </div>
+  <div class="ecuacion">Compuesto(<i>x</i>, <i>y</i>) = mediana { <i>I<sub>t</sub></i>(<i>x</i>, <i>y</i>) : CS⁺<sub><i>t</i></sub>(<i>x</i>, <i>y</i>) ≥ 0,60 }
+    <span class="eq-nota">72–148 escenas por ventana en 2024; la mediana ignora los valores extremos que dejan nubes y sombras</span></div>
+  <footer><span>CHROMA · PDI 2026 · Universidad Distrital</span><span class="num">5</span></footer>
+</section>
+
+<!-- 6 · SEGMENTACIÓN ------------------------------------------------------------------------------------->
+<section class="s">
+  <div class="k">05 · Segmentación por regiones</div>
+  <h2>Cuenca con marcadores y fusión por grafo convierten 250.000 píxeles en 458 lotes</h2>
+  <div class="fila seg">
+    <figure><img src="img/segmentacion_objetos.png" alt=""><figcaption>Catatumbo A · lindero en amarillo</figcaption></figure>
+    <figure><img class="pix" src="img/segmentacion_detalle.png" alt=""><figcaption>Detalle a 10 m por píxel</figcaption></figure>
+    <div class="embudo">
+      <div class="paso"><span class="n num">553</span><span class="t">marcadores (mínimos separados ≥ 6 px)</span></div>
+      <div class="paso"><span class="n num">560</span><span class="t">cuencas sobre el gradiente multibanda</span></div>
+      <div class="paso"><span class="n num">468</span><span class="t">tras fusionar vecinas en el grafo</span></div>
+      <div class="paso fin"><span class="n num">458</span><span class="t">lotes (los de &lt; 25 px se absorben)</span></div>
+      <div class="ecuacion chica">unir (<i>i</i>, <i>j</i>) si ‖<i>μ<sub>i</sub></i> − <i>μ<sub>j</sub></i>‖<sub>2</sub> &lt; 0,12</div>
+    </div>
+  </div>
+  <p class="nota">En las 8 ventanas: 3.559 lotes. El lote es la unidad de todo lo que sigue.</p>
+  <footer><span>CHROMA · PDI 2026 · Universidad Distrital</span><span class="num">6</span></footer>
+</section>
+
+<!-- 7 · FOURIER ------------------------------------------------------------------------------------------>
+<section class="s">
+  <div class="k">06 · Frecuencia · teorema de muestreo</div>
+  <h2>Con píxel de 10 m el periodo más corto es de 20 m: el surco no está en la imagen, y a 0,6 m tampoco la planta</h2>
+  <div class="fila fourier">
+    <figure><img src="img/fourier_espectro.png" alt=""><figcaption>Espectro del NDVI (256 px, ventana de Hann): el borde es Nyquist</figcaption></figure>
+    <div class="nyq">
+      <div class="ecuacion"><i>f</i><sub>máx</sub> = 1 / (2 Δ<i>x</i>) &nbsp;⇒&nbsp; periodo mínimo = 2 Δ<i>x</i></div>
+      <div class="cifras3">
+        <div><span class="n num">20<small> m</small></span><span class="t">periodo mínimo<br>Sentinel-2, Δ<i>x</i> = 10&nbsp;m</span></div>
+        <div><span class="n num">1,2<small> m</small></span><span class="t">periodo mínimo<br>Esri, Δ<i>x</i> ≈ 0,6&nbsp;m</span></div>
+        <div class="ac"><span class="n num">≈&#8239;1<small> m</small></span><span class="t">separación<br>entre plantas</span></div>
+      </div>
+      <p>El surco queda 20 veces por debajo del límite de Sentinel-2 (0,05 ciclos/m). Incluso a 0,6&nbsp;m, una planta por metro cae por debajo de Nyquist: no se cuentan plantas, se mide el <b>grano</b> de la textura de cada lote.</p>
+    </div>
+  </div>
+  <footer><span>CHROMA · PDI 2026 · Universidad Distrital</span><span class="num">7</span></footer>
+</section>
+
+<!-- 8 · PLANTILLA ---------------------------------------------------------------------------------------->
+<section class="s">
+  <div class="k">07 · Correspondencia con plantilla</div>
+  <h2>Contar copas con una plantilla de «sombrero mexicano» separa la textura fina sin ningún modelo: AUC 0,74</h2>
+  <div class="fila plantilla">
+    <figure>
+      <div class="par">
+        <div><img src="img/plantilla_fina.png" alt=""><div class="etq">Leído «textura fina»</div></div>
+        <div><img src="img/plantilla_liso.png" alt=""><div class="etq">Leído «abierto liso»</div></div>
+      </div>
+      <figcaption>Cauca A, imagen de 0,6 m. Círculos: máximos de correlación con la plantilla (copas). Imagen © Esri, Maxar, Earthstar Geographics</figcaption>
+    </figure>
+    <div class="lado">
+      <div class="ecuacion chica">γ = Σ(<i>f</i> − <i>f̄</i>)(<i>t</i> − <i>t̄</i>) / √(Σ(<i>f</i> − <i>f̄</i>)² Σ(<i>t</i> − <i>t̄</i>)²)</div>
+      <div class="kv"><span>Copas por hectárea, solas</span><b class="num">AUC 0,74</b></div>
+      <div class="kv"><span>Binario, sin → con plantilla</span><b class="num">0,77 → 0,78</b></div>
+      <div class="kv"><span>Cuatro clases, sin → con</span><b class="num">0,42 → 0,42</b></div>
+      <p>Un solo número interpretable casi iguala al modelo completo; añadido a él, la mejora es marginal. Detecta el grano de la textura, no plantas.</p>
+    </div>
+  </div>
+  <footer><span>CHROMA · PDI 2026 · Universidad Distrital</span><span class="num">8</span></footer>
+</section>
+
+<!-- 9 · REFERENCIA HUMANA -------------------------------------------------------------------------------->
+<section class="s">
+  <div class="k">08 · La referencia</div>
+  <h2>Tres personas leyeron los lotes a ciegas y coincidieron con κ = 0,37: ese acuerdo es el techo de cualquier modelo</h2>
+  <div class="fila referencia">
+    <figure><img src="img/etiquetado_mapas.png" alt=""><figcaption>Herramienta de lectura: el mismo lote a 10 m (falso color) y a 0,6 m. Imagen © Esri, Maxar, Earthstar Geographics</figcaption></figure>
+    <div class="lado">
+      <div class="cifras2">
+        <div><span class="n num">2.908</span><span class="t">lecturas</span></div>
+        <div><span class="n num">1.488</span><span class="t">lotes</span></div>
+        <div><span class="n num">1.584</span><span class="t">pares dobles</span></div>
+      </div>
+      <div class="graf"><svg viewBox="0 0 900 340" width="900" height="340" xmlns="http://www.w3.org/2000/svg">
+<rect x="300" y="61.5" width="166.0" height="36.0" rx="4" fill="#2dd4bf"/>
+<text x="284.0" y="88.5" font-size="26" fill="#e6ebf2" text-anchor="end" font-weight="400" >Daniel – Diego</text>
+<text x="478.0" y="88.5" font-size="26" fill="#e6ebf2" text-anchor="start" font-weight="600" class="num">0,34</text>
+<rect x="300" y="124.5" width="190.1" height="36.0" rx="4" fill="#2dd4bf"/>
+<text x="284.0" y="151.5" font-size="26" fill="#e6ebf2" text-anchor="end" font-weight="400" >Daniel – Helmut</text>
+<text x="502.1" y="151.5" font-size="26" fill="#e6ebf2" text-anchor="start" font-weight="600" class="num">0,39</text>
+<rect x="300" y="187.5" width="131.2" height="36.0" rx="4" fill="#2dd4bf"/>
+<text x="284.0" y="214.5" font-size="26" fill="#e6ebf2" text-anchor="end" font-weight="400" >Diego – Helmut</text>
+<text x="443.2" y="214.5" font-size="26" fill="#e6ebf2" text-anchor="start" font-weight="600" class="num">0,27</text>
+<rect x="300" y="250.5" width="179.2" height="36.0" rx="4" fill="#64748b"/>
+<text x="284.0" y="277.5" font-size="26" fill="#a3afc2" text-anchor="end" font-weight="400" >Todas las parejas</text>
+<text x="491.2" y="277.5" font-size="26" fill="#e6ebf2" text-anchor="start" font-weight="600" class="num">0,37</text>
+<line x1="300" y1="300.0" x2="790" y2="300.0" stroke="#243044" stroke-width="2"/>
+<text x="300.0" y="332.0" font-size="22" fill="#6b778a" text-anchor="middle" font-weight="400" >0</text>
+<text x="545.0" y="332.0" font-size="22" fill="#6b778a" text-anchor="middle" font-weight="400" >0,5</text>
+<text x="790.0" y="332.0" font-size="22" fill="#6b778a" text-anchor="middle" font-weight="400" >1</text>
+<line x1="594.0" y1="38" x2="594.0" y2="300.0" stroke="#a3afc2" stroke-width="2" stroke-dasharray="6 6"/>
+<text x="594.0" y="28.0" font-size="24" fill="#a3afc2" text-anchor="middle" font-weight="400" >objetivo 0,6</text>
+</svg></div>
+      <div class="ecuacion chica">κ = (<i>p</i><sub>o</sub> − <i>p</i><sub>e</sub>) / (1 − <i>p</i><sub>e</sub>) &nbsp;·&nbsp; acuerdo observado 55 %</div>
+      <p>Las clases son puntos de un continuo y no hubo calibración ni arbitraje entre lectores.</p>
+    </div>
+  </div>
+  <footer><span>CHROMA · PDI 2026 · Universidad Distrital</span><span class="num">9</span></footer>
+</section>
+
+<!-- 10 · PROTOCOLO --------------------------------------------------------------------------------------->
+<section class="s">
+  <div class="k">09 · Protocolo de validación</div>
+  <h2>El modelo se congeló antes de ver la prueba y se midió en 4 ventanas de regiones que nunca vio</h2>
+  <div class="protocolo">
+    <div class="caja">
+      <div class="ct">Ajuste</div>
+      <div class="n num">445<small> lotes</small></div>
+      <p>Catatumbo A, Catatumbo B, Putumayo A, Control A</p>
+      <p class="sec">Validación cruzada por bloques de 1&nbsp;km: F1&nbsp;macro <b class="num">0,56</b></p>
+    </div>
+    <div class="flecha">→</div>
+    <div class="caja central">
+      <div class="ct">Modelo v0 congelado</div>
+      <div class="n num">176<small> rasgos</small></div>
+      <p>ensamble RF + XGBoost + MLP; temperatura 0,87; «incierto» si&nbsp;p&nbsp;&lt;&nbsp;0,40</p>
+      <p class="sec">Huella de las etiquetas <span class="mono">7c92d62d24e27cde</span> · 2026-12-01 01:01</p>
+    </div>
+    <div class="flecha">→</div>
+    <div class="caja">
+      <div class="ct">Prueba externa</div>
+      <div class="n num">661<small> lotes</small></div>
+      <p>Nariño A, Cauca A, Control B, Control C</p>
+      <p class="sec">1.824 lecturas; sin reentrenar ni ajustar umbrales</p>
+    </div>
+  </div>
+  <div class="tres-h">
+    <div><h3>Región fuera</h3><p>Se entrena sin una región y se prueba en ella: 5 rotaciones, 943 lotes.</p></div>
+    <div><h3>Referencia trivial</h3><p>Responder siempre la clase más frecuente. Toda cifra se compara con ella.</p></div>
+    <div><h3>Techo humano</h3><p>El acuerdo entre personas (κ = 0,37) acota lo que un modelo puede alcanzar.</p></div>
+  </div>
+  <footer><span>CHROMA · PDI 2026 · Universidad Distrital</span><span class="num">10</span></footer>
+</section>
+
+<!-- 11 · LO QUE FUNCIONÓ --------------------------------------------------------------------------------->
+<section class="s">
+  <div class="k">10 · Lo que funcionó</div>
+  <h2>Como lista ordenada sí sirve: 9 de los 10 primeros lotes tienen textura fina, frente a 31 % al azar</h2>
+  <div class="fila dos-graf">
+    <div class="panel">
+      <h3>Precisión entre los k lotes de mayor puntaje · prueba externa</h3>
+      <svg viewBox="0 0 820 520" width="820" height="520" xmlns="http://www.w3.org/2000/svg">
+<rect x="59.4" y="82.0" width="78.8" height="378.0" rx="4" fill="#2dd4bf"/>
+<text x="98.8" y="68.0" font-size="34" fill="#e6ebf2" text-anchor="middle" font-weight="600" >0,90</text>
+<text x="98.8" y="500.0" font-size="26" fill="#a3afc2" text-anchor="middle" font-weight="400" >k = 10</text>
+<rect x="216.9" y="191.2" width="78.8" height="268.8" rx="4" fill="#2dd4bf"/>
+<text x="256.2" y="177.2" font-size="34" fill="#e6ebf2" text-anchor="middle" font-weight="600" >0,64</text>
+<text x="256.2" y="500.0" font-size="26" fill="#a3afc2" text-anchor="middle" font-weight="400" >k = 25</text>
+<rect x="374.4" y="216.4" width="78.8" height="243.6" rx="4" fill="#2dd4bf"/>
+<text x="413.8" y="202.4" font-size="34" fill="#e6ebf2" text-anchor="middle" font-weight="600" >0,58</text>
+<text x="413.8" y="500.0" font-size="26" fill="#a3afc2" text-anchor="middle" font-weight="400" >k = 50</text>
+<rect x="531.9" y="245.8" width="78.8" height="214.2" rx="4" fill="#2dd4bf"/>
+<text x="571.2" y="231.8" font-size="34" fill="#e6ebf2" text-anchor="middle" font-weight="600" >0,51</text>
+<text x="571.2" y="500.0" font-size="26" fill="#a3afc2" text-anchor="middle" font-weight="400" >k = 100</text>
+<line x1="20" y1="460" x2="810" y2="460" stroke="#243044" stroke-width="2"/>
+<line x1="20" y1="329.1" x2="810" y2="329.1" stroke="#a3afc2" stroke-width="2" stroke-dasharray="6 6"/>
+<text x="810.0" y="315.1" font-size="24" fill="#a3afc2" text-anchor="end" font-weight="400" >al azar 0,31</text>
+</svg>
+      <p class="cap">De 1,6 a 2,9 veces la base. Con 10 lotes la cifra es frágil; la estable es la de 50 o 100 (≈ 1,9 veces).</p>
+    </div>
+    <div class="panel">
+      <h3>Textura fina frente al resto · AUC con la región fuera</h3>
+      <svg viewBox="0 0 820 420" width="820" height="420" xmlns="http://www.w3.org/2000/svg">
+<rect x="220" y="63.2" width="418.5" height="36.0" rx="4" fill="#2dd4bf"/>
+<text x="204.0" y="90.2" font-size="26" fill="#e6ebf2" text-anchor="end" font-weight="400" >Putumayo</text>
+<text x="650.5" y="90.2" font-size="26" fill="#e6ebf2" text-anchor="start" font-weight="600" class="num">0,85</text>
+<rect x="220" y="129.6" width="411.3" height="36.0" rx="4" fill="#2dd4bf"/>
+<text x="204.0" y="156.6" font-size="26" fill="#e6ebf2" text-anchor="end" font-weight="400" >Nariño</text>
+<text x="643.3" y="156.6" font-size="26" fill="#e6ebf2" text-anchor="start" font-weight="600" class="num">0,84</text>
+<rect x="220" y="196.0" width="410.4" height="36.0" rx="4" fill="#2dd4bf"/>
+<text x="204.0" y="223.0" font-size="26" fill="#e6ebf2" text-anchor="end" font-weight="400" >Cauca</text>
+<text x="642.4" y="223.0" font-size="26" fill="#e6ebf2" text-anchor="start" font-weight="600" class="num">0,84</text>
+<rect x="220" y="262.4" width="385.7" height="36.0" rx="4" fill="#2dd4bf"/>
+<text x="204.0" y="289.4" font-size="26" fill="#e6ebf2" text-anchor="end" font-weight="400" >Controles</text>
+<text x="617.7" y="289.4" font-size="26" fill="#e6ebf2" text-anchor="start" font-weight="600" class="num">0,79</text>
+<rect x="220" y="328.8" width="350.2" height="36.0" rx="4" fill="#2dd4bf"/>
+<text x="204.0" y="355.8" font-size="26" fill="#e6ebf2" text-anchor="end" font-weight="400" >Catatumbo</text>
+<text x="582.2" y="355.8" font-size="26" fill="#e6ebf2" text-anchor="start" font-weight="600" class="num">0,71</text>
+<line x1="220" y1="380.0" x2="710" y2="380.0" stroke="#243044" stroke-width="2"/>
+<text x="220.0" y="412.0" font-size="22" fill="#6b778a" text-anchor="middle" font-weight="400" >0</text>
+<text x="465.0" y="412.0" font-size="22" fill="#6b778a" text-anchor="middle" font-weight="400" >0,5</text>
+<text x="710.0" y="412.0" font-size="22" fill="#6b778a" text-anchor="middle" font-weight="400" >1</text>
+<line x1="465.0" y1="38" x2="465.0" y2="380.0" stroke="#a3afc2" stroke-width="2" stroke-dasharray="6 6"/>
+<text x="465.0" y="28.0" font-size="24" fill="#a3afc2" text-anchor="middle" font-weight="400" >azar 0,5</text>
+</svg>
+      <p class="cap">Media 0,81 (regresión logística, 943 lotes con lectura concordante). Con solo los rasgos estables entre regiones, 0,77: la señal que se transfiere es el grano.</p>
+    </div>
+  </div>
+  <footer><span>CHROMA · PDI 2026 · Universidad Distrital</span><span class="num">11</span></footer>
+</section>
+
+<!-- 12 · LO QUE NO --------------------------------------------------------------------------------------->
+<section class="s">
+  <div class="k">11 · Lo que no funcionó</div>
+  <h2>En cuatro clases, el modelo queda por debajo de la respuesta trivial en 2 de las 4 ventanas nuevas</h2>
+  <div class="fila nofun">
+    <div class="panel">
+      <h3>Exactitud por ventana de prueba <span class="ley"><i class="sw ac"></i>modelo <i class="sw gr"></i>trivial</span></h3>
+      <svg viewBox="0 0 1000 560" width="1000" height="560" xmlns="http://www.w3.org/2000/svg">
+<text x="212.0" y="82.8" font-size="28" fill="#e6ebf2" text-anchor="end" font-weight="400" >Nariño A</text>
+<rect x="230" y="40.8" width="288.9" height="30.0" rx="4" fill="#2dd4bf"/>
+<rect x="230" y="76.8" width="248.4" height="30.0" rx="4" fill="#64748b"/>
+<text x="528.9" y="64.8" font-size="22" fill="#e6ebf2" text-anchor="start" font-weight="600" >55,6 %</text>
+<text x="488.4" y="100.8" font-size="22" fill="#a3afc2" text-anchor="start" font-weight="400" >47,8 %</text>
+<text x="996.0" y="82.8" font-size="28" fill="#2dd4bf" text-anchor="end" font-weight="600" >+7,8 pts</text>
+<text x="212.0" y="210.2" font-size="28" fill="#e6ebf2" text-anchor="end" font-weight="400" >Cauca A</text>
+<rect x="230" y="168.2" width="279.3" height="30.0" rx="4" fill="#2dd4bf"/>
+<rect x="230" y="204.2" width="294.2" height="30.0" rx="4" fill="#64748b"/>
+<text x="519.3" y="192.2" font-size="22" fill="#e6ebf2" text-anchor="start" font-weight="600" >53,7 %</text>
+<text x="534.2" y="228.2" font-size="22" fill="#a3afc2" text-anchor="start" font-weight="400" >56,6 %</text>
+<text x="996.0" y="210.2" font-size="28" fill="#f5b84c" text-anchor="end" font-weight="600" >−2,9 pts</text>
+<text x="212.0" y="337.8" font-size="28" fill="#e6ebf2" text-anchor="end" font-weight="400" >Control B</text>
+<rect x="230" y="295.8" width="384.8" height="30.0" rx="4" fill="#2dd4bf"/>
+<rect x="230" y="331.8" width="397.8" height="30.0" rx="4" fill="#64748b"/>
+<text x="624.8" y="319.8" font-size="22" fill="#e6ebf2" text-anchor="start" font-weight="600" >74,0 %</text>
+<text x="637.8" y="355.8" font-size="22" fill="#a3afc2" text-anchor="start" font-weight="400" >76,5 %</text>
+<text x="996.0" y="337.8" font-size="28" fill="#f5b84c" text-anchor="end" font-weight="600" >−2,5 pts</text>
+<text x="212.0" y="465.2" font-size="28" fill="#e6ebf2" text-anchor="end" font-weight="400" >Control C</text>
+<rect x="230" y="423.2" width="215.8" height="30.0" rx="4" fill="#2dd4bf"/>
+<rect x="230" y="459.2" width="186.4" height="30.0" rx="4" fill="#64748b"/>
+<text x="455.8" y="447.2" font-size="22" fill="#e6ebf2" text-anchor="start" font-weight="600" >41,5 %</text>
+<text x="426.4" y="483.2" font-size="22" fill="#a3afc2" text-anchor="start" font-weight="400" >35,8 %</text>
+<text x="996.0" y="465.2" font-size="28" fill="#2dd4bf" text-anchor="end" font-weight="600" >+5,7 pts</text>
+<line x1="230" y1="520.0" x2="750" y2="520.0" stroke="#243044" stroke-width="2"/>
+</svg>
+    </div>
+    <div class="lado">
+      <div class="kv grande col"><span>F1 macro, del ajuste a la prueba</span><b class="num">0,56 → 0,43</b></div>
+      <ul class="razones">
+        <li><b>Clases desbalanceadas:</b> «copas mezcladas» es el 56 % de la prueba y la trivial es alta (global 56,1 %; modelo 58,4 %).</li>
+        <li><b>Frontera continua:</b> copas ↔ textura fina concentra 182 de los 275 errores.</li>
+        <li><b>Clase no específica:</b> en los controles, falsas alarmas de textura fina en el 17,6 % de los lotes.</li>
+        <li><b>Referencia ruidosa:</b> κ entre personas 0,37.</li>
+      </ul>
+    </div>
+  </div>
+  <footer><span>CHROMA · PDI 2026 · Universidad Distrital</span><span class="num">12</span></footer>
+</section>
+
+<!-- 13 · ALTERNATIVAS ------------------------------------------------------------------------------------>
+<section class="s">
+  <div class="k">12 · Alternativas probadas</div>
+  <h2>Probamos 8 alternativas y ninguna movió las cuatro clases más allá del ruido: el límite es la referencia, no el modelo</h2>
+  <table class="alt">
+    <thead><tr><th>Alternativa</th><th>Resultado</th><th>Veredicto</th></tr></thead>
+    <tbody><tr><td>Regresión logística regularizada</td><td class="num">AUC binario 0,81 (el más alto; XGBoost 0,78); en cuatro clases rinde menos que los árboles</td><td class="ver si">mejor en binario</td></tr>
+<tr><td>15 rasgos estables entre regiones + lineal</td><td class="num">AUC binario 0,77 con 15 rasgos</td><td class="ver si">casi igual con 10 veces menos rasgos</td></tr>
+<tr><td>Fenología (35 rasgos de la serie temporal)</td><td class="num">RF 0,364 → 0,316 al añadirla (4 ventanas)</td><td class="ver">descartada</td></tr>
+<tr><td>SWIR (B12, B11) y red-edge por lote</td><td class="num">0,395 → 0,382–0,403 (8 ventanas, referencia anterior)</td><td class="ver">sin efecto</td></tr>
+<tr><td>Embeddings ResNet-50 (ImageNet) de la imagen de 0,6 m</td><td class="num">F1 0,25 frente a 0,39 de XGBoost (4 ventanas)</td><td class="ver">descartada</td></tr>
+<tr><td>Normalización de rasgos por ventana</td><td class="num">RF 0,400 → 0,358; XGBoost 0,387 → 0,314 (corrida con 705 lotes)</td><td class="ver">empeora</td></tr>
+<tr><td>AmazonCRIME (detector externo de «cultivos ilícitos»)</td><td class="num">F1 0,81 en sus datos; AUC 0,55 contra nuestras etiquetas</td><td class="ver">no coincide</td></tr></tbody>
+  </table>
+  <p class="nota">Base: bosque aleatorio, XGBoost y su ensamble con un perceptrón (el congelado). No comparar filas medidas con distintas ventanas.</p>
+  <footer><span>CHROMA · PDI 2026 · Universidad Distrital</span><span class="num">13</span></footer>
+</section>
+
+<!-- 14 · DEMOSTRACIÓN ------------------------------------------------------------------------------------>
+<section class="s">
+  <div class="k">13 · Demostración en vivo</div>
+  <h2>Una coordenada cualquiera atraviesa las 22 etapas y el modelo congelado en menos de dos minutos</h2>
+  <div class="fila demo">
+    <figure><img src="img/vivo.png" alt=""><figcaption>Pestaña «En vivo» de la aplicación</figcaption></figure>
+    <div class="lado">
+      <ol class="pasos">
+        <li><b>Pipeline de 22 etapas</b> sobre una zona de 2&nbsp;km: compuestos, segmentación, rasgos.</li>
+        <li><b>Imagen de 0,6&nbsp;m</b> de cada lote.</li>
+        <li><b>Textura de cada lote:</b> Fourier, GLCM, Gabor, plantilla de copas.</li>
+        <li><b>Clasificación</b> con el modelo v0, sin reentrenar.</li>
+      </ol>
+      <p>4 zonas preparadas; la más lenta tardó 103&nbsp;s. Están dentro de ventanas de ajuste: muestran el flujo, no miden rendimiento.</p>
+    </div>
+  </div>
+  <footer><span>CHROMA · PDI 2026 · Universidad Distrital</span><span class="num">14</span></footer>
+</section>
+
+<!-- 15 · LÍMITES ----------------------------------------------------------------------------------------->
+<section class="s">
+  <div class="k">14 · Límites y trabajo futuro</div>
+  <h2>Subir el acuerdo de la referencia es lo único que sube el techo; más modelos no</h2>
+  <div class="fila limites">
+    <div>
+      <h3>Límites</h3>
+      <ul>
+        <li>Sin verdad de terreno: se mide coincidencia con una lectura visual.</li>
+        <li>Referencia ruidosa: κ 0,37, lectores = autores, sin arbitraje.</li>
+        <li>Clase no específica: falsas alarmas del 17,6 % en controles.</li>
+        <li>Imagen de 0,6 m de fecha desconocida; segmentación sin linderos reales.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Trabajo futuro</h3>
+      <ul>
+        <li>Calibrar a los lectores, arbitrar discordancias y sumar a un experto.</li>
+        <li>Una referencia de coca: polígonos SIMCI o visitas de campo.</li>
+        <li>Producto binario y ordenado: modelo lineal con pocos rasgos estables.</li>
+        <li>Más regiones antes que más lotes: la curva de aprendizaje es plana.</li>
+      </ul>
+    </div>
+  </div>
+  <footer><span>CHROMA · PDI 2026 · Universidad Distrital</span><span class="num">15</span></footer>
+</section>
+
+<!-- 16 · CIERRE ------------------------------------------------------------------------------------------>
+<section class="s cierre">
+  <div class="k">Cierre</div>
+  <h2 class="mensaje">El valor de CHROMA es ordenar miles de lotes para que un experto revise primero los que más se parecen a la textura fina</h2>
+  <div class="cierre-cifras">
+    <div><span class="n num">3.559</span><span class="t">lotes segmentados en 8 ventanas</span></div>
+    <div><span class="n num">9<small>/10</small></span><span class="t">primeros con textura fina, frente a 31 % al azar</span></div>
+    <div><span class="n num">0,81</span><span class="t">AUC en regiones no vistas</span></div>
+  </div>
+  <div class="enlaces">
+    <div><span>Aplicación</span>helmut-chs--pdi-coca.us-east.modal.run</div>
+    <div><span>Código</span>github.com/HCHAPS404/CHROMA</div>
+  </div>
+  <footer><span>Helmut Chaparro Sandoval · Diego Alejandro Molano Bayona · Daniel Andrés López Parra</span><span class="num">16</span></footer>
+</section>
+
+<!-- 17 · ANEXO: PROPUESTA FRENTE A ENTREGADO ------------------------------------------------------------->
+<section class="s anexo">
+  <div class="k">Anexo · Propuesta v3 frente a lo entregado</div>
+  <h2>Se cumplió el diseño de validación; cambiaron la referencia y el entregable, y la hipótesis de la serie temporal no se sostuvo</h2>
+  <table class="pe">
+    <thead><tr><th>Tema</th><th>Propuesta aprobada (v3)</th><th>Entregado</th></tr></thead>
+    <tbody>
+      <tr><td>Ventanas</td><td>6 de 5 × 5 km en 3 regiones</td><td>8: 5 en 4 regiones con coca y 3 controles; 4 solo para prueba</td></tr>
+      <tr><td>Referencia</td><td>1.800 objetos; 20 % con doble lectura; κ&nbsp;≥&nbsp;0,6</td><td>2.908 lecturas de 1.488 lotes; 1.584 pares; κ 0,37</td></tr>
+      <tr><td>Clases</td><td>Bloque, mixto denso, mosaico compatible, incierto</td><td>Cuatro texturas visuales + incierto (leyenda redefinida por textura)</td></tr>
+      <tr><td>Métodos</td><td>Reglas, bosque aleatorio, XGBoost, perceptrón, ResNet-18</td><td>Los cinco, más transformer temporal, ensamble y modelo lineal</td></tr>
+      <tr><td>Generalización</td><td>Región fuera y curva de aprendizaje</td><td>Ambas, más prueba externa con modelo congelado</td></tr>
+      <tr><td>H1 · serie y radar</td><td>Mejoran la clase compatible</td><td>No se sostuvo: la fenología empeora el resultado</td></tr>
+      <tr><td>H2 · cambio de región</td><td>El desempeño cae y se mide</td><td>Se sostuvo: F1 0,56 → 0,43</td></tr>
+      <tr><td>H3 · árboles frente a red</td><td>Igualan o superan a la red</td><td>Se sostuvo: las redes quedaron por debajo</td></tr>
+      <tr><td>Entregable</td><td>Script e informe; control en MATLAB</td><td>Aplicación web con análisis en vivo, informe, guía; control entre dos librerías de Python</td></tr>
+    </tbody>
+  </table>
+  <footer><span>Fuente: Propuesta_PDI_2026_v3 · PLAN.md · ESTADO.md</span><span class="num">17</span></footer>
+</section>
+
+</body>
+</html>

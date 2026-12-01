@@ -35,3 +35,18 @@ docs/guia/*.aux
 docs/guia/*.log
 docs/guia/*.out
 docs/guia/*.toc
+
+# Diapositivas: imágenes (Esri, fotos de terceros), PDF y vistas previas no se versionan
+docs/diapositivas/img/
+docs/diapositivas/*.pdf
+docs/diapositivas/prev/
+
+# Artículo IEEE: el PDF incluye imagen de Esri (no se redistribuye); auxiliares de LaTeX y vistas previas
+docs/articulo/*.pdf
+docs/articulo/figuras/PLANTILLA_EJEMPLO.png
+docs/articulo/prev/
+docs/articulo/*.aux
+docs/articulo/*.log
+docs/articulo/*.out
+docs/articulo/*.toc
+docs/articulo/*.synctex.gz

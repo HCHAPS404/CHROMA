@@ -1,0 +1,332 @@
+% Artículo IEEE (conferencia) de CHROMA. Compilar con compilar.ps1 (genera cifras y gráficas y corre pdflatex dos veces).
+% Ninguna cifra de resultados está escrita a mano: todas vienen de cifras.tex y de las tablas tabla_*.tex,
+% generadas por cifras.py a partir de los archivos de resultados.
+\documentclass[conference,a4paper]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-nodecimaldot,es-noshorthands,es-tabla]{babel}
+\usepackage{newtxtext,newtxmath}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,calc}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figuras/}}
+\input{cifras.tex}
+
+\newcommand{\fina}{«textura fina»}
+\renewcommand{\arraystretch}{1.08}
+\setlength{\emergencystretch}{1.5em}
+\raggedbottom
+\hyphenation{Sen-ti-nel geo-rre-fe-ren-cia-dos Earth Engine}
+
+\begin{document}
+
+\title{CHROMA: priorización de lotes agrícolas con textura compatible con cultivos de coca mediante procesamiento digital de imágenes y validación en regiones no vistas}
+
+\author{\IEEEauthorblockN{Helmut Chaparro Sandoval, Diego Alejandro Molano Bayona y Daniel Andrés López Parra}
+\IEEEauthorblockA{Procesamiento Digital de Imágenes, Facultad de Ingeniería\\
+Universidad Distrital Francisco José de Caldas, Bogotá, Colombia}}
+
+\maketitle
+
+\begin{abstract}
+Se presenta CHROMA, una cadena reproducible de procesamiento digital de imágenes que segmenta ventanas de \(5\times5\)~km de Sentinel-2 y Sentinel-1 en lotes agropecuarios y asigna a cada lote una de cuatro texturas visuales definidas por fotointerpretación. La transformada de Fourier muestra que el surco de coca no es resoluble a 10~m, por lo que la textura se mide en imagen aérea de unos 0,6~m. Tres personas leyeron a ciegas \LotesLeidos{} lotes de \NVentanas{} ventanas; el acuerdo entre ellas fue \(\kappa=\KappaHum\). Un modelo congelado, entrenado con \VoVentanas{} ventanas, obtuvo en \ExtNVentanas{} ventanas no vistas un F1 macro de \FExterna{} (\FAjuste{} en ajuste) y una exactitud de \ExtExactitud{} frente a \ExtTrivial{} de la clase más frecuente. Como lista priorizada el resultado es más útil: entre los 10 lotes con mayor puntaje de \fina{}, \AciertosDiez{} tienen esa textura según las personas, frente a una base de \BaseTop{}. No hay verdad de terreno y \fina{} no equivale a coca: el producto es una lista de candidatos para revisión experta.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Sentinel-2, segmentación por cuenca, textura GLCM, correspondencia con plantilla, teorema de muestreo, validación espacial, cultivos de coca.
+\end{IEEEkeywords}
+
+% =====================================================================================================
+\section{Introducción}
+El monitoreo de cultivos de coca en Colombia se apoya en la interpretación visual de imágenes con verificación de campo~\cite{unodc2022}. La pregunta de este trabajo es más acotada: qué puede aportar el procesamiento digital de imágenes de libre acceso a la tarea previa de \emph{decidir qué mirar primero}.
+
+El alcance lo fija un límite físico. Con un píxel de \(\Delta x=10\)~m, la frecuencia espacial más alta representable es la de Nyquist, \(f_N=1/(2\Delta x)=0{,}05\)~ciclos/m (periodo de 20~m). El surco de coca se repite aproximadamente cada metro, unas veinte veces por encima de ese límite, de modo que la planta no se puede reconocer en Sentinel-2. Por eso el sistema describe \emph{lotes} (forma, contexto y textura) y no plantas, y la textura fina se mide en una imagen aérea de unos 0,6~m por píxel. Las cuatro clases son texturas visuales: \fina{} es compatible con coca, también con otros cultivos, y no constituye coca confirmada. No se dispone de verdad de terreno.
+
+Contribuciones:
+\begin{itemize}
+\item Una cadena de 22 etapas de procesamiento sobre una malla UTM común que, para una coordenada y un año, produce lotes georreferenciados con su imagen, parámetros y métricas por etapa (\TotalLotes{} lotes en \NVentanas{} ventanas).
+\item Un conjunto de \VoRasgos{} rasgos por lote en ocho familias y un clasificador calibrado de cuatro texturas, congelado antes de la prueba.
+\item Un protocolo de validación que separa ajuste y prueba por región, informa la referencia trivial y el acuerdo entre personas, y evalúa la utilidad como lista priorizada (precisión entre los \(k\) primeros).
+\item Un registro de alternativas probadas que no mejoraron el resultado y la razón de cada una.
+\end{itemize}
+
+% =====================================================================================================
+\section{Trabajos relacionados}
+El Sistema Integrado de Monitoreo de Cultivos Ilícitos (SIMCI) de UNODC y el Gobierno de Colombia produce el censo anual por interpretación visual de imágenes satelitales con verificación de campo~\cite{unodc2022}. Albarracín Barrera~\cite{albarracin} entrenó XGBoost~\cite{xgboost} sobre Sentinel-2 con polígonos del SIMCI como referencia y reportó \(\kappa=0{,}7512\) en una clasificación binaria por píxel en Putumayo; la cifra no es comparable con las de este trabajo, porque allí la referencia son polígonos oficiales, la tarea es binaria por píxel y la prueba está en la misma región. AmazonCRIME~\cite{amazoncrime} publica recortes Sentinel-2 de 2,5~km etiquetados en seis clases, una de ellas asociada a cultivos ilícitos; se usó aquí como contraste externo. En el componente de procesamiento se emplean métodos clásicos: umbral de Otsu~\cite{otsu}, filtro de Lee~\cite{lee}, cuenca por inmersión~\cite{vincent}, matriz de coocurrencia~\cite{haralick} y patrones binarios locales~\cite{ojala}.
+
+% =====================================================================================================
+\section{Datos y área de estudio}
+Todas las fuentes ráster se solicitan a Google Earth Engine~\cite{gee} sobre la misma malla UTM (EPSG:32618, 10~m), de modo que llegan alineadas píxel a píxel. Se usan Sentinel-2 L2A (reflectancia de superficie, 10 bandas) y Sentinel-1 GRD (VV y VH) del año 2024~\cite{copernicus}; Cloud Score+~\cite{cloudscore} para enmascarar nubes; el embedding anual AlphaEarth (64 dimensiones por píxel); pérdida de bosque de Hansen et al.~\cite{hansen}; Copernicus DEM; y Dynamic World~\cite{dynamicworld} solo como control externo de la máscara de bosque. La textura se mide en el mosaico Esri World Imagery (nivel 18, \(\approx0{,}6\)~m, fecha desconocida), que no se redistribuye.
+
+Una ventana es un cuadrado de \(5\times5\)~km (\(500\times500\) píxeles). La Tabla~\ref{tab:ventanas} resume las \NVentanas{} ventanas: \VoVentanas{} de ajuste (Catatumbo, Putumayo y un control) y \ExtNVentanas{} de prueba en regiones distintas (Nariño, Cauca y dos controles). «Rol coca» indica que el municipio registra coca en el censo, no que los lotes de la ventana la tengan; los municipios de control son presuntos (falta confirmar 0~ha en el censo).
+
+\begin{table*}[!t]
+\centering
+\caption{Ventanas de trabajo. «Lotes»: objetos de la segmentación. «Leídos»: lotes con al menos una lectura humana. «4~cl.»: lotes cuyo consenso es una de las cuatro clases. «\%~fina»: proporción de textura fina entre ellos.}
+\label{tab:ventanas}
+\small
+\input{tabla_ventanas.tex}
+\end{table*}
+
+% =====================================================================================================
+\section{Método}
+\begin{figure*}[!t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\footnotesize, node distance=4mm and 4mm,
+  caja/.style={draw=black!65, rounded corners=1.5pt, align=center, minimum height=11mm, text width=21mm, fill=white, inner sep=2pt},
+  dato/.style={caja, fill=black!6},
+  demo/.style={caja, dashed, draw=black!45, text=black!70},
+  sal/.style={caja, draw=black, line width=0.8pt, fill=blue!6},
+  flecha/.style={-{Stealth[length=1.8mm]}, black!70, line width=0.5pt}]
+\node[dato] (s2) {Sentinel-2 L2A\\Sentinel-1 GRD\\Cloud Score+};
+\node[caja, right=of s2] (comp) {Máscara y mediana temporal};
+\node[caja, right=of comp] (ind) {Índices\\NDVI, NDMI, NDWI};
+\node[caja, right=of ind] (otsu) {Otsu acotado\\y morfología};
+\node[caja, right=of otsu] (bord) {Gradiente multibanda, Canny};
+\node[caja, right=of bord] (seg) {Cuenca con marcadores y fusión RAG};
+\node[caja, right=of seg] (lot) {Lotes\\(polígonos)};
+\node[dato, below=7mm of s2] (hr) {Imagen Esri\\\(\approx0{,}6\) m};
+\node[caja, right=of hr] (tex) {Textura HR: GLCM, LBP, Gabor, Fourier};
+\node[caja, right=of tex] (pl) {Plantilla de copas (correlación)};
+\node[caja, right=of pl] (ras) {\VoRasgos{} rasgos por lote (8 familias)};
+\node[caja, right=of ras] (clf) {RF + XGBoost + MLP, temperatura};
+\node[sal, right=of clf] (lista) {Lista priorizada de candidatos};
+\node[demo, right=of lista] (rev) {Revisión experta};
+\node[dato, below=6mm of pl] (lab) {Lectura a ciegas (3 personas)};
+\node[caja, right=of lab] (cons) {Consenso y \(\kappa\)};
+\node[caja, right=of cons] (val) {Validación: bloques, región fuera, prueba externa};
+\node[demo, above=5mm of ind] (four) {DFT y Nyquist: justifica el alcance};
+\draw[flecha] (s2) -- (comp); \draw[flecha] (comp) -- (ind); \draw[flecha] (ind) -- (otsu);
+\draw[flecha] (otsu) -- (bord); \draw[flecha] (bord) -- (seg); \draw[flecha] (seg) -- (lot);
+\draw[flecha] (hr) -- (tex); \draw[flecha] (tex) -- (pl); \draw[flecha] (pl) -- (ras);
+\draw[flecha] (ras) -- (clf); \draw[flecha] (clf) -- (lista); \draw[flecha, dashed] (lista) -- (rev);
+\draw[flecha] (lot.south) |- ($(ras.north)+(0,2.5mm)$) -- (ras.north);
+\draw[flecha] (lab) -- (cons); \draw[flecha] (cons) -- (val);
+\draw[flecha] (val) -- (clf);
+\draw[flecha, dashed] (ind) -- (four);
+\end{tikzpicture}}
+\caption{Cadena de procesamiento. Segunda fila: de las imágenes Sentinel a los lotes. Tercera: rasgos, clasificación y salida. Cuarta: referencia humana y validación. En línea discontinua, etapas que no alimentan a otras: la DFT justifica el alcance y la revisión experta queda fuera del sistema.}
+\label{fig:pipeline}
+\end{figure*}
+
+La Fig.~\ref{fig:pipeline} resume la cadena; la Fig.~\ref{fig:intermedias} muestra productos intermedios reales de la ventana Catatumbo~A.
+
+\subsection{Compuestos, índices y umbral}
+Cada píxel de cada escena se conserva si su Cloud Score+ es al menos 0,60, y con las observaciones válidas se toma la mediana por banda y periodo. Una compuerta elige la agrupación temporal más fina (bimestral, trimestral o semestral) cuyo peor periodo cubre al menos el 70\,\% de la ventana. Sobre los compuestos se calculan índices de diferencia normalizada, entre ellos
+\begin{equation}
+\mathrm{NDVI}=\frac{B8-B4}{B8+B4}.
+\end{equation}
+La máscara de vegetación se obtiene con el umbral de Otsu~\cite{otsu} sobre el NDVI medio filtrado con mediana \(3\times3\):
+\begin{equation}
+t^{*}=\arg\max_t\ \omega_0(t)\,\omega_1(t)\,[\mu_0(t)-\mu_1(t)]^2,
+\end{equation}
+acotado al intervalo \([0{,}25;\,0{,}50]\). El acotamiento es necesario porque el paisaje es casi todo vegetación y Otsu separa dos tipos de vegetación en lugar de vegetación y suelo; en \OtsuAcotado{} de las \NVentanas{} ventanas se usó el tope. Apertura y cierre morfológicos limpian las máscaras, y la zona agropecuaria es vegetación menos bosque y agua.
+
+El moteado del radar se ilustra con el filtro de Lee~\cite{lee} en ventana \(7\times7\) sobre intensidad lineal:
+\begin{equation}
+\hat x=\mu+k\,(x-\mu),\qquad k=\frac{\sigma_x^2}{\sigma_x^2+\mu^2/L},
+\end{equation}
+con \(L=4{,}4\) \emph{looks}. Es una etapa demostrativa: los rasgos de radar usan la mediana temporal.
+
+\subsection{Segmentación en lotes}
+El gradiente multibanda es el máximo por píxel del gradiente de Sobel de cinco capas normalizadas (NDVI medio y su amplitud anual, NDMI, B11 y VH). La transformada de cuenca~\cite{vincent} lo inunda desde marcadores separados al menos 6~px, con los bordes de Canny como divisorias. Después, un grafo de adyacencia de regiones (RAG) fusiona las regiones vecinas \(i,j\) si
+\begin{equation}
+\lVert\boldsymbol{\mu}_i-\boldsymbol{\mu}_j\rVert_2<0{,}12,
+\end{equation}
+donde \(\boldsymbol\mu\) es el vector medio normalizado de (NDVI, amplitud, NDMI, B11). Los objetos menores de 0,25~ha se absorben en el vecino, y cada lote se poligoniza con Douglas-Peucker (\(\varepsilon=5\)~m). Los parámetros de segmentación están congelados porque las etiquetas se refieren al identificador de cada lote.
+
+\begin{figure*}[!t]
+\centering
+\begin{minipage}[t]{0.235\textwidth}\centering\includegraphics[width=\linewidth]{compuestos_compuesto_anual.png}\\[-0.5mm]{\footnotesize (a)}\end{minipage}\hfill
+\begin{minipage}[t]{0.235\textwidth}\centering\includegraphics[width=\linewidth]{umbral_vegetacion.png}\\[-0.5mm]{\footnotesize (b)}\end{minipage}\hfill
+\begin{minipage}[t]{0.235\textwidth}\centering\includegraphics[width=\linewidth]{segmentacion_objetos.png}\\[-0.5mm]{\footnotesize (c)}\end{minipage}\hfill
+\begin{minipage}[t]{0.235\textwidth}\centering\includegraphics[width=\linewidth]{fourier_espectro.png}\\[-0.5mm]{\footnotesize (d)}\end{minipage}
+\caption{Productos intermedios en Catatumbo~A (derivados de Sentinel-2). (a)~Compuesto anual por mediana temporal, sin nubes. (b)~Máscara de vegetación (NDVI \(>0{,}50\)) sobre el compuesto. (c)~Lotes de la cuenca con fusión RAG. (d)~Espectro de magnitud \(\log(1+|F|)\) del NDVI; el borde del cuadro es la frecuencia de Nyquist, 0,05~ciclos/m.}
+\label{fig:intermedias}
+\end{figure*}
+
+\subsection{Dominio de la frecuencia}
+A un recorte de \(256\times256\) píxeles del NDVI, sin media y con ventana de Hann, se le calcula la DFT
+\begin{equation}
+F(u,v)=\sum_{x=0}^{M-1}\sum_{y=0}^{N-1} f(x,y)\,e^{-j2\pi(ux/M+vy/N)}.
+\end{equation}
+El espectro (Fig.~\ref{fig:intermedias}d) termina en \(f_N=0{,}05\)~ciclos/m; el surco, a \(\approx1\)~ciclo/m, no está en la imagen y ningún procesamiento lo recupera. En la imagen de 0,6~m el periodo mínimo es 1,2~m: un arbusto de 1 a 2~m queda en el límite, de modo que los rasgos de alta resolución describen un \emph{grano} de textura, no plantas individuales.
+
+\subsection{Rasgos por lote}
+Cada lote se describe con \VoRasgos{} rasgos en ocho familias: espectral (6: NDVI, NDMI y fracciones de una desmezcla lineal por mínimos cuadrados no negativos), fenología (2), radar (2), forma (14: área, compacidad, rectangularidad, solidez, momentos de Hu y concentración de orientaciones por Hough), textura a 10~m (4), contexto (9: contacto con bosque, pérdida reciente, pendiente, distancias), embedding AlphaEarth (64) y textura en alta resolución (75). La textura usa la matriz de coocurrencia \(P(i,j)\)~\cite{haralick} con 32 niveles y cuatro direcciones,
+\begin{equation}
+\text{contraste}=\sum_{i,j}(i-j)^2P(i,j),\quad \text{homog.}=\sum_{i,j}\frac{P(i,j)}{1+|i-j|},
+\end{equation}
+a 1~px sobre el NDVI y a 1, 3 y 6~px sobre la imagen de 0,6~m, junto con histogramas LBP~\cite{ojala}, filtros de Gabor, energía por bandas de Fourier y densidad de bordes.
+
+Además se evaluó, fuera del modelo congelado, una \emph{correspondencia con plantilla}: una plantilla de media cero tipo sombrero mexicano \(k(x,y)=(1-q)e^{-q}-\bar k\), con \(q=(x^2+y^2)/(2s^2)\), a tres radios (1,5; 2 y 3~px), correlacionada con la imagen en gris mediante el coeficiente normalizado
+\begin{equation}
+R(x,y)=\frac{\sum_{i,j}T'(i,j)\,I'(x+i,y+j)}{\sqrt{\sum_{i,j}T'(i,j)^2\sum_{i,j}I'(x+i,y+j)^2}},
+\end{equation}
+donde \(T'\) e \(I'\) son la plantilla y el recorte menos sus medias. Los máximos locales de \(R\) mayores que 0,35 dentro del lote se cuentan como copas por hectárea (Fig.~\ref{fig:plantilla}).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth,trim=0 272 0 0,clip]{PLANTILLA_EJEMPLO.png}
+\caption{Correspondencia con plantilla en dos lotes de Cauca~A: máximos de \(R\) (círculos) dentro del contorno. El detector responde al grano de la textura; no cuenta plantas. Imagen © Esri, Maxar, Earthstar Geographics.}
+\label{fig:plantilla}
+\end{figure}
+
+\subsection{Etiquetado}
+Desde una imagen aérea no se reconoce con seguridad la especie; por eso la leyenda describe lo que se ve: \emph{ordenado y uniforme}, \emph{abierto liso}, \emph{copas grandes mezcladas} y \emph{textura fina y apretada}, más las opciones «incierto» y «no es lote». Tres personas (los autores) leyeron lotes de una muestra estratificada por la capa de terreno y el índice heurístico, sin ver predicciones ni lecturas ajenas. La cola exige dos lecturas por lote de personas distintas (cola doble) y, en las ventanas de prueba, un núcleo común de 40 lotes por ventana leído por las tres. El consenso es la mayoría; un empate se resuelve por la lectura de certeza alta y, si persiste, el lote queda «incierto». El acuerdo se mide con \(\kappa\) de Cohen~\cite{cohen},
+\begin{equation}
+\kappa=\frac{p_o-p_e}{1-p_e},\qquad p_e=\sum_c p_{a,c}\,p_{b,c}.
+\end{equation}
+
+\subsection{Modelos}
+Se compararon bosque aleatorio~\cite{breiman} (200 árboles, clases balanceadas), XGBoost~\cite{xgboost} (300 árboles, profundidad 6), un perceptrón multicapa (32 unidades) y su ensamble por promedio de probabilidades, además de una regresión logística regularizada (\(C=0{,}01\)) para la tarea binaria. Las probabilidades se calibran por escalado de temperatura, \(p_c\propto\exp(\log\hat p_c/T)\), con \(T\) ajustada sobre predicciones fuera de pliegue; un lote es «incierto» si \(\max_c p_c<\VoUmbral\).
+
+\subsection{Protocolo de validación}
+Se usan tres esquemas, de menos a más estricto. (i)~\emph{Bloques espaciales}: validación cruzada de cinco pliegues por bloques de 1~km, dentro de las ventanas de ajuste; en su variante anidada, el modelo se elige dentro de cada pliegue de entrenamiento y se evalúa en un pliegue que no participó en la elección, con bloques de 1 y 2,5~km sobre los lotes de las \NVentanas{} ventanas. (ii)~\emph{Región fuera}: cada una de \NRegiones{} regiones (Catatumbo, Putumayo, Nariño, Cauca y los tres controles juntos) se predice con modelos entrenados en las demás. (iii)~\emph{Modelo congelado y prueba externa}: el ensamble v0 se entrenó una vez con las \VoVentanas{} ventanas de ajuste (\VoLotes{} lotes, \(T=\VoTemp\)), se guardó con la huella de sus etiquetas y se aplicó sin cambios a las \ExtNVentanas{} ventanas de prueba. La brecha de generalización es la diferencia de F1 macro entre (i) y (iii). Toda exactitud se compara con la referencia trivial (predecir siempre la clase más frecuente). Como la clase de interés es una sola, se evalúa también la tarea binaria \fina{} frente al resto con el AUC, y la utilidad como lista con la precisión entre los \(k\) lotes de mayor puntaje frente a la proporción de base.
+
+% =====================================================================================================
+\section{Resultados}
+\subsection{Acuerdo entre personas}
+Las \Lecturas{} lecturas cubren \LotesLeidos{} lotes (\LecturasPorPersona{} lecturas por persona; \Arbitrajes{} arbitrajes). En \ParesHum{} pares de lecturas el acuerdo observado fue \AcuerdoHum{} y \(\kappa=\KappaHum\), entre \KappaMin{} y \KappaMax{} según la pareja (Tabla~\ref{tab:kappa}). Este valor indica cuánto ruido de lectura contiene la referencia. No es un techo estricto para el \(\kappa\) de un modelo frente al consenso: el consenso excluye los lotes discordantes y se compara en cuatro clases, no en las seis opciones de la leyenda.
+
+\begin{table}[!t]
+\centering
+\caption{Acuerdo entre personas por pareja. \(n\): lotes leídos por ambas; \(p_o\): acuerdo observado.}
+\label{tab:kappa}
+\small
+\input{tabla_kappa.tex}
+\end{table}
+
+\subsection{Validación dentro de las ventanas vistas}
+La validación anidada por bloques espaciales sobre \AnidN{} lotes con consenso en cuatro clases da F1 macro \AnidFUno{} (IC~95\,\%: \AnidBajoUno--\AnidAltoUno) con bloques de 1~km y \AnidFDos{} (\AnidBajoDos--\AnidAltoDos) con bloques de 2,5~km; la exactitud es \AnidExactUno{} frente a \AnidTrivial{} de la trivial. Estas cifras miden el desempeño en ventanas cuyos vecinos participaron en el entrenamiento; no son una prueba de transferencia a regiones nuevas.
+
+\subsection{Prueba externa del modelo congelado}
+En las ventanas no vistas (\ExtLecturas{} lecturas; \ExtN{} lotes con consenso en cuatro clases), el modelo v0 obtuvo F1 macro \FExterna{} (IC~95\,\%: \FExtBajo--\FExtAlto), frente a \FAjuste{} por bloques en ajuste: una brecha de \Brecha{} (\BrechaPct{} del valor de ajuste). La exactitud fue \ExtExactitud{} frente a \ExtTrivial{} de la trivial, y \(\kappa=\ExtKappa\) con el consenso humano. Por ventana, la exactitud supera a la trivial en \ExtSuperaTrivial{} de \ExtNVentanas{} (\ExtSuperaCuales; Tabla~\ref{tab:externa}, Fig.~\ref{fig:exactitud}). El F1 por clase fue \FCopas{} en copas, \FFina{} en textura fina (IC~95\,\%: \FFinaBajo--\FFinaAlto), \FLiso{} en liso y \FOrdenado{} en ordenado.
+
+\begin{table}[!t]
+\centering
+\caption{Prueba externa del modelo v0. En negrita, exactitud mayor que la trivial.}
+\label{tab:externa}
+\small
+\input{tabla_externa.tex}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{g_exactitud_ventanas.pdf}
+\caption{Exactitud del modelo v0 por ventana de prueba frente a la referencia trivial.}
+\label{fig:exactitud}
+\end{figure}
+
+En la matriz de confusión (Fig.~\ref{fig:matriz}), la frontera entre copas y textura fina reúne buena parte de los errores: \ConfCopasFina{} lotes de copas se predicen como textura fina y \ConfFinaCopas{} en sentido inverso, el \ConfFronteraPct{} de los \ConfErrores{} errores. La clase ordenado se predice solo \ConfOrdenadoPred{} veces para \ConfOrdenadoN{} lotes. En las dos ventanas de control (\CtrlN{} lotes), las personas marcaron textura fina en \CtrlHumFina{} y el modelo en \CtrlModFina; el \CtrlFalsas{} de los lotes de control queda marcado por el modelo sin que las personas lo leyeran así.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.86\columnwidth]{g_matriz_confusion.pdf}
+\caption{Matriz de confusión de la prueba externa, normalizada por fila (entre paréntesis, número de lotes).}
+\label{fig:matriz}
+\end{figure}
+
+\subsection{Región fuera y tarea binaria}
+Con región fuera (\LoroN{} lotes), el F1 macro medio por región fue \LoroFRF{} (bosque aleatorio), \LoroFXGB{} (XGBoost) y \LoroFEns{} (ensamble), con \(\kappa\) agrupado de \LoroKappaRF, \LoroKappaXGB{} y \LoroKappaEns{}, respectivamente. En la tarea binaria (\BinRasgos{} rasgos, sin el embedding; prevalencia \Prevalencia), la regresión logística alcanza un AUC medio de \AUCLR{}, de \AUCLRMin{} en \AUCLRMinRegion{} a \AUCLRMax{} en \AUCLRMaxRegion{} (Tabla~\ref{tab:regiones}, Fig.~\ref{fig:auc}). Con solo los rasgos de signo estable entre regiones el AUC medio es \AUCEst{}; los que conservan el signo en más particiones son \RasgosEstablesTodos. La curva de aprendizaje de XGBoost pasa de \CurvaPrimera{} con el 25\,\% de las etiquetas a \CurvaMitad{} con el 50\,\% y \CurvaUltima{} con todas.
+
+\begin{table*}[!t]
+\centering
+\caption{Región fuera: cada región se predice con modelos que no vieron ninguna de sus ventanas. Izquierda: cuatro clases con XGBoost. Derecha: AUC de \fina{} frente al resto con regresión logística (\BinRasgos{} rasgos), con los rasgos estables y con XGBoost.}
+\label{tab:regiones}
+\small
+\input{tabla_regiones.tex}
+\end{table*}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{g_auc_regiones.pdf}
+\caption{AUC de \fina{} frente al resto con región fuera. La línea discontinua marca el azar (0,5).}
+\label{fig:auc}
+\end{figure}
+
+\subsection{Precisión entre los primeros lotes}
+Ordenando los lotes de las ventanas de prueba por el puntaje de textura fina del modelo v0, \AciertosDiez{} de los 10 primeros tienen esa textura según el consenso, y \AciertosCien{} de los 100 primeros; al azar se esperarían unos \AzarCien{} de cada 100 (base \BaseTopPct). La mejora sobre la base va de \MejoraMin{} a \MejoraMax{} veces en todos los cortes (Tabla~\ref{tab:top}, Fig.~\ref{fig:topk}).
+
+\begin{table}[!t]
+\centering
+\caption{Precisión entre los \(k\) lotes de mayor puntaje de \fina{} en la prueba externa.}
+\label{tab:top}
+\small
+\input{tabla_top.tex}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{g_precision_k.pdf}
+\caption{Precisión entre los \(k\) primeros frente a la proporción de base.}
+\label{fig:topk}
+\end{figure}
+
+\subsection{Plantilla de copas y alternativas}
+La densidad de copas por hectárea (radio 2~px), sin ningún modelo, da un AUC medio entre ventanas de \PlDensDos{} (\PlDensUno{} con radio 1,5~px). Supera 0,5 en \PlSobre{} de \PlVentanas{} ventanas, del mínimo en \PlMinV{} al máximo en \PlMaxV. Añadida al modelo, el AUC binario de XGBoost pasa de \PlBinBase{} a \PlBinMas{} y el F1 de cuatro clases de \PlCuatroBase{} a \PlCuatroMas. La Tabla~\ref{tab:alternativas} resume las demás alternativas.
+
+\begin{table}[!t]
+\centering
+\caption{Alternativas probadas. Las filas de fenología, SWIR, ResNet-50 y normalización reproducen el texto guardado en el panel de validación y se midieron con el número de ventanas que indican.}
+\label{tab:alternativas}
+\footnotesize
+\input{tabla_alternativas.tex}
+\end{table}
+
+% =====================================================================================================
+\section{Discusión}
+\subsection{Lo que funcionó y por qué}
+\emph{El orden de la lista.} Ordenar es más fácil que clasificar: para que un lote quede arriba basta con que su puntaje de textura fina sea alto, sin trazar la frontera entre cuatro clases que las personas tampoco trazan igual. Los errores se concentran en lotes de puntaje intermedio. Con \(k=10\) un solo lote cambia la precisión en 0,10, de modo que los cortes de 50 y 100 son los más estables.
+
+\emph{La tarea binaria con región fuera.} Al reducir el problema a \fina{} frente al resto desaparecen las confusiones entre las otras tres clases, y los rasgos que lo sostienen describen una propiedad de la imagen, el grano, que se transfiere entre regiones mejor que la mezcla de clases de cada una. \FraseLineal{} El AUC binario de esta corrida es mayor que el de corridas anteriores del proyecto, con los mismos rasgos: lo que cambió es la referencia, más limpia (más lotes con dos lecturas, y los lotes con lecturas discordantes quedan como «incierto» y se excluyen). Esa exclusión de los lotes discordantes deja en la evaluación los casos más fáciles de leer.
+
+\emph{La densidad de copas.} La correlación normalizada con una plantilla del tamaño de un arbusto produce un único número interpretable que, por sí solo, separa textura fina del resto mejor que el azar en \PlSobre{} de \PlVentanas{} ventanas. La salvedad es que no lo hace en todas (\PlBajo) y que, añadido a los demás rasgos, aporta poco: la información que captura ya está en parte en los descriptores de textura.
+
+\subsection{Lo que no funcionó y por qué}
+\emph{Cuatro clases frente a la trivial.} En la prueba externa la exactitud supera a la trivial por poco en el conjunto (\ExtExactitud{} frente a \ExtTrivial) y solo en \ExtSuperaTrivial{} de las \ExtNVentanas{} ventanas. Las clases están desbalanceadas, de modo que la referencia trivial es alta; la frontera copas/textura fina es un continuo que reúne el \ConfFronteraPct{} de los errores; el modelo se entrenó con \VoLotes{} lotes de pocas regiones, cada una con su propia mezcla de clases; y la referencia contiene ruido de lectura.
+
+\emph{El acuerdo entre personas.} \(\kappa=\KappaHum\) queda lejos del objetivo inicial de 0,6. Las clases son puntos de un continuo de textura, la imagen aérea tiene fecha desconocida y calidad desigual, la lectura fue rápida y no hubo sesión de calibración ni arbitraje. Como el modelo se entrena y evalúa contra ese consenso, su \(\kappa=\ExtKappa\) debe leerse junto a \KappaHum{} y no junto a~1, con la reserva de que ambos no son estrictamente comparables (lecturas individuales con seis opciones frente a consenso con cuatro clases).
+
+\emph{Alternativas descartadas.} La fenología no resuelve, con compuestos bimestrales, un ciclo de cosecha de 40 a 70 días: es el teorema de muestreo en el tiempo. SWIR y \emph{red-edge} ayudan a clasificar píxeles contra polígonos de coca, no una textura visual por lote. Los embeddings ResNet-50 preentrenados en fotografías de objetos no sustituyen a descriptores de textura con pocas etiquetas. La normalización por ventana borra diferencias que eran señal. AmazonCRIME mide otra cosa: recortes de 2,5~km con una clase que no es coca demostrada y otro nivel de procesamiento (L1C).
+
+\subsection{Límites}
+No hay verdad de terreno: todas las cifras miden coincidencia con una lectura visual de los autores, no detección de coca. La clase no es específica: aparece en los controles según las personas (\FinaCtrlMin{} a \FinaCtrlMax\,\% de los lotes), y los controles son presuntos. La evaluación usa solo los lotes con consenso en cuatro clases (\LotesCuatro{} de \LotesLeidos{} leídos), que son los más fáciles de leer. La mayoría de los parámetros de la cadena son valores convencionales no calibrados, incluidos los de la segmentación, que no se validó contra linderos reales. Varias etapas son demostrativas (remuestreo, realce, filtros de ruido, registro, DFT) y no alimentan la clasificación. Las clases se definieron mirando la misma imagen de alta resolución de la que salen los rasgos que más pesan, lo que introduce una circularidad parcial.
+
+% =====================================================================================================
+\section{Conclusiones y trabajo futuro}
+CHROMA convierte imágenes Sentinel de libre acceso en lotes georreferenciados descritos por rasgos de forma, contexto y textura, con una validación que separa ajuste y prueba por región. El análisis en frecuencia fija el alcance: a 10~m no se ve la planta, y la textura útil se mide a 0,6~m. Como clasificador de cuatro texturas en regiones nuevas el resultado es modesto y debe leerse junto al acuerdo entre personas (\(\kappa=\KappaHum\)). Como lista priorizada es útil: los primeros lotes tienen textura fina entre \MejoraMin{} y \MejoraMax{} veces más a menudo que al azar. Esa lista es un insumo para revisión experta, no una detección de coca.
+
+El trabajo futuro empieza por la referencia: sesión de calibración, arbitraje de lotes discordantes y lectura por personas expertas, y una referencia de coca (polígonos del SIMCI o campo) para medir detección. Después, plantear el producto como ordenamiento binario con pocos rasgos estables, sumar regiones antes que lotes (la curva de aprendizaje es plana), probar series temporales más densas y calibrar la segmentación contra linderos digitalizados.
+
+% =====================================================================================================
+\begin{thebibliography}{99}
+\bibitem{unodc2022} UNODC y Gobierno de Colombia, \emph{Colombia: Monitoreo de territorios con presencia de cultivos de coca 2022}, Sistema Integrado de Monitoreo de Cultivos Ilícitos (SIMCI), Bogotá.
+\bibitem{albarracin} C.~A. Albarracín Barrera, ``Coca crop classification and mapping using spectral, temporal and spatial features from satellite imagery,'' tesis de maestría, Universidad Nacional de Colombia, 2023.
+\bibitem{amazoncrime} J.~J. Pinto-Hidalgo y J.~A. Silva-Centeno, ``AmazonCRIME: un conjunto de datos y punto de referencia de Inteligencia Artificial Geoespacial para la clasificación de áreas potenciales vinculadas a Crímenes Ambientales Transnacionales en la Selva Amazónica,'' \emph{Revista de Teledetección}, n.º~59, pp.~1--21, 2022, doi: 10.4995/raet.2022.15710.
+\bibitem{copernicus} Agencia Espacial Europea, datos Copernicus Sentinel-2 (L2A) y Sentinel-1 (GRD), 2024, consultados mediante Google Earth Engine.
+\bibitem{gee} N.~Gorelick, M.~Hancher, M.~Dixon, S.~Ilyushchenko, D.~Thau y R.~Moore, ``Google Earth Engine: Planetary-scale geospatial analysis for everyone,'' \emph{Remote Sensing of Environment}, vol.~202, pp.~18--27, 2017.
+\bibitem{cloudscore} V.~Pasquarella, C.~F. Brown, W.~Czerwinski y W.~J. Rucklidge, ``Comprehensive quality assessment of optical satellite imagery using weakly supervised video learning,'' en \emph{Proc. IEEE/CVF Conf. Computer Vision and Pattern Recognition Workshops (CVPRW)}, 2023, pp.~2125--2135.
+\bibitem{dynamicworld} C.~F. Brown \emph{et al.}, ``Dynamic World, near real-time global 10~m land use land cover mapping,'' \emph{Scientific Data}, vol.~9, art.~251, 2022.
+\bibitem{hansen} M.~C. Hansen \emph{et al.}, ``High-resolution global maps of 21st-century forest cover change,'' \emph{Science}, vol.~342, pp.~850--853, 2013.
+\bibitem{haralick} R.~M. Haralick, K.~Shanmugam e I.~Dinstein, ``Textural features for image classification,'' \emph{IEEE Trans. Syst., Man, Cybern.}, vol.~SMC-3, n.º~6, pp.~610--621, 1973.
+\bibitem{otsu} N.~Otsu, ``A threshold selection method from gray-level histograms,'' \emph{IEEE Trans. Syst., Man, Cybern.}, vol.~9, n.º~1, pp.~62--66, 1979.
+\bibitem{lee} J.-S. Lee, ``Digital image enhancement and noise filtering by use of local statistics,'' \emph{IEEE Trans. Pattern Anal. Mach. Intell.}, vol.~PAMI-2, n.º~2, pp.~165--168, 1980.
+\bibitem{vincent} L.~Vincent y P.~Soille, ``Watersheds in digital spaces: An efficient algorithm based on immersion simulations,'' \emph{IEEE Trans. Pattern Anal. Mach. Intell.}, vol.~13, n.º~6, pp.~583--598, 1991.
+\bibitem{cohen} J.~Cohen, ``A coefficient of agreement for nominal scales,'' \emph{Educational and Psychological Measurement}, vol.~20, n.º~1, pp.~37--46, 1960.
+\bibitem{ojala} T.~Ojala, M.~Pietikäinen y T.~Mäenpää, ``Multiresolution gray-scale and rotation invariant texture classification with local binary patterns,'' \emph{IEEE Trans. Pattern Anal. Mach. Intell.}, vol.~24, n.º~7, pp.~971--987, 2002.
+\bibitem{breiman} L.~Breiman, ``Random forests,'' \emph{Machine Learning}, vol.~45, n.º~1, pp.~5--32, 2001.
+\bibitem{xgboost} T.~Chen y C.~Guestrin, ``XGBoost: A scalable tree boosting system,'' en \emph{Proc. 22nd ACM SIGKDD Int. Conf. Knowledge Discovery and Data Mining}, 2016, pp.~785--794.
+\end{thebibliography}
+
+\end{document}

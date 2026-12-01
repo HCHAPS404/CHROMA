@@ -7,23 +7,25 @@ Helmut Chaparro Sandoval · Diego Alejandro Molano Bayona · Daniel Andrés Lóp
 
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB)](#instalación-y-uso)
 [![TypeScript](https://img.shields.io/badge/TypeScript-React%2019-3178C6)](#la-aplicación-web)
-[![Pruebas](https://img.shields.io/badge/pruebas-28%20pasan-2EA44F)](#calidad-y-verificación)
-[![Estado](https://img.shields.io/badge/estado-resultados%20preliminares-E69F00)](#resultados-preliminares)
+[![Pruebas](https://img.shields.io/badge/pruebas-53%20pasan-2EA44F)](#calidad-y-verificación)
+[![Estado](https://img.shields.io/badge/estado-entrega%20final-2EA44F)](#resultados)
 
 > ### Alcance: qué afirma y qué no afirma este proyecto
 > - A 10 m (Sentinel-2) **el sensor no identifica la planta**; en la imagen aérea de ~0,6 m se ve la **textura y la forma** del lote, no la especie.
 > - Las clases que el sistema predice son **texturas visuales** definidas por fotointerpretación del equipo. La clase «textura fina y apretada» es un
 >   **patrón compatible con coca, candidato a revisión**; también puede ser yuca, maíz o rastrojo. **No es una identificación ni una acusación.**
-> - En la ventana de control (municipio sin coca en el censo) **también aparece esa textura**: la clase **no es específica de coca**. Las áreas que la
+> - En las ventanas de control (municipios presuntamente sin coca en el censo) **también aparece esa textura**: la clase **no es específica de coca**. Las áreas que la
 >   aplicación muestra para ella **no son hectáreas de coca**.
-> - Los resultados son **preliminares**: pocas etiquetas, un anotador casi exclusivo y sin verdad de campo. Ver [Limitaciones](#limitaciones).
+> - La referencia son **lecturas visuales de tres personas** (κ ≈ 0,37 entre ellas), **sin verdad de campo**. Ver [Limitaciones](#limitaciones).
+>
+> **Aplicación:** https://helmut-chs--pdi-coca.us-east.modal.run · **Artículo, diapositivas y guía de estudio:** `docs/` (los PDF se generan con los scripts de cada carpeta).
 
 ---
 
 ## Contenido
 1. [Qué hace](#qué-hace) · 2. [Arquitectura](#arquitectura) · 3. [Datos y fuentes](#datos-y-fuentes) · 4. [Pipeline de procesamiento](#pipeline-de-procesamiento-22-etapas)
 5. [Patrones de textura](#patrones-de-textura-en-alta-resolución) · 6. [Modelos y evaluación](#modelos-y-evaluación) · 7. [Etiquetado colaborativo](#etiquetado-colaborativo)
-8. [La aplicación web](#la-aplicación-web) · 9. [Resultados preliminares](#resultados-preliminares) · 10. [Instalación y uso](#instalación-y-uso)
+8. [La aplicación web](#la-aplicación-web) · 9. [Resultados](#resultados) · 10. [Instalación y uso](#instalación-y-uso)
 11. [Estructura](#estructura-del-repositorio) · 12. [Calidad y verificación](#calidad-y-verificación) · 13. [Limitaciones](#limitaciones) · 14. [Uso responsable y licencias](#uso-responsable-y-licencias)
 
 ---
@@ -164,8 +166,8 @@ Hipótesis (se verifican automáticamente y se reportan aunque resulten falsas):
 
 ## Etiquetado colaborativo
 
-- **Muestra estratificada** de 550 lotes (capa 1 × banda del índice), con peso de muestreo por objeto.
-- **Cola independiente:** cada anotador lee la muestra completa por su cuenta y con su propio registro, en el mismo orden; el panel separa «Tu avance» del progreso del «Equipo». Así hay lecturas independientes del mismo lote.
+- **Muestra estratificada** de 1.488 lotes en 8 ventanas (capa 1 × banda del índice), con peso de muestreo por objeto.
+- **Cola doble:** cada lote necesita dos lecturas de personas distintas (tres en un núcleo común de 40 lotes por ventana nueva); las zonas nuevas se sirven primero. Los lotes con lecturas discordantes quedan «incierto» y se excluyen del entrenamiento; un modo **arbitraje** permite fijar una clase conjunta.
 - **Lectura ciega al modelo**: no se muestra ningún índice ni predicción. Mapa doble sincronizado: Sentinel-2 2024 (falso color) y Esri.
 - **Clases visuales**, no de especie: ordenado y uniforme · abierto liso · copas grandes mezcladas · textura fina y apretada · incierto · no es lote.
 - **Guía visual integrada** (tecla G) con ejemplos reales fuera de la muestra y regla de escala.
@@ -174,12 +176,12 @@ Hipótesis (se verifican automáticamente y se reportan aunque resulten falsas):
 
 ## La aplicación web
 
-React 19 · TypeScript estricto · Tailwind 4 · MapLibre. Nueve pestañas, tema claro/oscuro, enlaces profundos, paleta de comandos (Ctrl+K), estados de carga/vacío/error en todo dato remoto.
+React 19 · TypeScript estricto · Tailwind 4 · MapLibre. Once pestañas, modo exposición (recorrido guiado de 9 pasos), modo presentación, tema claro/oscuro, enlaces profundos, paleta de comandos (Ctrl+K), estados de carga/vacío/error en todo dato remoto.
 
 | Pestaña | Contenido |
 |---|---|
-| **Resumen** | Vista ejecutiva del ciclo: cifras por ventana, áreas con intervalo |
-| **Proceso** | Las 22 etapas con cortina antes/después, fórmulas e histogramas |
+| **Resumen** | Portada: qué es, flujo en seis bloques, estudio en cifras, qué funcionó y qué no, límites |
+| **Proceso** | Las 22 etapas con cortina antes/después, fórmulas, histogramas y, por etapa, por qué existe, parámetros con su razón, código y pregunta típica |
 | **Capas** | Mapa con todas las capas, leyendas y opacidad |
 | **Zonas** | Calor, polígonos candidatos, núcleos y ficha por lote |
 | **Predios** | Catastro por señal o rango de tamaño; cobertura catastral explícita |
@@ -187,67 +189,62 @@ React 19 · TypeScript estricto · Tailwind 4 · MapLibre. Nueve pestañas, tema
 | **Patrones** | Grupos, prototipos, pruebas de representación, revisión de raros y validación |
 | **Etiquetado** | Herramienta de anotación a ciegas con guía visual y progreso del equipo |
 | **Movimiento** | Reproducción 2018–2025, pérdida de bosque, cambio del embedding y serie del censo |
+| **En vivo** | Análisis completo de una coordenada (≥ 2 km) en un contenedor de Modal, con avance por pasos; cuatro zonas de demostración preparadas |
+| **Validación** | Acuerdo entre personas, prueba externa del modelo congelado, región fuera, «textura fina» frente al resto, alternativas y límites |
 
-## Resultados preliminares
+## Resultados
 
-> Cifras de **30-nov-2026** con **581 etiquetas** a ciegas de 3 anotadores (530 lotes etiquetados; 452 en las cuatro clases visuales). Se actualizan con cada reentrenamiento: la fuente de verdad es `ESTADO.md` y la pestaña **Modelos**.
+> Cifras del reentrenamiento final (2026-12-01): **2.908 lecturas a ciegas** de 3 personas sobre 1.488 lotes. Las regenera `scripts/actualizar_readme.py` desde los artefactos; la pestaña **Validación** de la aplicación muestra las mismas cifras.
 
-**Clasificación de texturas visuales** (4 clases, validación cruzada por bloques espaciales de 1 km, intervalos de remuestreo):
+**Lo que funcionó**
 
-| Modelo | F1 macro (IC 95 %) | Exactitud | κ |
-|---|---|---|---|
-| Índice heurístico del ciclo 0 (línea de base) | 0,20 (0,18–0,23) | 0,38 | -0,02 |
-| **Bosque aleatorio** (elegido por F1 macro) | **0,57 (0,51–0,62)** | 0,58 | 0,37 |
-| XGBoost | 0,54 (0,49–0,60) | 0,58 | 0,35 |
-| Ensamble RF + XGBoost + MLP | 0,56 (0,50–0,62) | 0,59 | 0,37 |
-| Perceptrón multicapa | 0,47 (0,41–0,52) | 0,52 | 0,26 |
-| ResNet-18 por transferencia | 0,38 (0,33–0,43) | 0,40 | 0,16 |
-| Transformer temporal | 0,36 (0,32–0,40) | 0,37 | 0,17 |
+- **Como lista priorizada.** En la prueba externa (4 ventanas que el modelo congelado nunca vio), entre los 10 lotes con mayor puntaje de «textura fina» hay 9 con esa lectura humana (90,0 %), frente a una base de 31,2 %; entre los 50 primeros, 58,0 % (1,9 veces la base).
+- **«Textura fina» frente al resto, con región fuera** (943 lotes): AUC medio 0,81 con regresión logística, 0,78 con XGBoost y 0,77 con solo 15 rasgos estables entre regiones; el mínimo por región es 0,71 (Catatumbo). La señal que se transfiere es el grano de la textura.
+- **Correspondencia con plantilla de copas**: la densidad de copas por hectárea, por sí sola, da AUC medio 0,74 (sobre 0,5 en 7 de 8 ventanas; bajo 0,5 en Control C).
+- **Dentro de las ventanas de ajuste** (validación anidada por bloques de 1 km, 943 lotes): F1 macro 0,66 (IC 95 % 0,62–0,70), exactitud 0,74 frente a 0,50 de la clase más frecuente.
 
-El azar con cuatro clases da 0,25 de exactitud; decir siempre «copas mezcladas» (la clase más frecuente) da 0,40. F1 de la clase de textura fina: 0,55 (precisión 0,53, exhaustividad 0,56); la más débil es «abierto liso» (F1 0,48). La confusión principal es entre «textura fina» y «copas mezcladas» (54 lotes en cada sentido).
+**Lo que no**
 
-**Validación anidada (sin sesgo de selección de modelo).** En la tabla anterior el modelo se elige sobre los mismos pliegues; en la validación anidada la elección ocurre *dentro* de cada pliegue de entrenamiento y el modelo se evalúa en bloques que no participaron en ella (`coca validar-anidada`):
+- **Cuatro clases en ventanas nuevas.** El modelo congelado v0 (entrenado con Catatumbo A, Catatumbo B, Putumayo A, Control A) logra F1 macro 0,43 (IC 0,38–0,48) y exactitud 0,58 frente a 0,56 de la trivial; supera la trivial solo en 2 de 4 ventanas (Control C, Nariño A). Brecha de generalización: F1 0,56 en ajuste → 0,43 en prueba.
+- **Acuerdo entre personas**: κ = 0,37 (55,4 % de acuerdo en 1584 pares). La referencia es la lectura visual del equipo, sin verdad de terreno.
+- **Alternativas descartadas** con los mismos datos: Fenología (35 rasgos de la serie temporal); Embeddings ResNet-50 (ImageNet) de la imagen de 0,6 m; Normalización de rasgos por ventana; AmazonCRIME (detector externo de «cultivos ilícitos»).
 
-| Bloques espaciales | F1 macro (IC 95 %) | Exactitud (IC 95 %) | κ | Sesgo de selección |
+**Prueba externa por ventana** (modelo congelado v0; ninguna de estas ventanas se usó para entrenar):
+
+| Ventana | Lotes | F1 macro | Exactitud | Clase más frecuente |
 |---|---|---|---|---|
-| 1 km (93 bloques) | **0,53** (0,48–0,59) | 0,57 (0,52–0,61) | 0,34 | 0,037 |
-| 2,5 km (16 bloques) | **0,58** (0,52–0,63) | 0,59 (0,54–0,63) | 0,38 | -0,008 |
+| Cauca A | 175 | 0,42 | 0,54 | 0,57 |
+| Control B | 200 | 0,32 | 0,74 | 0,77 |
+| Control C | 106 | 0,37 | 0,42 | 0,36 |
+| Nariño A | 180 | 0,35 | 0,56 | 0,48 |
 
-Frente a la referencia trivial (0,398) la diferencia es significativa (prueba binomial, p ≈ 10⁻¹³ con bloques de 1 km y 10⁻¹⁶ con 2,5 km). Ningún modelo gana de forma sistemática: en cada pliegue ganó uno distinto (XGBoost o bosque aleatorio).
-El sesgo de selección cambió de signo entre tamaños de bloque (+0,04 con 1 km, −0,01 con 2,5 km): **las diferencias de 0,03–0,04 son ruido de esta muestra**. **La cifra honesta dentro de las zonas es F1 macro ≈ 0,53–0,58, exactitud 0,57–0,59, κ 0,34–0,38.**
+**Región fuera** (cada región se predice con un modelo que no vio ninguna de sus ventanas; 943 lotes):
 
-**Acuerdo entre personas** (la primera medida con una muestra aceptable): κ = **0,45** agrupado sobre 55 pares de lecturas independientes; entre Diego y Helmut, κ = 0,42 (IC 95 % 0,22–0,60; 46 lotes, acuerdo del 59 %). El modelo reproduce a un anotador con un κ del mismo orden (0,34–0,38), pero **no son medidas directamente comparables** (6 clases frente a 4; 46 lotes). Las discrepancias humanas se concentran en «ordenado» ↔ «copas» y «copas» ↔ «liso»; en esos 46 lotes la «textura fina» solo la usó cada persona dos veces y nunca coincidieron, así que **sobre la clase que más interesa no hay todavía ninguna medida de acuerdo**.
+| Región | Lotes | F1 macro (XGBoost) | Exactitud | Clase más frecuente | AUC textura fina (logística) |
+|---|---|---|---|---|---|
+| Catatumbo | 154 | 0,42 | 0,70 | 0,68 | 0,71 |
+| Cauca | 175 | 0,54 | 0,72 | 0,57 | 0,84 |
+| Controles (4) | 372 | 0,42 | 0,62 | 0,58 | 0,79 |
+| Nariño | 180 | 0,40 | 0,71 | 0,48 | 0,84 |
+| Putumayo | 62 | 0,31 | 0,79 | 0,76 | 0,85 |
 
-**Evolución con el tamaño de la muestra** (mejor F1 macro de la validación por bloques de 1 km): 0,49 con 196 lotes → 0,51 con 240 → 0,57 con 362 → **0,57 con 452**. La curva de aprendizaje pasa de 0,47 (72 lotes de entrenamiento) a 0,57 (362) y **empieza a aplanarse**: los últimos 70 lotes aportaron ≈ 0,01.
+F1 macro medio por región: bosque aleatorio 0,380 · XGBoost 0,417 · ensamble 0,402.
 
-**Qué se puede demostrar y qué no** (pruebas en `runs/c1/modelos/anidada.json` y en el informe):
+**Comparación de modelos dentro de las ventanas** (validación cruzada por bloques de 1 km; el mejor se elige por F1 macro):
 
-| Se demuestra | Evidencia |
-|---|---|
-| El modelo reproduce las texturas visuales humanas mejor que lo trivial | Exactitud 0,57–0,59 frente a 0,398 (p ≲ 10⁻¹³) |
-| El índice del ciclo 0 no tiene habilidad | Exactitud 0,381 frente a 0,398 (p = 0,79) |
-| La señal viene del procesamiento de imágenes | El 70 % de la importancia son rasgos de PDI; sin el embedding F1 0,58; solo textura de alta resolución 0,55; solo rasgos espectrales 0,34 |
-| La textura fina es más frecuente donde hay coca | 158/364 (43 %) frente a 15/88 (17 %) en el control; razón de momios 3,7; Fisher p = 10⁻⁶ |
+| Modelo | F1 macro | Exactitud | κ |
+|---|---|---|---|
+| Reglas (índice heurístico) | 0,22 | 0,51 | 0,04 |
+| Bosque aleatorio (elegido) | 0,67 | 0,73 | 0,57 |
+| XGBoost | 0,66 | 0,74 | 0,57 |
+| Perceptrón multicapa | 0,63 | 0,72 | 0,53 |
+| ResNet-18 por transferencia | 0,47 | 0,53 | 0,27 |
+| Transformer temporal | 0,41 | 0,44 | 0,21 |
+| Ensamble (RF + XGBoost + MLP) | 0,67 | 0,74 | 0,57 |
 
-| **No** se demuestra | Por qué |
-|---|---|
-| Detección de coca | No hay verdad de campo y la clase también aparece en el control (17 % de las lecturas humanas) |
-| Transferencia a una región no vista | Exactitud 0,426 frente a 0,461 de lo trivial en Catatumbo (p = 0,88) y 0,594 frente a 0,575 en Putumayo (p = 0,39): **no supera a lo trivial** |
-| Que el control quede limpio fuera de muestra | El modelo entrenado sin esa ventana marca 47 lotes de textura fina donde las personas marcaron 15 de 88: 42 % de falsas alarmas |
-| Diferencias entre modelos, o H1 | Efectos de 0,02–0,04 dentro del ruido (H1 es «no concluyente») |
+El índice heurístico del ciclo 0 no tiene habilidad (exactitud 0,51 frente a 0,50, p = 0,49). La textura fina es más frecuente en las ventanas con coca en el censo que en los controles (270/571 frente a 64/372; razón de momios 4,3), pero también aparece en los controles: **no es una clase específica de coca**.
 
-**Clasificación de los 1.589 lotes** (umbral de confianza 0,40; el 95 % recibe clase; el modelo final se entrena con todas las etiquetas, que incluyen lotes de estas mismas ventanas):
-
-| Ventana | Lotes | Textura fina | Ordenado | Copas mezcladas | Liso | Incierto |
-|---|---|---|---|---|---|---|
-| Catatumbo A | 458 | **241 (53 %)** | 21 | 160 | 11 | 25 |
-| Catatumbo B | 512 | **181 (35 %)** | 4 | 176 | 124 | 27 |
-| Putumayo A | 214 | **58 (27 %)** | 5 | 143 | 6 | 2 |
-| Control (Sabana de Torres) | 405 | **25 (6 %)** | 190 | 154 | 6 | 30 |
-
-Dentro de las ventanas en que hay etiquetas, la textura fina es 4–9 veces más frecuente en las ventanas con coca que en el control. **Ese contraste no se extiende a una zona nueva** (ver arriba: el modelo entrenado sin el control lo llena de falsas alarmas). Las áreas de referencia de la clase por ventana, con IC 95 % (Catatumbo A 444 ha [335–552]; control 132 ha [24–241]) **son áreas de textura fina, no hectáreas de coca**.
-
-**Qué tan seguro es el modelo**: confianza ≥ 0,40 → decide el 93 % de los lotes y acierta ≈ 59 %; ≥ 0,60 → 41 % y ≈ 70 %; ≥ 0,70 → 21 % y ≈ 74 %. **Lo que no es estable entre corridas**: el orden entre RF, XGBoost y el MLP, la temperatura de calibración (2,07 → 1,73 → 0,72 → 0,96 → 0,72) y las hipótesis de efecto pequeño (H1 y H4 cambiaron de veredicto varias veces).
+Todas las alternativas probadas, con su resultado y veredicto, están en la pestaña **Validación** y en `runs/c1/panel_validacion.json`.
 
 ## Instalación y uso
 
@@ -290,18 +287,20 @@ PLAN.md  ESTADO.md  GUIA_ETIQUETADO.md
 
 ## Calidad y verificación
 
-- **28 pruebas** automáticas: control cruzado scikit-image ↔ OpenCV, malla UTM, fusión de regiones, estimador de áreas, calibración, κ de Cohen, rasgos de textura (hileras frente a ruido) y modelos profundos.
-- **Prueba de humo en navegador** (Edge sin interfaz, protocolo DevTools): recorre cada pestaña y falla ante **cualquier error de consola**; 33 casos a 1440×900 y a 1366×768.
+- **53 pruebas** automáticas: control cruzado scikit-image ↔ OpenCV, malla UTM, fusión de regiones, estimador de áreas, calibración, κ de Cohen, rasgos de textura (hileras frente a ruido), plantilla de copas, fenología, región fuera, métricas ponderadas, cola doble, arbitraje y demostración en vivo.
+- **Prueba de humo en navegador** (Edge sin interfaz, protocolo DevTools): recorre cada pestaña y falla ante **cualquier error de consola**; 69 casos (incluidos el modo exposición y la demostración en vivo).
 - Los tipos de la interfaz se **generan** desde el esquema del backend; sin `any`.
 - El servidor se prueba con las librerías pesadas bloqueadas, como en la imagen de Modal.
 - Los recortes de Esri y las corridas con etiquetas sintéticas **nunca** se versionan ni se publican (el comando de publicación los rechaza).
 
 ## Limitaciones
 
-- **Anotador casi único.** Casi todas las etiquetas son de una persona; el acuerdo entre anotadores (κ) se mide con muy pocos pares todavía. No sabemos cuánto discrepa el criterio consigo mismo, y ese es el techo real de cualquier modelo.
+- **Referencia humana ruidosa.** Tres personas, κ ≈ 0,37 entre ellas; nadie del equipo ha visto coca en campo. Los lotes discordantes se excluyen, lo que deja en la evaluación los casos más fáciles de leer.
 - **Referencia por fotointerpretación**, sin verdad de campo. «Textura fina» no equivale a coca (aparece en el control).
 - **Muestra pequeña**: los intervalos son anchos y el ganador entre modelos puede cambiar con unas decenas de etiquetas.
-- **Poca transferencia entre regiones**: cada zona necesita sus etiquetas.
+- **Transferencia parcial entre regiones**: la tarea binaria se transfiere (AUC ≈ 0,8 con región fuera), las cuatro clases no superan de forma consistente a la clase más frecuente en ventanas nuevas.
+- **Controles presuntos**: falta confirmar 0 ha de coca en el censo para Sabana de Torres, Pitalito y Villanueva.
+- **Parámetros sin calibrar**: la mayoría son valores convencionales (lo dice la guía por etapa); el filtro de Lee y los índices NDRE, SAVI y EVI se calculan y se muestran, pero no alimentan las etapas siguientes.
 - **Imagen de Esri** de fecha variable (puede no coincidir con 2024); no hay imagen más allá del nivel 18.
 - **Catastro desigual**: 100 % en Catatumbo A, 28 % en Catatumbo B, 11 % en Putumayo A. **OpenStreetMap** casi vacío en las zonas cocaleras.
 - **2018** tiene pocas escenas Sentinel-2 L2A y se marca como poco confiable.
