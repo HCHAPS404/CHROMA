@@ -45,8 +45,10 @@ export interface GuiaEtapa {
 
 export const REPO_URL = 'https://github.com/HCHAPS404/CHROMA'
 
+/** Vista «blame» de GitHub: muestra el archivo con números de línea y salta al ancla. Se usa en lugar de «blob» porque la
+ *  vista normal de archivos de GitHub devolvió error 503 de forma intermitente (1-dic-2026) y «blame» cargó siempre. */
 export function urlCodigo(c: CodigoGuia): string {
-  return `${REPO_URL}/blob/main/${c.archivo}${c.linea ? `#L${c.linea}` : ''}`
+  return `${REPO_URL}/blame/main/${c.archivo}${c.linea ? `#L${c.linea}` : ''}`
 }
 
 export const NO_CALIBRADO = 'valor convencional; no se calibró'
