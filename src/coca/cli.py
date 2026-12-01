@@ -134,7 +134,7 @@ def entrenar(
 def analizar(
     lon: float = typer.Option(..., help="Longitud (WGS84), p. ej. -76.91"),
     lat: float = typer.Option(..., help="Latitud (WGS84), p. ej. 0.43"),
-    km: float = typer.Option(3.0, help="Lado del cuadrado en km (0,5 a 6)"),
+    km: float = typer.Option(3.0, help="Lado del cuadrado en km (2 a 6)"),
     nombre: str = typer.Option("consulta", help="Nombre corto de la consulta"),
     anio: int = typer.Option(2024),
     modelo: str = typer.Option("v0", help="Modelo congelado a usar (coca congelar)"),

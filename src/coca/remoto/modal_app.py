@@ -52,6 +52,41 @@ imagen = (
 )
 
 
+def _credencial_ee() -> str:
+    """Credencial de Earth Engine del equipo (solo se lee al desplegar; viaja como secreto, nunca al repositorio)."""
+    if not modal.is_local():
+        return ""
+    ruta = Path.home() / ".config" / "earthengine" / "credentials"
+    return ruta.read_text(encoding="utf-8") if ruta.exists() else ""
+
+
+# Contenedor de cálculo para la demostración en vivo: el pipeline completo con la misma versión de cada librería que el
+# equipo local (el modelo congelado es un pickle de scikit-learn y XGBoost: las versiones deben coincidir).
+imagen_calculo = (
+    modal.Image.debian_slim(python_version="3.12")
+    .apt_install("libgl1", "libglib2.0-0")
+    .uv_pip_install(
+        "earthengine-api==1.7.53", "numpy==2.5.5", "scipy==1.18.1", "scikit-image==0.26.0", "opencv-python-headless==5.1.0.95",
+        "scikit-learn==1.9.1", "xgboost==3.4.1", "rasterio==1.5.2", "pyproj==3.8.0", "shapely==2.2.0", "geopandas==1.2.0",
+        "pyarrow==26.0.1", "pandas==3.1.1", "matplotlib==3.11.2", "pillow==13.0.0", "pydantic==2.14.4",
+        "pydantic-settings==2.16.3", "pyyaml==6.0.4", "typer==0.29.3", "rich==15.0.0", "fastapi==0.165.0", "joblib==1.6.0",
+        "requests==2.34.2")
+    .env({"COCA_DATA": "/trabajo", "COCA_ALMACEN": "sqlite", "COCA_VIVO": "0", "COCA_RED_RAPIDA": "1"})
+    .add_local_dir(RAIZ / "config", "/config")
+    .add_local_dir(RAIZ / "config", "/app/config")
+    .add_local_python_source("coca")
+)
+
+
+@app.function(image=imagen_calculo, volumes={"/datos": volumen, "/alta": volumen_alta},
+              secrets=[modal.Secret.from_dict({"EE_CREDENCIALES": _credencial_ee()})],
+              cpu=4.0, memory=8192, timeout=900, max_containers=1)
+def analizar_remoto(peticion: dict) -> dict:
+    from coca.remoto.trabajo import ejecutar
+
+    return ejecutar(peticion)
+
+
 @app.function(image=imagen, volumes={"/datos": volumen, "/alta": volumen_alta},
               secrets=[modal.Secret.from_dict({"COCA_CLAVE": _clave()})],
               max_containers=1, scaledown_window=1200, timeout=600)

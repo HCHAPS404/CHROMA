@@ -20,6 +20,7 @@ import yaml
 from . import config
 from .config import ajustes
 
+KM_MIN = 2.0  # varias etapas recortan 160 px (1,6 km); por debajo de 2 km no caben
 KM_MAX = 6.0
 
 
@@ -36,8 +37,8 @@ def nombre_seguro(texto: str) -> str:
 def validar(lon: float, lat: float, km: float) -> None:
     if not (-82 <= lon <= -66 and -5 <= lat <= 13):
         raise ValueError("La coordenada queda fuera de Colombia continental (lon -82…-66, lat -5…13)")
-    if not (0.5 <= km <= KM_MAX):
-        raise ValueError(f"El lado debe estar entre 0,5 y {KM_MAX:g} km")
+    if not (KM_MIN <= km <= KM_MAX):
+        raise ValueError(f"El lado debe estar entre {KM_MIN:g} y {KM_MAX:g} km")
 
 
 def registrar(nombre: str, lon: float, lat: float, km: float, titulo: str | None = None) -> str:

@@ -7,6 +7,7 @@ métricas e histogramas. El resultado es ``runs/<ciclo>/<ventana>/`` con ``manif
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import time
 from datetime import datetime
@@ -1016,7 +1017,8 @@ def ejecutar(ventana: str, anio: int, ciclo: str, presupuesto: str, usar_cache: 
     try:  # catastro y señal por predio (contexto; una falla de red no detiene el pipeline)
         from .salidas import predios as pr
 
-        pr.actualizar_ventana(ciclo, ventana)
+        if os.environ.get("COCA_RED_RAPIDA") != "1":  # en la demostración en vivo se omite: no entra al modelo
+            pr.actualizar_ventana(ciclo, ventana)
     except Exception as exc:
         con.print(f"[yellow]Predios no actualizados: {exc}")
     _actualizar_indice(aj.runs)

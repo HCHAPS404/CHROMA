@@ -119,7 +119,7 @@ export function useResumenAnalisis(ciclo: string, ventana: string, habilitado: b
 }
 
 /** Límites de la coordenada que también valida el servidor (Colombia continental e insular). */
-export const LIMITES_VIVO = { lon: [-82, -66], lat: [-5, 13], kmMin: 0.5 } as const
+export const LIMITES_VIVO = { lon: [-82, -66], lat: [-5, 13], kmMin: 2 } as const
 
 /** Orden equivalente de consola. */
 export function ordenConsola(p: { lon: number; lat: number; km: number; nombre: string }): string {

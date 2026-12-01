@@ -80,7 +80,7 @@ def test_epsg_utm_y_validacion_de_coordenadas():
     assert AZ.epsg_utm(-76.4, 0.38) == 32618 and AZ.epsg_utm(-72.9, 8.7) == 32618
     assert AZ.epsg_utm(-79.0, 0.0) == 32617 and AZ.epsg_utm(-70.0, -3.0) == 32719
     AZ.validar(-76.4, 0.38, 3)
-    for lon, lat, km in ((10.0, 0.0, 3), (-76.0, 40.0, 3), (-76.0, 1.0, 20), (-76.0, 1.0, 0.1)):
+    for lon, lat, km in ((10.0, 0.0, 3), (-76.0, 40.0, 3), (-76.0, 1.0, 20), (-76.0, 1.0, 1.5)):
         with pytest.raises(ValueError):
             AZ.validar(lon, lat, km)
 
@@ -125,13 +125,13 @@ def test_vivo_solo_local_y_valida_la_peticion(monkeypatch):
     from coca import vivo
 
     monkeypatch.delenv("COCA_CLAVE", raising=False)
-    monkeypatch.setenv("COCA_ALMACEN", "modal")
+    monkeypatch.setenv("COCA_VIVO", "0")
     e = vivo.estado()
     assert e["disponible"] is False and len(e["zonas"]) == 4 and e["zonas"][0]["ventana"] == "ad_demo_catatumbo_a_1"
     with pytest.raises(HTTPException) as exc:
         vivo.analizar(vivo.Peticion(lon=-72.85, lat=8.75, km=2, nombre="x"))
     assert exc.value.status_code == 409
-    monkeypatch.setenv("COCA_ALMACEN", "sqlite")
+    monkeypatch.setenv("COCA_VIVO", "local")
     with pytest.raises(HTTPException) as exc:
         vivo.analizar(vivo.Peticion(lon=10.0, lat=8.75, km=2, nombre="x"))  # fuera de Colombia
     assert exc.value.status_code == 422
@@ -143,3 +143,15 @@ def test_vivo_solo_local_y_valida_la_peticion(monkeypatch):
     with pytest.raises(HTTPException) as exc:
         vivo.analizar(vivo.Peticion(lon=-72.85, lat=8.75, km=2, nombre="otra"))
     assert exc.value.status_code == 409
+
+
+def test_vivo_elige_el_modo_segun_el_servidor(monkeypatch):
+    from coca import vivo
+
+    monkeypatch.delenv("COCA_VIVO", raising=False)
+    monkeypatch.setenv("COCA_ALMACEN", "modal")
+    assert vivo.modo() == "modal" and vivo.disponible()
+    monkeypatch.setenv("COCA_ALMACEN", "sqlite")
+    assert vivo.modo() == "local"
+    monkeypatch.setenv("COCA_VIVO", "0")
+    assert not vivo.disponible()

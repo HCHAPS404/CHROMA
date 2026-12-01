@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import time
 import urllib.parse
 import urllib.request
@@ -13,6 +14,9 @@ from shapely.geometry import LineString
 from ..config import ajustes
 
 OVERPASS = "https://overpass-api.de/api/interpreter"
+# En el contenedor de la demostración en vivo la red se acota (Overpass frena las IP de centros de datos):
+# COCA_RED_RAPIDA=1 → un intento de 25 s; si falla, el componente de acceso queda neutro, como sin red.
+RAPIDA = os.environ.get("COCA_RED_RAPIDA") == "1"
 
 
 def lineas(bbox_wgs84: list[float], clave: str, usar_cache: bool = True) -> gpd.GeoDataFrame:
@@ -23,15 +27,16 @@ def lineas(bbox_wgs84: list[float], clave: str, usar_cache: bool = True) -> gpd.
     consulta = (f'[out:json][timeout:90];(way["highway"]({s},{o},{n},{e});'
                 f'way["waterway"~"river|canal"]({s},{o},{n},{e}););out geom;')
     datos = None
-    for i in range(3):
+    intentos = 1 if RAPIDA else 3
+    for i in range(intentos):
         try:
             req = urllib.request.Request(OVERPASS, data=urllib.parse.urlencode({"data": consulta}).encode(),
                                          headers={"User-Agent": "pdi-coca-academico/0.2"})
-            with urllib.request.urlopen(req, timeout=120) as r:
+            with urllib.request.urlopen(req, timeout=25 if RAPIDA else 120) as r:
                 datos = json.loads(r.read())
             break
         except Exception:
-            if i == 2:
+            if i == intentos - 1:
                 raise
             time.sleep(5 * (i + 1))
     filas = []

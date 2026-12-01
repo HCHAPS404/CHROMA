@@ -1,7 +1,13 @@
 """Demostración en vivo: lanza ``coca analizar`` desde la aplicación y expone su avance.
 
-Solo funciona en el servidor local (necesita las credenciales de Earth Engine del equipo y los modelos congelados en disco). En la
-nube el estado dice ``disponible: false`` y la aplicación muestra las zonas ya calculadas. Un solo análisis a la vez.
+Dos modos (``COCA_VIVO``):
+
+- ``local`` (por defecto en el equipo): un subproceso ``coca analizar`` con la cuenta de Earth Engine del equipo.
+- ``modal`` (por defecto en la nube): un contenedor de cálculo de Modal (``remoto.trabajo``); el avance viaja por un
+  ``modal.Dict`` y, al terminar, el servidor recarga los volúmenes para mostrar la corrida nueva.
+- ``0`` desactiva el cálculo: solo se abren las zonas ya calculadas.
+
+Un solo análisis a la vez.
 """
 
 from __future__ import annotations
@@ -27,23 +33,33 @@ ZONAS = [
     {"nombre": "demo putumayo a 1", "titulo": "Putumayo A · zona 1", "ventana_origen": "putumayo_a", "lon": -76.39554, "lat": 0.39362, "km": 2.0},
 ]
 PASOS = ["Pipeline de 22 etapas", "Imagen de alta resolución por lote", "Textura de cada lote", "Clasificación con el modelo congelado"]
+LIMITE_S = 15 * 60  # un trabajo «corriendo» más viejo que esto se da por perdido
 
 _candado = threading.Lock()
 _trabajo: dict = {"estado": "inactivo"}
+_recargado: dict = {"inicio": None}
 
 
 class Peticion(BaseModel):
     lon: float
     lat: float
-    km: float = Field(default=2.0, ge=0.5, le=AZ.KM_MAX)
+    km: float = Field(default=2.0, ge=AZ.KM_MIN, le=AZ.KM_MAX)
     nombre: str = Field(default="consulta", min_length=1, max_length=40)
     sin_cache: bool = False
 
 
+def modo() -> str:
+    m = os.environ.get("COCA_VIVO")
+    if m:
+        return m
+    return "modal" if os.environ.get("COCA_ALMACEN") == "modal" else "local"
+
+
 def disponible() -> bool:
-    return os.environ.get("COCA_ALMACEN") != "modal" and os.environ.get("COCA_VIVO", "1") != "0"
+    return modo() in ("local", "modal")
 
 
+# ------------------------------------------------------------------ modo local (subproceso)
 def _correr(p: Peticion, ventana: str) -> None:
     cmd = [sys.executable, "-m", "coca.cli", "analizar", "--lon", str(p.lon), "--lat", str(p.lat), "--km", str(p.km), "--nombre", p.nombre]
     if p.sin_cache:
@@ -73,14 +89,69 @@ def _correr(p: Peticion, ventana: str) -> None:
             _trabajo.update(estado="error", error=str(exc), fin=time.time())
 
 
+# ------------------------------------------------------------------ modo Modal (contenedor de cálculo)
+def _dict():
+    import modal
+
+    from .remoto.trabajo import DICT_VIVO
+
+    return modal.Dict.from_name(DICT_VIVO, create_if_missing=True)
+
+
+def _leer_modal() -> dict:
+    from .remoto.trabajo import CLAVE
+
+    t = dict(_dict().get(CLAVE) or {"estado": "inactivo"})
+    if t.get("estado") == "corriendo" and time.time() - t.get("inicio", 0) > LIMITE_S:
+        t.update(estado="error", error="El análisis superó 15 minutos sin terminar")
+    if t.get("estado") == "listo" and _recargado["inicio"] != t.get("inicio"):
+        _recargar_volumenes()
+        _recargado["inicio"] = t.get("inicio")
+    return t
+
+
+def _recargar_volumenes() -> None:
+    """El contenedor de cálculo escribió en los volúmenes: este servidor debe verlos y olvidar sus cachés."""
+    import modal
+
+    for nombre in ("pdi-coca-runs", "pdi-coca-alta"):
+        try:
+            modal.Volume.from_name(nombre).reload()
+        except Exception:  # noqa: BLE001
+            pass
+    from .etiquetado import patrones_rutas as PR
+
+    for f in (PR._meta, PR._geometrias):
+        f.cache_clear()
+
+
+def _lanzar_modal(p: Peticion, ventana: str) -> None:
+    import modal
+
+    from .remoto.trabajo import CLAVE
+
+    d = _dict()
+    actual = d.get(CLAVE) or {}
+    if actual.get("estado") == "corriendo" and time.time() - actual.get("inicio", 0) < LIMITE_S:
+        raise HTTPException(status_code=409, detail="Ya hay un análisis en curso")
+    d[CLAVE] = {"estado": "corriendo", "paso": 0, "registro": ["Arrancando el contenedor de cálculo en Modal…"],
+                "inicio": time.time(), "peticion": p.model_dump(), "ventana": ventana}
+    modal.Function.from_name("pdi-coca", "analizar_remoto").spawn(p.model_dump())
+
+
+# ------------------------------------------------------------------ rutas
 @router.get("/estado")
 def estado() -> dict:
-    with _candado:
-        t = dict(_trabajo)
+    if modo() == "modal":
+        t = _leer_modal()
+    else:
+        with _candado:
+            t = dict(_trabajo)
     if "inicio" in t:
         t["segundos"] = round((t.get("fin") or time.time()) - t["inicio"], 1)
-    return {"disponible": disponible(), "zonas": [{**z, "ventana": AZ.nombre_seguro(z["nombre"]), "ciclo": "adhoc_v0"} for z in ZONAS],
-            "pasos": PASOS, "trabajo": t, "km_max": AZ.KM_MAX}
+    return {"disponible": disponible(), "modo": modo(),
+            "zonas": [{**z, "ventana": AZ.nombre_seguro(z["nombre"]), "ciclo": "adhoc_v0"} for z in ZONAS],
+            "pasos": PASOS, "trabajo": t, "km_min": AZ.KM_MIN, "km_max": AZ.KM_MAX}
 
 
 @router.post("/analizar")
@@ -89,12 +160,15 @@ def analizar(p: Peticion, x_clave: str | None = Header(default=None)) -> dict:
     if esperada and x_clave != esperada:
         raise HTTPException(status_code=401, detail="Clave de acceso incorrecta")
     if not disponible():
-        raise HTTPException(status_code=409, detail="El análisis en vivo solo corre en el servidor local")
+        raise HTTPException(status_code=409, detail="El análisis en vivo está desactivado en este servidor")
     try:
         AZ.validar(p.lon, p.lat, p.km)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     ventana = AZ.nombre_seguro(p.nombre)
+    if modo() == "modal":
+        _lanzar_modal(p, ventana)
+        return {"ok": True, "ventana": ventana}
     with _candado:
         if _trabajo.get("estado") == "corriendo":
             raise HTTPException(status_code=409, detail="Ya hay un análisis en curso")
