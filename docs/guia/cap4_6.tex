@@ -1,0 +1,268 @@
+% ================================================================== 4
+\section{Segmentación en lotes y rasgos}\label{sec:rasgos}
+
+\subsection{Del píxel al lote}
+La cadena que produce los lotes es: índices (etapa 6) → máscaras por umbral (8) → limpieza morfológica y máscara agropecuaria (10) → gradiente y bordes (9) → cuenca con marcadores y fusión por grafo (11) → polígonos (12). El resultado son 3.559 lotes en las ocho ventanas (tabla \ref{tab:ventanas}), cada uno con un identificador fijo. A partir de ahí todo se calcula \emph{por lote}: una fila de la tabla \arch{objetos.parquet} por objeto.
+
+\subsection{Las familias de rasgos}
+El clasificador recibe 176 números por lote, agrupados en ocho familias (diccionario \texttt{FAMILIAS} de \arch{src/coca/modelos/datos.py}). Una novena familia, \texttt{fenologia\_t}, está declarada en \texttt{OPCIONALES}: existe, se probó y quedó fuera del modelo por defecto.
+
+\begin{table}[H]\centering\small
+\caption{Familias de rasgos del clasificador. Fuente: \texttt{FAMILIAS} y \texttt{OPCIONALES} en \texttt{src/coca/modelos/datos.py}; el total coincide con \texttt{n\_rasgos} = 176 de \texttt{modelos/v0.json}.}\label{tab:familias}
+\begin{tabularx}{\linewidth}{@{}lrP{2.3cm}L@{}}\toprule
+Familia & N.º & Imagen de origen & Qué mide\\\midrule
+\texttt{espectral} & 6 & Sentinel-2, 10 m & NDVI y NDMI medios del lote y las cuatro fracciones de la desmezcla (dosel, suelo, cultivo, mezcla).\\
+\texttt{fenologia} & 2 & Sentinel-2, 10 m & Amplitud y mínimo anual del NDVI: cuánto cambia el verdor en el año.\\
+\texttt{radar} & 2 & Sentinel-1, 10 m & VH medio y VH − VV, en decibelios: estructura y volumen de la vegetación.\\
+\texttt{forma} & 14 & Polígono del lote & Área, perímetro, compacidad, rectangularidad, excentricidad, solidez, siete momentos de Hu y concentración de Hough.\\
+\texttt{textura} & 4 & NDVI, 10 m & Contraste, homogeneidad, energía y correlación de la GLCM.\\
+\texttt{contexto} & 9 & Máscaras, Hansen, DEM, OSM & Contacto y distancia al bosque, pérdida de bosque reciente, pendiente, elevación, distancia al paisaje abierto y a vías.\\
+\texttt{embedding} & 64 & AlphaEarth, 10 m & Media por lote del vector aprendido de 64 dimensiones. Es la única familia que no es procesamiento de imágenes propio.\\
+\texttt{textura\_hr} & 75 & Esri, ≈ 0,6 m & Textura dentro del polígono en la imagen de muy alta resolución (tabla \ref{tab:texturahr}).\\\midrule
+\textbf{Total del modelo} & \textbf{176} & &\\\midrule
+\texttt{fenologia\_t} (opcional, fuera) & 35 & Sentinel-2 y Sentinel-1 por periodo & Forma de la serie temporal: 7 estadísticos (desviación, rango, salto máximo, cambios de sentido, momento del mínimo y del máximo, autocorrelación) de 5 índices (NDVI, NDRE, NDMI, VH, VH − VV).\\
+\bottomrule\end{tabularx}\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Las 75 medidas de textura en alta resolución. Se calculan dentro del polígono y, donde tiene sentido, se comparan con un anillo de 18 m alrededor (el «vecino»). Fuente: \texttt{FAMILIAS} en \texttt{src/coca/pdi/textura\_hr.py}.}\label{tab:texturahr}
+\begin{tabularx}{\linewidth}{@{}lrL@{}}\toprule
+Grupo & N.º & Qué mide\\\midrule
+Color & 8 & Verde cromático, brillo medio y su desviación, saturación, matiz, y la diferencia de brillo, verde y saturación con el vecino.\\
+Variación local y bordes & 4 & Desviación local (ventana 7 × 7), gradiente de Sobel, varianza del laplaciano y densidad de bordes de Canny (σ = 1,5).\\
+GLCM & 12 & Contraste, homogeneidad, energía y correlación a 1, 3 y 6 px (32 niveles, cuatro direcciones).\\
+LBP & 28 & Histograma de patrones binarios locales uniformes: 10 intervalos con (8 vecinos, radio 1) y 18 con (16 vecinos, radio 2).\\
+Fourier & 8 & Energía en cuatro bandas de frecuencia, razón alta/baja, planitud del espectro, periodicidad (picos aislados = hileras o cuadrícula) y concentración angular.\\
+Copas y sombras & 5 & Manchas brillantes por hectárea (diferencia de gaussianas), su tamaño medio y su dispersión, fracción de sombra y manchas oscuras por hectárea.\\
+Gabor & 10 & Energía a dos frecuencias y cuatro orientaciones, y la anisotropía de cada frecuencia.\\
+\bottomrule\end{tabularx}\end{table}
+
+\textbf{Dónde está la señal.} En un experimento con región fuera y las cuatro ventanas originales (\arch{runs/c1/loro_familias_4v.json}; F1 macro medio por región con XGBoost): todas las familias 0,390; solo la textura de alta resolución 0,367; solo espectral, radar y fenología 0,226. Es decir, casi todo lo que el modelo logra viene de la textura medida en la imagen de 0,6 m; los rasgos de Sentinel-2 a 10 m, solos, quedan muy por debajo. Hay que decir también la reserva: las clases se definieron mirando esa misma imagen, así que es esperable que los rasgos sacados de ella sean los que mejor las reproducen.
+
+\subsection{La plantilla de copas (correspondencia con plantilla)}\label{sec:plantilla}
+Es un rasgo añadido al final (\arch{src/coca/pdi/plantilla.py}) y es la aplicación directa del tema de correlación del curso. Idea: un arbusto visto desde arriba es un punto claro rodeado de un anillo más oscuro. Se construye una plantilla «sombrero mexicano» (laplaciano de gaussiana) de media cero,
+\[ k(x,y) = (1 - q)\,e^{-q} - \overline{k}, \qquad q = \frac{x^2 + y^2}{2s^2}, \qquad s = \frac{\text{radio}}{\sqrt{2}}, \]
+con tres radios (1,5; 2 y 3 px, es decir, copas de unos 1,8; 2,4 y 3,6 m de diámetro), y se calcula la correlación normalizada con la imagen en gris (\texttt{cv2.matchTemplate}, modo \texttt{TM\_CCOEFF\_NORMED}):
+\[ R(x,y) = \frac{\sum_{i,j} T'(i,j)\, I'(x+i,\,y+j)}{\sqrt{\sum_{i,j} T'(i,j)^2 \;\sum_{i,j} I'(x+i,\,y+j)^2}}, \]
+donde $T'$ es la plantilla menos su media e $I'$ es el recorte de la imagen bajo la plantilla menos su media local. $R$ va de −1 a 1 y no depende del brillo ni del contraste del recorte. Dentro del lote se miden cuatro cosas por radio (12 rasgos): la fuerza de la correspondencia (percentil 90 de $R$), las \textbf{copas por hectárea} (máximos locales de $R$ por encima de 0,35), la distancia mediana a la copa vecina y su coeficiente de variación. Estos 12 rasgos \textbf{no están en el modelo v0}; se evaluaron aparte (capítulos \ref{sec:mejor} y \ref{sec:alternativas}).
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.62\linewidth]{PLANTILLA_EJEMPLO.png}
+\caption{Correspondencia con plantilla en dos lotes de Cauca A. Arriba: máximos de la correlación (círculos) dentro del lote; el lote leído como «textura fina» tiene 144 copas/ha y el leído como «abierto liso», 52. Abajo: mapa de correlación dentro del lote. El detector responde al grano de la textura; no cuenta plantas. Imagen © Esri, Maxar, Earthstar Geographics (no redistribuir).}\label{fig:plantilla}
+\end{figure}
+
+% ================================================================== 5
+\section{Etiquetado}\label{sec:etiquetado}
+
+\subsection{Qué se etiqueta: lo que se ve, no la especie}
+Desde una imagen aérea nadie reconoce con seguridad si una mata es plátano, yuca o coca. Por eso la leyenda (\arch{src/coca/etiquetado/clases.py}, \arch{GUIA_ETIQUETADO.md}) describe textura y forma, y la interpretación agronómica queda como una posibilidad.
+
+\begin{table}[H]\centering\small
+\caption{Leyenda de etiquetado. Las cuatro primeras son las clases del clasificador; «incierto» y «no es lote» no entran al entrenamiento. Fuente: \texttt{src/coca/etiquetado/clases.py}.}\label{tab:clases}
+\begin{tabularx}{\linewidth}{@{}clP{3.2cm}LP{3.1cm}@{}}\toprule
+Tecla & Id. & Nombre & Lo que se ve & Interpretación probable\\\midrule
+1 & \texttt{bloque} & Ordenado y uniforme & Patrón regular repetido: cuadrícula o hileras parejas, borde recto, lote grande. & Palma, cultivo comercial\\
+2 & \texttt{pasto} & Abierto liso & Superficie lisa, sin grano, de tono parejo; puede tener árboles sueltos. & Potrero, rastrojo bajo\\
+3 & \texttt{mixto} & Copas grandes mezcladas & Manchas redondas de distintos tamaños, cada una con su sombra, desordenadas. & Plátano, frutales, cacao, rastrojo alto\\
+4 & \texttt{coca} & Textura fina y apretada & Verde claro, grano fino como lija, sin copas individuales; a veces rayas paralelas muy juntas. & Compatible con coca; también yuca o maíz\\
+5 & \texttt{incierto} & Incierto & No se distingue: borroso, nubes, o la foto no coincide con 2024. & —\\
+6 & \texttt{no\_lote} & No es lote & El contorno encierra bosque, agua, vía o casas. & Error de segmentación\\
+\bottomrule\end{tabularx}\end{table}
+
+\subsection{Cómo se lee}
+\begin{itemize}
+\item \textbf{Lectura a ciegas.} La persona ve dos mapas sincronizados (Sentinel-2 de 2024 en falso color y la imagen de Esri) y el contorno del lote. No ve ningún índice, predicción ni lectura de otra persona.
+\item \textbf{Muestra estratificada} (\arch{src/coca/etiquetado/muestra.py}). Seis estratos por ventana: clase de la capa 1 (parcela estructurada o mosaico) × banda del índice heurístico (bajo < 0,50; medio 0,50–0,75; alto ≥ 0,75). La asignación es casi igual entre estratos, para que los raros queden representados, y cada lote guarda su peso de muestreo $w = N_h/n_h$. El orden intercala estratos: cualquier tramo inicial de la cola es una muestra equilibrada.
+\item \textbf{Cola «doble»} (\arch{src/coca/etiquetado/rutas.py}). Cada lote necesita dos lecturas de personas distintas. En las cuatro ventanas nuevas hay además un \textbf{núcleo común} de 40 lotes por ventana que leen las tres personas (\texttt{nucleo} = 40 en cada \arch{muestra.json}). Las ventanas nuevas se sirven primero (\texttt{fase} = 0).
+\item \textbf{Consenso por lote} (\texttt{consenso} en \arch{src/coca/modelos/datos.py}). Una lectura: esa. Varias: mayoría. Empate: gana la clase leída con certeza alta. Empate persistente: «incierto». Un arbitraje, si existe, manda sobre las lecturas.
+\item \textbf{Arbitraje.} La herramienta tiene un modo para decidir en conjunto los lotes discordantes (empezando por el núcleo común). En los datos de hoy hay \textbf{0 arbitrajes} (\texttt{etiquetas.arbitrajes} en el panel): todo el consenso sale de las reglas anteriores.
+\end{itemize}
+
+\subsection{Cuánto se leyó}
+\begin{table}[H]\centering\small
+\caption{Lecturas a ciegas por persona y acuerdo por pareja. $n$ es el número de lotes que leyeron las dos personas de la pareja. Fuente: \texttt{etiquetas} en \texttt{runs/c1/panel\_validacion.json}.}\label{tab:kappa}
+\begin{tabular}{@{}lr@{\hspace{2.2em}}lrrr@{}}\toprule
+Persona & Lecturas & Pareja & $n$ & κ & Acuerdo observado\\\midrule
+Helmut Chaparro Sandoval & 1.044 & Daniel – Helmut & 525 & 0,379 & 0,585\\
+Daniel & 949 & Daniel – Diego & 94 & 0,317 & 0,511\\
+Diego Molano & 146 & Diego – Helmut & 146 & 0,275 & 0,473\\\midrule
+Total & 2.139 & Todas las parejas & 765 & 0,351 & 0,554\\
+\bottomrule\end{tabular}\end{table}
+
+Las 2.139 lecturas cubren 1.468 lotes. Tras el consenso, 1.159 quedan en una de las cuatro clases visuales; los otros 309 quedan como «incierto» o «no es lote» y no entran a los modelos.
+
+\begin{table}[H]\centering\small
+\caption{Clase de consenso por ventana. Calculado para esta guía aplicando \texttt{datos.consenso} a las 2.139 lecturas de \texttt{etiquetas/ultimo.jsonl}; los totales coinciden con el panel (1.468 lotes; 1.159 en cuatro clases) y con \texttt{por\_clase} de \texttt{modelos/v0.json}. «\% fina» es la proporción de textura fina entre los lotes de cuatro clases.}\label{tab:consenso}
+\begin{tabular}{@{}lrrrrrrrr@{}}\toprule
+Ventana & Ordenado & Liso & Copas & T. fina & Incierto & No lote & 4 clases & \% fina\\\midrule
+\texttt{catatumbo\_a} & 10 & 10 & 43 & 66 & 12 & 4 & 129 & 51\\
+\texttt{catatumbo\_b} & 3 & 24 & 44 & 53 & 10 & 10 & 124 & 43\\
+\texttt{putumayo\_a} & 3 & 2 & 61 & 39 & 9 & 31 & 105 & 37\\
+\texttt{control\_a} & 37 & 4 & 31 & 15 & 4 & 5 & 87 & 17\\\midrule
+\texttt{narino\_a} & 0 & 13 & 79 & 106 & 44 & 8 & 198 & 54\\
+\texttt{cauca\_a} & 0 & 10 & 103 & 76 & 54 & 7 & 189 & 40\\
+\texttt{control\_b} & 5 & 2 & 158 & 44 & 38 & 3 & 209 & 21\\
+\texttt{control\_c} & 38 & 22 & 38 & 20 & 48 & 22 & 118 & 17\\\midrule
+Total & 96 & 87 & 557 & 419 & 219 & 90 & 1.159 & 36\\
+\bottomrule\end{tabular}\end{table}
+
+Tres cosas que muestra la tabla \ref{tab:consenso}:
+\begin{itemize}
+\item La textura fina es más frecuente en las ventanas con rol «coca» (37 a 54\,\%) que en los controles (17 a 21\,\%), pero \textbf{en los controles no es cero}. La clase no es específica.
+\item La clase «ordenado» casi solo existe en dos controles (37 lotes en Sabana de Torres y 38 en Villanueva), y «liso» es escasa: 87 lotes en total. Las clases están muy desbalanceadas.
+\item En las ventanas nuevas hay muchos «incierto» (38 a 54 por ventana). Parte son lecturas «incierto» y parte, empates entre dos personas que la regla de consenso resuelve como «incierto». Consecuencia: la prueba externa se hace sobre los lotes en que hubo una clase de consenso, que son los más fáciles de leer. Cuántos son de cada tipo no se calculó (sin verificar).
+\end{itemize}
+
+\subsection{κ de Cohen y por qué fija el techo}
+El acuerdo observado $p_o$ es la proporción de lotes en que dos personas eligieron la misma clase. Parte de ese acuerdo ocurriría por azar: si las dos usan mucho «copas», coincidirán a menudo sin mirar. κ descuenta ese acuerdo esperado $p_e$:
+\[ \kappa = \frac{p_o - p_e}{1 - p_e}, \qquad p_e = \sum_c p_{a,c}\; p_{b,c}, \]
+donde $p_{a,c}$ es la proporción de veces que la persona $a$ usó la clase $c$. κ = 0 es acuerdo de azar y κ = 1, acuerdo perfecto. Se calcula en \texttt{cohen\_kappa} y \texttt{acuerdo\_por\_parejas} de \arch{src/coca/etiquetado/rutas.py}, sobre las seis opciones de la leyenda.
+
+Aquí κ = 0,35: las personas coinciden en el 55\,\% de los lotes y, descontado el azar, el acuerdo es bajo. La guía de etiquetado fijaba como objetivo κ ≥ 0,6; no se alcanzó.
+
+\textbf{Por qué es el techo.} La referencia con la que se entrena y se evalúa el modelo es el consenso de esas mismas lecturas. Si dos personas que miran la misma imagen solo coinciden con κ = 0,35, una parte de la «referencia» es ruido de lectura, y un modelo no puede coincidir con una referencia ruidosa más de lo que las personas coinciden entre sí. Por eso el κ de 0,26 entre el modelo y el consenso se debe leer al lado de 0,35, no al lado de 1. Reserva: los dos κ no son exactamente comparables (el humano se mide entre lecturas individuales con seis opciones; el del modelo, contra el consenso con cuatro clases).
+
+% ================================================================== 6
+\section{Modelos y validación}\label{sec:modelos}
+
+\subsection{Los modelos}
+Todos reciben la misma tabla (un vector de rasgos por lote) y las mismas particiones (\texttt{Modelo} en \arch{src/coca/modelos/clasificar.py}). Los valores que faltan se imputan con la mediana.
+
+\begin{table}[H]\centering\small
+\caption{Modelos implementados. Fuente: \texttt{NOMBRES} y \texttt{Modelo.fit} en \texttt{src/coca/modelos/clasificar.py}.}\label{tab:modelos}
+\begin{tabularx}{\linewidth}{@{}P{3.3cm}LP{4.6cm}@{}}\toprule
+Modelo & Qué es, en una frase & Configuración\\\midrule
+Reglas (línea de base) & El índice heurístico de la etapa 20 convertido en probabilidad con una sigmoide centrada en 0,75. No se entrena. & —\\
+Bosque aleatorio & Muchos árboles de decisión entrenados con muestras y rasgos al azar; vota la mayoría. & 200 árboles, clases balanceadas, hoja mínima 2\\
+XGBoost & Árboles en secuencia: cada uno corrige el error de los anteriores (refuerzo por gradiente). & 300 árboles, profundidad 6, tasa 0,05, submuestreo 0,8, pesos por clase\\
+Perceptrón multicapa & Red neuronal con una capa oculta; rasgos estandarizados. & 32 unidades ReLU, Adam, parada temprana\\
+Ensamble & Promedio de las probabilidades de los tres anteriores. \textbf{Es el modelo congelado v0.} & —\\
+Regresión logística & Modelo lineal muy regularizado; se usa en la tarea binaria. & $C = 0{,}01$, clases balanceadas\\
+ResNet-18 por transferencia & Red convolucional preentrenada en ImageNet con el cuerpo fijo; solo se entrena la capa final. & Parche de 32 × 32 px (NDVI, amplitud, VH) llevado a 224 × 224; 8 vistas\\
+Transformer temporal & Red de atención sobre la secuencia de periodos, con codificación por día del año. & 2 capas, 4 cabezas, $d = 64$\\
+\bottomrule\end{tabularx}\end{table}
+
+Los dos modelos profundos solo se evaluaron en el entrenamiento anterior de cuatro ventanas (\arch{README.md}: quedaron por debajo de los árboles); no participan en el modelo congelado ni en el panel.
+
+\subsection{Las métricas}
+Para una clase, con VP aciertos, FP falsas alarmas y FN omisiones:
+\[ \text{precisión} = \frac{VP}{VP + FP}, \qquad \text{exhaustividad} = \frac{VP}{VP + FN}, \qquad F_1 = \frac{2\cdot\text{precisión}\cdot\text{exhaustividad}}{\text{precisión} + \text{exhaustividad}}. \]
+\begin{itemize}
+\item \textbf{F1 macro:} promedio simple del $F_1$ de las cuatro clases. Todas pesan igual, aunque una tenga 43 lotes y otra 378; por eso es exigente con las clases escasas.
+\item \textbf{Exactitud:} proporción de lotes acertados. Con clases desbalanceadas engaña; hay que compararla siempre con la referencia trivial.
+\item \textbf{Referencia trivial:} la exactitud de decir siempre la clase más frecuente del conjunto de prueba. Un modelo que no la supere no aporta nada en exactitud.
+\item \textbf{κ modelo–humano:} la misma fórmula del capítulo \ref{sec:etiquetado}, entre la predicción y el consenso.
+\item \textbf{AUC:} en la tarea binaria, probabilidad de que un lote con textura fina reciba mayor puntaje que uno sin ella. 0,5 es azar y 1 es orden perfecto. No depende de ningún umbral.
+\item \textbf{Intervalos de confianza:} remuestreo (\emph{bootstrap}) de los lotes de prueba, percentiles 2,5 y 97,5 (\texttt{bootstrap} en \arch{src/coca/modelos/evaluar.py}).
+\end{itemize}
+
+\subsection{Los esquemas de validación}
+\begin{description}[leftmargin=1.5em,style=nextline]
+\item[Validación por bloques espaciales.] Los lotes vecinos se parecen; si se reparten al azar entre entrenamiento y prueba, el modelo «ya vio» a los vecinos y la cifra sale inflada. Cada ventana se divide en bloques de 1 km (100 px) y los cinco pliegues se arman por bloques completos (\texttt{GroupKFold} en \texttt{fuera\_de\_pliegue}). Mide el desempeño \emph{dentro} de las ventanas de entrenamiento.
+\item[Validación anidada.] Si se prueban varios modelos sobre los mismos pliegues y se reporta el mejor, la cifra es algo optimista (sesgo de selección). En la anidada, el modelo se elige con una validación interna dentro de cada pliegue de entrenamiento y se evalúa en un pliegue que no participó en la elección (\arch{src/coca/modelos/anidada.py}). \textbf{Solo existe para el entrenamiento anterior} (cuatro ventanas, 452 lotes; \arch{runs/c1/modelos/anidada.json}, del 30 de noviembre): F1 macro 0,53 con bloques de 1 km y 0,58 con bloques de 2,5 km. En el panel de hoy \texttt{anidada} vale \texttt{null}.
+\item[Región fuera.] Para cada región se entrena con las demás y se prueba en la que quedó fuera (\texttt{loro} en \arch{src/coca/modelos/robustez.py}). Hay cinco grupos: Catatumbo (dos ventanas), Putumayo, Nariño, Cauca y «control» (los tres controles juntos). Mide cuánto se pierde al cambiar de paisaje y usa los 1.159 lotes.
+\item[Modelo congelado y prueba externa.] Es la prueba más estricta. El modelo v0 se entrenó \emph{una vez} con las cuatro ventanas originales y se guardó en disco con la huella de sus etiquetas (\texttt{congelar}). Después se aplicó, sin tocarlo, a las cuatro ventanas nuevas (\texttt{prueba\_externa}; el código rechaza cualquier ventana que haya participado en el entrenamiento). Las ventanas de entrenamiento son los datos de \emph{ajuste}; las nuevas, los de \emph{prueba}.
+\end{description}
+
+\subsection{El modelo congelado v0}
+\begin{table}[H]\centering\small
+\caption{Ficha del modelo congelado. Fuente: \texttt{C:\textbackslash datos\textbackslash pdi-coca\textbackslash modelos\textbackslash v0.json}.}\label{tab:v0}
+\begin{tabularx}{\linewidth}{@{}P{5.2cm}L@{}}\toprule
+Campo & Valor\\\midrule
+Modelo & Ensamble de bosque aleatorio, XGBoost y perceptrón multicapa\\
+Creado & 1 de diciembre de 2026, 01:01\\
+Ventanas de entrenamiento & \texttt{catatumbo\_a}, \texttt{catatumbo\_b}, \texttt{putumayo\_a}, \texttt{control\_a}\\
+Lecturas usadas · lotes & 597 · 445\\
+Lotes por clase & copas 179 · textura fina 173 · ordenado 53 · liso 40\\
+Rasgos & 176\\
+Temperatura de calibración & 0,869\\
+Umbral de «incierto» & 0,40\\
+F1 macro por bloques (ajuste) & 0,565 (\texttt{cv\_bloques\_f1\_macro})\\
+Huella de las etiquetas & \texttt{7c92d62d24e27cde}\\
+\bottomrule\end{tabularx}\end{table}
+
+\subsection{Prueba externa: ajuste frente a prueba}
+\begin{table}[H]\centering\small
+\caption{Prueba externa del modelo congelado v0 en las cuatro ventanas que no vio. «Trivial» es la exactitud de decir siempre la clase más frecuente de esa ventana. «F1 fina» es el $F_1$ de la clase textura fina. Fuentes: \texttt{prueba\_externa} en \texttt{panel\_validacion.json}; κ y F1 fina por ventana, de \texttt{runs/c1/prueba\_externa.json}.}\label{tab:externa}
+\begin{tabular}{@{}lrrrrrr@{}}\toprule
+Ventana & Lotes & F1 macro & Exactitud & Trivial & κ & F1 fina\\\midrule
+\texttt{narino\_a} & 198 & 0,336 & 0,530 & 0,535 & 0,206 & 0,483\\
+\texttt{cauca\_a} & 189 & 0,384 & 0,534 & 0,545 & 0,196 & 0,595\\
+\texttt{control\_b} & 209 & 0,319 & 0,732 & 0,756 & 0,289 & 0,432\\
+\texttt{control\_c} & 118 & 0,355 & 0,381 & 0,322 & 0,195 & 0,159\\\midrule
+\textbf{Las cuatro juntas} & \textbf{714} & \textbf{0,422} & \textbf{0,566} & \textbf{0,529} & \textbf{0,264} & \textbf{0,479}\\
+\bottomrule\end{tabular}\end{table}
+
+Cómo leer la tabla \ref{tab:externa}:
+\begin{itemize}
+\item \textbf{Brecha de generalización.} En ajuste (validación por bloques dentro de las ventanas de entrenamiento) el F1 macro fue 0,565; en prueba es 0,422, con intervalo de confianza del 95\,\% de 0,370 a 0,470. La brecha es $0{,}565 - 0{,}422 = 0{,}143$: una cuarta parte del desempeño se pierde al cambiar de región.
+\item \textbf{Frente a la referencia trivial.} En el conjunto, la exactitud (0,566) supera a la trivial (0,529) por menos de 0,04. \textbf{Por ventana, solo la supera en el control C}; en Nariño, Cauca y el control B queda ligeramente por debajo.
+\item \textbf{Por qué el F1 macro global (0,422) es mayor que el de cada ventana (0,32 a 0,38):} varias ventanas no tienen ninguna de las clases escasas o el modelo no acierta ninguna, y eso pone un $F_1$ de 0 en el promedio de esa ventana; al juntar las cuatro, cada clase tiene ejemplos.
+\item \textbf{$F_1$ por clase (global):} copas 0,687; textura fina 0,479 (precisión 0,447; exhaustividad 0,516); liso 0,360; ordenado 0,160.
+\item \textbf{Ponderado por el diseño de muestreo:} exactitud 0,589 y F1 macro 0,423. No cambia la conclusión.
+\end{itemize}
+
+\begin{table}[H]\centering\small
+\caption{Matriz de confusión de la prueba externa (714 lotes). Filas: clase de consenso humano. Columnas: clase que predice el modelo. Fuente: \texttt{prueba\_externa.matriz} en \texttt{panel\_validacion.json}.}\label{tab:matriz}
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+Referencia humana ↓ · Modelo → & Ordenado & Liso & Copas & T. fina & Total\\\midrule
+Ordenado & \textbf{4} & 3 & 13 & 23 & 43\\
+Liso & 0 & \textbf{20} & 12 & 15 & 47\\
+Copas mezcladas & 3 & 3 & \textbf{253} & 119 & 378\\
+Textura fina & 0 & 38 & 81 & \textbf{127} & 246\\\midrule
+Total predicho & 7 & 64 & 359 & 284 & 714\\
+\bottomrule\end{tabular}\end{table}
+
+\textbf{Confusiones más frecuentes} (tabla \ref{tab:matriz}):
+\begin{enumerate}
+\item \textbf{Copas → textura fina: 119 lotes.} Es el error mayor: el modelo marca como textura fina casi un tercio de los lotes que las personas leyeron como copas mezcladas.
+\item \textbf{Textura fina → copas: 81 lotes.} El error inverso. Las dos clases forman un continuo de «grano»: copas pequeñas y apretadas se parecen a textura fina. Es también donde más discrepan las personas.
+\item \textbf{Textura fina → liso: 38 lotes.}
+\item \textbf{Ordenado → textura fina: 23 de 43.} El modelo casi nunca predice «ordenado» (7 veces). Hipótesis, no verificada: los 53 lotes «ordenado» del entrenamiento son sobre todo de Sabana de Torres (37) y los 43 de la prueba están casi todos en Villanueva (38), con otro tipo de cultivo ordenado.
+\end{enumerate}
+
+\textbf{Falsas alarmas en los controles.} En los dos controles de la prueba hay 327 lotes. Las personas marcaron textura fina en 64; el modelo, con confianza suficiente, en 80. El 17,4\,\% de los lotes de control queda marcado por el modelo como textura fina sin que las personas lo hayan leído así (\texttt{prueba\_externa.control}).
+
+\subsection{Región fuera}
+\begin{table}[H]\centering\small
+\caption{Región fuera con cuatro clases: cada región se predice con modelos que no vieron ninguna de sus ventanas. En cada celda: F1 macro / exactitud. Fuente: \texttt{region\_fuera} en \texttt{panel\_validacion.json} (de \texttt{runs/c1/loro.json}).}\label{tab:loro}
+\begin{tabular}{@{}lrrccc@{}}\toprule
+Región & Lotes & Trivial & Bosque aleatorio & XGBoost & Ensamble\\\midrule
+Catatumbo & 253 & 0,470 & 0,310 / 0,419 & 0,343 / 0,530 & 0,318 / 0,506\\
+Cauca & 189 & 0,545 & 0,424 / 0,672 & 0,456 / 0,688 & 0,482 / 0,725\\
+Control (3 ventanas) & 414 & 0,548 & 0,404 / 0,575 & 0,388 / 0,572 & 0,392 / 0,582\\
+Nariño & 198 & 0,535 & 0,426 / 0,763 & 0,382 / 0,682 & 0,392 / 0,697\\
+Putumayo & 105 & 0,581 & 0,310 / 0,581 & 0,408 / 0,619 & 0,208 / 0,581\\\midrule
+F1 macro medio por región & & & 0,375 & 0,395 & 0,359\\
+Agrupado (1.159 lotes) & & & 0,418 / 0,589 & 0,409 / 0,605 & 0,405 / 0,608\\
+κ agrupado & & & 0,330 & 0,333 & 0,337\\
+\bottomrule\end{tabular}\end{table}
+
+Lectura de la tabla \ref{tab:loro}:
+\begin{itemize}
+\item El F1 macro medio queda entre 0,36 y 0,40 para los tres modelos. Las diferencias entre ellos (0,04) están dentro del ruido: con 100 a 400 lotes por región, ±0,05 entre corridas no es significativo (lo dice el propio panel en \texttt{limites}).
+\item En \textbf{Cauca y Nariño} la exactitud supera con claridad a la trivial (0,67 a 0,76 frente a 0,54). En \textbf{Catatumbo} el bosque aleatorio queda por debajo de la trivial (0,419 frente a 0,470) y en \textbf{Putumayo} dos de los tres modelos la igualan exactamente (0,581).
+\item Diferencia con la prueba externa: aquí cada modelo se entrena con siete ventanas (incluidas otras de las nuevas), no con cuatro. En Cauca y Nariño el resultado es mejor que el del modelo v0 (0,53 de exactitud), lo que sugiere que entrenar con más regiones ayuda; es una observación, no un experimento controlado.
+\item La precisión entre los primeros lotes también se midió aquí (\arch{runs/c1/loro.json}): con XGBoost, 0,70 en los 10 primeros, 0,80 en los 25, 0,74 en los 50 y 0,65 en los 100, frente a una base de 0,362.
+\end{itemize}
+
+\subsection{La tarea binaria: textura fina frente al resto}\label{sec:binaria}
+Como la clase que interesa es una sola, se replanteó el problema con dos clases y se midió el AUC con región fuera (\arch{scripts/loro_estables.py} → \arch{runs/c1/binaria.json}). Usa 1.159 lotes y 112 rasgos (los 176 menos los 64 del embedding); la prevalencia de textura fina es 0,362.
+
+\begin{table}[H]\centering\small
+\caption{AUC de «textura fina frente al resto» con región fuera (0,5 = azar). «Estables» son hasta 15 rasgos con el mismo signo en todas las ventanas de entrenamiento, elegidos sin mirar la región de prueba. Fuente: \texttt{binaria.auc\_por\_region} y \texttt{binaria.auc\_medio} en \texttt{panel\_validacion.json}.}\label{tab:binaria}
+\begin{tabular}{@{}lrrr@{}}\toprule
+Región fuera & Regresión logística (112 rasgos) & Rasgos estables + logística & XGBoost (112 rasgos)\\\midrule
+Catatumbo & 0,598 & 0,590 & 0,569\\
+Cauca & 0,825 & 0,792 & 0,763\\
+Control & 0,774 & 0,731 & 0,714\\
+Nariño & 0,792 & 0,806 & 0,781\\
+Putumayo & 0,639 & 0,567 & 0,596\\\midrule
+Media & \textbf{0,726} & 0,697 & 0,684\\
+\bottomrule\end{tabular}\end{table}
+
+\begin{itemize}
+\item El modelo más simple (lineal, muy regularizado) es el que mejor ordena entre regiones. Con pocas etiquetas y regiones distintas, un modelo flexible aprende detalles de cada región que no se transfieren.
+\item Los rasgos que resultan estables en más regiones son \texttt{brillo\_desv} y \texttt{densidad\_bordes} (en las 5 particiones), y \texttt{glcm\_contraste}, \texttt{lbp8\_4} y \texttt{lbp16\_16} (en 4). Son medidas de «grano»: variación de brillo, bordes internos y microtextura.
+\item \textbf{Curva de aprendizaje} (XGBoost, AUC medio): 0,656 con el 25\,\% de las etiquetas de entrenamiento, 0,685 con el 50\,\%, 0,680 con el 75\,\% y 0,684 con el 100\,\%. Desde la mitad está plana: más etiquetas del mismo tipo no mejoran el resultado.
+\item En Catatumbo y Putumayo el AUC apenas supera el azar (0,57 a 0,64). Son justamente dos de las regiones del entrenamiento de v0.
+\end{itemize}

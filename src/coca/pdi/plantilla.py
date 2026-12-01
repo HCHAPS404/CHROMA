@@ -3,7 +3,7 @@
 Idea: un arbusto visto desde arriba es un punto claro rodeado de un anillo más oscuro (su sombra y el suelo). Se correlaciona la imagen
 con una plantilla «sombrero mexicano» (laplaciano de gaussiana) a tres tamaños y se miden, DENTRO del lote:
 
-- la fuerza de la correspondencia (promedio del 10 % más alto de la correlación normalizada),
+- la fuerza de la correspondencia (percentil 90 de la correlación normalizada),
 - cuántas copas se detectan por hectárea (máximos locales por encima de un umbral),
 - la distancia típica entre copas vecinas (en metros) y su regularidad (coeficiente de variación).
 

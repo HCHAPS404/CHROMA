@@ -25,3 +25,13 @@ runs/
 informe/*sintetico*/
 # Informe del ciclo con etiquetas reales: se regenera con cada reentrenamiento (6-7 MB)
 informe/c1/
+
+# Guía de estudio: el PDF y sus figuras incluyen imagen de Esri y fotos de terceros (uso interno, no se redistribuyen)
+docs/guia/*.pdf
+docs/guia/figuras/
+docs/guia/prev/
+docs/guia/build*.txt
+docs/guia/*.aux
+docs/guia/*.log
+docs/guia/*.out
+docs/guia/*.toc

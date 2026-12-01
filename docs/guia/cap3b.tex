@@ -1,0 +1,159 @@
+% ---------------------------------------------------------------- 13
+\etapa{13}{Propiedades geométricas y momentos invariantes}{forma}{descriptores de forma: propiedades geométricas y momentos invariantes}
+\campo{Qué hace}{Mide por lote área, perímetro, compacidad, rectangularidad, excentricidad, solidez y los siete momentos de Hu.}
+\campo{Por qué existe}{La forma del lote es evidencia: la parcela estructurada tiende a ser rectangular y el lote compatible con coca se describe como pequeño y de borde irregular.}
+\campo{Cómo funciona}{Con $A$ el área y $P$ el perímetro del objeto:
+\[ \text{compacidad} = \frac{4\pi A}{P^2}\ (1 = \text{círculo}), \qquad \text{rectangularidad} = \frac{A}{A_{\text{rect. mín.}}}, \qquad \text{solidez} = \frac{A}{A_{\text{convexa}}}. \]
+La excentricidad es la de la elipse equivalente. Los momentos de Hu son combinaciones de momentos centrales normalizados, invariantes a traslación, escala y rotación; se guardan como $-\operatorname{signo}(h)\,\log_{10}|h|$ porque sus magnitudes difieren en varios órdenes. En Catatumbo A: área media 1,99 ha, mediana 1,395 ha, 34,5\,\% de los lotes mide menos de 1 ha y la rectangularidad media es 0,619.}
+\campo{Parámetros y por qué}{No tiene parámetros de decisión. El rectángulo mínimo rotado usa los lados de \texttt{cv2.minAreaRect} más 1 px (convencional).}
+\codigo{\arch{objetos/rasgos.py}: \texttt{forma}. Aporta 13 de los 14 rasgos de la familia «forma» del clasificador.}
+
+\begin{figure}[H]\centering
+\dosfig{forma_rectangularidad.png}{hough_rectas.png}
+\caption{Izquierda (etapa 13): rectangularidad por lote. Derecha (etapa 14): segmentos rectos del Hough probabilístico sobre los bordes de Canny.}\label{fig:forma}\end{figure}
+
+\pyr{¿Qué significa que los momentos de Hu sean invariantes?}{Que no cambian si el objeto se traslada, se escala o se rota. Se construyen con momentos centrales (invariantes a traslación), normalizados por el área (invariantes a escala) y combinados de modo que la rotación se cancela. Sirven para comparar formas sin importar posición, tamaño ni orientación.}
+
+% ---------------------------------------------------------------- 14
+\etapa{14}{Transformada de Hough: rectas y orientación de linderos}{hough}{transformada de Hough}
+\campo{Qué hace}{Extrae segmentos rectos de los bordes y mide, por lote, qué tan concentradas están las orientaciones de su contorno.}
+\campo{Por qué existe}{Complementa la rectangularidad con un descriptor basado en los bordes: mide si los linderos de un lote son rectos y están alineados.}
+\campo{Cómo funciona}{Cada píxel de borde vota por todas las rectas que pasan por él, escritas en forma normal:
+\[ \rho = x\cos\theta + y\sin\theta. \]
+Los máximos del acumulador $(\rho, \theta)$ son rectas. Sobre toda la ventana, el Hough probabilístico extrae segmentos de los bordes de Canny (figura \ref{fig:forma}). Por objeto, el Hough estándar se aplica al contorno del propio objeto con 90 ángulos: se suma el cuadrado de los votos por ángulo, se pliega a 90°, se suaviza con una media móvil de 5 ángulos y
+\[ \text{concentración} = \frac{\max_\theta E(\theta)}{\operatorname{media}_\theta E(\theta)}. \]
+En Catatumbo A: 223 segmentos, largo medio de 163,8 m y concentración media de 1,17.}
+\campo{Parámetros y por qué}{Umbral de 12 votos, largo mínimo de 12 px (120 m), hueco máximo de 2 px: convencionales. Dos sí tienen razón: el plegado a 90° (los linderos perpendiculares cuentan como la misma retícula) y sumar los votos al cuadrado (premia las rectas largas sobre los votos dispersos).}
+\codigo{\arch{pdi/hough.py}: \texttt{rectas\_ventana}, \texttt{orientacion\_objetos}. Aporta el rasgo \texttt{hough\_concentracion}.}
+
+\pyr{¿Qué es el acumulador de Hough y cómo se interpreta?}{Es una matriz indexada por (ρ, θ): cada celda cuenta cuántos píxeles de borde son compatibles con esa recta. Un pico es una recta con muchos píxeles alineados. Si el contorno de un lote concentra sus votos en pocos ángulos, sus lados son rectos y paralelos o perpendiculares; si los reparte, el borde es irregular.}
+
+% ---------------------------------------------------------------- 15
+\etapa{15}{Capa 1: terreno en cuatro clases y control externo}{capa1}{integración: umbral, morfología y descriptores de objeto}
+\campo{Qué hace}{Combina máscaras y forma en cuatro clases de terreno y compara el bosque con dos productos externos.}
+\campo{Por qué existe}{Da el contexto antes de hablar de patrones: qué es bosque, qué es suelo o agua y qué lotes tienen geometría de parcela. También define los estratos de la muestra de etiquetado.}
+\campo{Cómo funciona}{Por reglas: «bosque» y «sin vegetación o agua» salen de las máscaras morfológicas; cada objeto agropecuario es «parcela estructurada» si mide al menos 0,5 ha y su rectangularidad es ≥ 0,65, y «mosaico no estructurado» en otro caso. Como control, la máscara de bosque se compara con la clase «árboles» de Dynamic World y de ESA WorldCover 2021 con el coeficiente de Dice:
+\[ \mathrm{Dice} = \frac{2\,|A \cap B|}{|A| + |B|}. \]
+En Catatumbo A: 1.460,6 ha de bosque, 221,5 ha de parcela estructurada, 703,0 ha de mosaico y 114,9 ha sin vegetación o agua; Dice 0,835 con Dynamic World (precisión 0,9995, exhaustividad 0,717) y 0,802 con WorldCover. Entre las ocho ventanas el Dice con Dynamic World va de 0,537 (control B) a 0,901 (Putumayo A).}
+\campo{Parámetros y por qué}{0,5 ha y rectangularidad 0,65: convencionales, sin calibrar. Los productos externos no entran al cálculo: tienen otra leyenda y otra fecha.}
+\codigo{\arch{objetos/rasgos.py}: \texttt{forma} · \arch{ingesta/gee.py}: \texttt{contexto}.}
+
+\begin{figure}[H]\centering
+\dosfig{capa1_capa1.png}{textura_glcm_contraste.png}
+\caption{Izquierda (etapa 15): capa 1: las cuatro clases de terreno, cada una con un color. Derecha (etapa 16): contraste de la matriz de coocurrencia por lote.}\label{fig:capa1}\end{figure}
+
+\pyr{¿Dynamic World y WorldCover se usan para entrenar o para clasificar?}{No. Son un control externo: se mide cuánto coincide el bosque obtenido por umbral y morfología con dos productos independientes. La coincidencia se reporta con el coeficiente de Dice; no es una exactitud contra verdad de campo.}
+
+% ---------------------------------------------------------------- 16
+\etapa{16}{Textura: matriz de coocurrencia (GLCM)}{textura}{descriptores de textura (complemento del temario)}
+\campo{Qué hace}{Calcula por lote contraste, homogeneidad, energía y correlación de la matriz de coocurrencia del NDVI.}
+\campo{Por qué existe}{Dos lotes con el mismo NDVI medio pueden ser uno liso y otro moteado; sin un descriptor de textura esa diferencia espacial no queda en ningún rasgo.}
+\campo{Cómo funciona}{El NDVI medio se cuantiza a 32 niveles entre sus percentiles 2 y 98. Para cada objeto se construye la matriz $P(i,j)$: la proporción de pares de píxeles vecinos (a 1 px, en 0°, 45°, 90° y 135°) con niveles $i$ y $j$. Los píxeles de fuera del lote llevan el nivel reservado 0, cuya fila y columna se descartan. De la matriz salen:
+\[ \text{contraste} = \sum_{i,j} (i-j)^2 P(i,j), \quad \text{homogeneidad} = \sum_{i,j} \frac{P(i,j)}{1+|i-j|}, \quad \text{energía} = \sqrt{\sum_{i,j} P(i,j)^2}, \]
+y la correlación entre los niveles de los dos vecinos; se promedian las cuatro direcciones. En Catatumbo A el contraste medio es 15,75 y la homogeneidad media, 0,358.}
+\campo{Parámetros y por qué}{32 niveles, distancia 1 px, cuatro direcciones: convencionales. El nivel 0 reservado sí tiene razón: medir solo el interior del lote.}
+\codigo{\arch{pdi/textura.py}: \texttt{cuantizar}, \texttt{glcm\_objetos}. Aporta los 4 rasgos de la familia «textura».}
+
+\pyr{¿Qué es la GLCM y qué miden el contraste y la homogeneidad?}{Es el histograma conjunto de pares de niveles de gris vecinos. El contraste es alto cuando los vecinos difieren mucho; la homogeneidad, cuando son casi iguales. A diferencia del histograma simple, tiene en cuenta la disposición espacial. A 10 m describe la variación entre píxeles de 10 m, no la textura del cultivo; la textura que sí distingue las clases se mide en la imagen de 0,6 m (capítulo \ref{sec:rasgos}).}
+
+% ---------------------------------------------------------------- 17
+\etapa{17}{Desmezcla espectral lineal: dosel, suelo y cultivo}{desmezcla}{procesamiento multibanda: modelo lineal de mezcla (complemento del temario)}
+\campo{Qué hace}{Estima en cada píxel agropecuario las fracciones de dosel, suelo y cultivo, y marca los píxeles de mezcla.}
+\campo{Por qué existe}{Un píxel de 10 m suele contener varias coberturas, y en los lotes pequeños eso es lo habitual.}
+\campo{Cómo funciona}{El espectro de 10 bandas de cada píxel se escribe como combinación de tres espectros puros (las columnas de $M$):
+\[ \mathbf{x} = M\,\mathbf{f} + \boldsymbol{\varepsilon}, \qquad \mathbf{f} \ge 0, \qquad \textstyle\sum_k f_k \approx 1. \]
+Las fracciones $\mathbf{f}$ se obtienen por mínimos cuadrados no negativos (NNLS) con una fila adicional que empuja la suma a 1, y después se normalizan. Los miembros puros se eligen sin etiquetas, como la mediana de 15 píxeles extremos: bosque con mayor NDMI (dosel), suelo sin vegetación con menor NDVI, y parcela estructurada de NDVI alto y menor amplitud (cultivo). En Catatumbo A el 10,4\,\% de los píxeles agropecuarios es mezcla, y las fracciones medias son dosel 0,057, suelo 0,184 y cultivo 0,759.}
+\campo{Parámetros y por qué}{15 píxeles por miembro, umbral de píxel puro 0,60, peso de la restricción 1,0: convencionales. «Cultivo» es el nombre del miembro puro, no una identificación de cultivo.}
+\codigo{\arch{pdi/desmezcla.py}: \texttt{miembros\_puros}, \texttt{\_extremos}, \texttt{desmezclar}. Aporta 4 rasgos de la familia «espectral».}
+
+\begin{figure}[H]\centering
+\dosfig{desmezcla_fracciones.png}{embedding_pca.png}
+\caption{Izquierda (etapa 17): fracciones de la desmezcla en la zona agropecuaria (composición de color de los tres miembros). Derecha (etapa 19): embedding AlphaEarth proyectado a tres componentes principales.}\label{fig:desm}\end{figure}
+
+\pyr{¿Por qué mínimos cuadrados no negativos y no mínimos cuadrados ordinarios?}{Porque las fracciones son proporciones de área y no pueden ser negativas. Los mínimos cuadrados ordinarios pueden dar fracciones negativas o mayores que 1 cuando el espectro del píxel no es una combinación exacta de los miembros puros. NNLS impone $f \ge 0$ y la fila adicional impone de forma blanda que sumen 1.}
+
+% ---------------------------------------------------------------- 18
+\etapa{18}{Transformada de Fourier 2D y límite de resolución}{fourier}{dominio de la frecuencia: transformada de Fourier 2D y filtrado en frecuencia}
+\campo{Qué hace}{Calcula el espectro del NDVI, su perfil radial y angular, y filtra en frecuencia (paso bajo y paso alto). \textbf{No alimenta etapas posteriores: justifica el alcance.}}
+\campo{Por qué existe}{Demuestra con el propio espectro el límite del sensor: con píxel de 10 m no existe ninguna frecuencia por encima de 0,05 ciclos/m, y el surco de coca queda 20 veces más allá.}
+\campo{Cómo funciona}{A un recorte de 256 × 256 px del NDVI medio se le resta la media, se multiplica por una ventana de Hann 2D (reduce la fuga espectral por los bordes del recorte) y se le calcula la transformada discreta centrada:
+\[ F(u,v) = \sum_{x=0}^{M-1}\sum_{y=0}^{N-1} f(x,y)\, e^{-j2\pi\left(\frac{ux}{M} + \frac{vy}{N}\right)}. \]
+Se muestran el espectro de magnitud $\log(1 + |F|)$, el perfil radial de potencia (promedio de $|F|^2$ en 60 anillos) y la energía por orientación en 36 sectores de 5°. El filtrado multiplica $F$ por una máscara gaussiana y aplica la transformada inversa:
+\[ H_{\text{bajo}} = e^{-D^2/(2D_0^2)}, \qquad H_{\text{alto}} = 1 - H_{\text{bajo}}, \]
+con $D$ la distancia al centro del espectro. Límite de muestreo: $f_N = 1/(2\cdot 10\ \text{m}) = 0{,}05$ ciclos/m, periodo mínimo de 20 m; el surco tiene un periodo de 1 m aproximadamente.}
+\campo{Parámetros y por qué}{La frecuencia de Nyquist no se elige: se deduce del muestreo. $D_0 = 0{,}08$ del radio, recorte de 256 px y ventana de Hann: convencionales.}
+\codigo{\arch{pdi/fourier.py}: \texttt{espectro}, \texttt{frecuencias}, \texttt{perfil\_radial}, \texttt{energia\_angular}, \texttt{filtro\_gaussiano\_\allowbreak frecuencia}.}
+
+\begin{figure}[H]\centering
+\begin{minipage}{0.33\linewidth}\centering\includegraphics[width=\linewidth]{fourier_espectro.png}\end{minipage}\hspace{0.03\linewidth}
+\begin{minipage}{0.55\linewidth}\centering\includegraphics[width=\linewidth]{fourier_perfil_radial.png}\end{minipage}
+\caption{Etapa 18. Izquierda: espectro de magnitud del NDVI; el borde del cuadro es la frecuencia de Nyquist. Derecha: perfil radial de potencia; la línea vertical marca 0,05 ciclos/m. El surco de coca (1 ciclo/m) queda fuera del gráfico, 20 veces más a la derecha.}\end{figure}
+
+\pyr{¿Por qué no se puede ver el surco de coca en Sentinel-2?}{Por el teorema de muestreo: con un píxel de $\Delta x = 10$ m, la frecuencia máxima representable es $1/(2\Delta x) = 0{,}05$ ciclos/m, un periodo mínimo de 20 m. El surco se repite cada metro (1 ciclo/m), 20 veces por encima de Nyquist: esa información no está en la imagen y ningún procesamiento la recupera. La misma idea reaparece en la imagen de 0,6 m: allí Nyquist es 1,2 m de periodo, de modo que un arbusto de 1 a 2 m está en el límite; por eso la plantilla de copas mide un «grano» y no cuenta plantas.}
+
+% ---------------------------------------------------------------- 19
+\etapa{19}{Embedding AlphaEarth y agrupamiento no supervisado}{embedding}{redes neuronales y transferencia: representación aprendida y agrupamiento}
+\campo{Qué hace}{Descarga el vector de 64 dimensiones por píxel, lo proyecta a color con PCA y lo agrupa con K-medias.}
+\campo{Por qué existe}{Aporta una representación aprendida que resume un año de observaciones por píxel y deja ver cómo se agrupa el paisaje sin ninguna etiqueta.}
+\campo{Cómo funciona}{AlphaEarth Foundations entrega un vector de 64 dimensiones por píxel de 10 m; la red no se entrena aquí, solo se usa su salida (transferencia). El análisis de componentes principales, ajustado con 60.000 píxeles, proyecta a 3 componentes que se muestran como RGB (figura \ref{fig:desm}). K-medias (MiniBatchKMeans, distancia euclídea, 5 inicializaciones) agrupa los píxeles en $k$ grupos. En Catatumbo A las tres componentes explican el 53,7\,\%, el 7,7\,\% y el 6,1\,\% de la varianza, y el coeficiente de silueta (coseno) con $k = 12$ es 0,14: los grupos se solapan mucho.}
+\campo{Uso posterior}{La media del vector por lote son los 64 rasgos de la familia «embedding» del clasificador.}
+\campo{Parámetros y por qué}{$k = 12$ (presupuesto S) o 16 (presupuesto M) en \arch{config/presupuestos.yaml}: \textbf{no se eligió con ningún criterio}. Las 64 dimensiones las fija el producto.}
+\codigo{\arch{ingesta/gee.py}: \texttt{embedding} · \arch{modelos/nosupervisado.py}: \texttt{pca\_rgb}, \texttt{kmedias}.}
+
+\pyr{¿Cómo se eligió k en K-medias?}{No se eligió con un criterio: $k = 12$ es el valor del presupuesto S y no se calibró. El pipeline reporta la inercia y el coeficiente de silueta, pero no los usa para escoger $k$. El agrupamiento es exploratorio: los grupos no tienen nombre de clase.}
+
+% ---------------------------------------------------------------- 20
+\etapa{20}{Índice heurístico de patrón compatible (sin calibrar)}{indice}{integración: descriptores de objeto combinados por reglas}
+\campo{Qué hace}{Puntúa cada lote en [0, 1] con cuatro reglas ponderadas y un filtro de vegetación.}
+\campo{Por qué existe}{Es la línea de base sin etiquetas: ordena los lotes con reglas explícitas. También define, junto con la capa 1, los estratos de la muestra de etiquetado.}
+\campo{Cómo funciona}{Cuatro componentes en [0, 1] por objeto, multiplicados por un filtro trapezoidal del NDVI medio:
+\[ \text{índice} = \bigl(0{,}25\,c_{\text{tamaño}} + 0{,}20\,c_{\text{irregularidad}} + 0{,}30\,c_{\text{bosque}} + 0{,}25\,c_{\text{apertura}}\bigr) \times \text{filtro}_{\text{vegetación}}. \]
+«Tamaño» vale 1 entre 0,25 y 2 ha y baja a 0 en 6 ha; «irregularidad» es $1 - (\text{rectangularidad} - 0{,}5)/0{,}4$; «bosque» es la fracción del borde en contacto con bosque; «apertura» es la fracción del lote con pérdida de bosque reciente según Hansen (2021–2025 para el año 2024). Un lote es candidato si su índice es ≥ 0,75. En Catatumbo A: 153 candidatos de 458 (230 ha); al mover el umbral de 0,60 a 0,85 los candidatos pasan de 307 a 89.}
+\campo{Parámetros y por qué}{Pesos y umbral escritos a mano, sin calibrar. El umbral 0,75 equivale aproximadamente a tres de cuatro criterios fuertes. Los factores de contacto (× 1,5) y de pérdida (× 2) se añadieron porque en la primera corrida las distancias al bosque valían casi lo mismo en todos los lotes del Catatumbo y no discriminaban.}
+\codigo{\arch{modelos/heuristico.py}: \texttt{componentes}, \texttt{indice} · \arch{objetos/rasgos.py}: \texttt{contexto}, \texttt{medias}.}
+
+\begin{figure}[H]\centering
+\dosfig{indice_indice.png}{ocultamiento_ocultamiento.png}
+\caption{Izquierda (etapa 20): índice heurístico por lote. Derecha (etapa 21): propensión a ocultamiento por lote.}\label{fig:indice}\end{figure}
+
+\pyr{¿El índice es una probabilidad de que haya coca?}{No. Es un puntaje heurístico en [0, 1] construido con reglas y pesos escritos a mano, sin calibrar contra ninguna verdad de campo. Sirvió para estratificar la muestra y como línea de base. Frente a las etiquetas humanas no mostró habilidad (capítulo \ref{sec:mejor}).}
+
+% ---------------------------------------------------------------- 21
+\etapa{21}{Índice de propensión a ocultamiento}{ocultamiento}{componentes conexas y transformada de distancia; integración}
+\campo{Qué hace}{Puntúa cada lote según qué tan adentro del bosque, lejos de vías y recién abierto está.}
+\campo{Por qué existe}{Responde otra pregunta: no qué hay en el lote, sino dónde mirar primero.}
+\campo{Cómo funciona}{Se etiquetan las componentes conexas de la zona sin bosque; las de al menos 5.000 px (50 ha) forman el «paisaje abierto principal», y la transformada de distancia euclídea da qué tan lejos está cada lote de él. Lo mismo se hace con las vías y ríos de OpenStreetMap rasterizados. Seis componentes $c_k$ en [0, 1] se combinan por media geométrica ponderada:
+\[ \text{ocultamiento} = \exp\Bigl(\sum_k w_k \log(c_k + 0{,}05)\Bigr), \]
+con pesos: adentro 0,30, bosque 0,20, tamaño 0,15, apertura 0,15, acceso 0,10 y pendiente 0,10. La pendiente sale del gradiente del modelo de elevación. En Catatumbo A hay 95 lotes con ocultamiento alto y solo 5 trazos de OpenStreetMap.}
+\campo{Parámetros y por qué}{Pesos convencionales. El acceso pesa poco (0,10) porque OpenStreetMap está muy incompleto en estas zonas; cuando no hay datos el componente toma un valor neutro (en Cauca A no hay ninguna vía). La media geométrica exige que varios criterios se cumplan a la vez.}
+\codigo{\arch{modelos/heuristico.py}: \texttt{ocultamiento} · \arch{ingesta/osm.py}: \texttt{lineas} · \arch{ingesta/gee.py}: \texttt{contexto}.}
+
+\pyr{¿Por qué una media geométrica y no una suma ponderada?}{Porque la suma deja que un criterio muy alto compense a otro nulo. La media geométrica es un producto de potencias: si un componente es cercano a cero, el resultado cae. Así un claro grande junto a una vía no sale como «oculto» aunque toque bosque. La constante 0,05 evita el logaritmo de cero.}
+
+% ---------------------------------------------------------------- 22
+\etapa{22}{Mapa de calor, núcleos y agregación}{calor}{filtrado gaussiano (densidad), componentes conexas e integración de la salida}
+\campo{Qué hace}{Suaviza los candidatos en un mapa de densidad, los agrupa en núcleos por cercanía y los suma en celdas de 500 m.}
+\campo{Por qué existe}{Convierte la lista de lotes candidatos en una lectura territorial: dónde se concentran y si están aislados o forman núcleos.}
+\campo{Cómo funciona}{Se rasteriza el índice de los lotes candidatos (0 en el resto), se convoluciona con un gaussiano de σ = 15 px y se divide por el máximo:
+\[ \text{calor}(\mathbf{x}) \propto \sum_{i\,\in\,\text{candidatos}} \text{índice}_i \; G_\sigma(\mathbf{x} - \mathbf{x}_i). \]
+Para los núcleos se construye un grafo: cada candidato es un nodo y hay arista entre dos polígonos a 100 m o menos; cada componente conexa es «aislado» (1 lote), «agrupación» (2 a 5) o «núcleo» (más de 5 lotes o al menos 5 ha). En Catatumbo A: 153 candidatos, 149 aristas, 49 grupos: 21 aislados, 15 agrupaciones y 13 núcleos.}
+\campo{Parámetros y por qué}{σ = 150 m, distancia de 100 m, celda de 500 m: convencionales, sin calibrar.}
+\codigo{\arch{salidas/calor.py}: \texttt{densidad}, \texttt{celdas} · \arch{objetos/grafo.py}: \texttt{nucleos}.}
+
+\begin{figure}[H]\centering
+\dosfig{calor_calor.png}{calor_nucleos.png}
+\caption{Etapa 22. Izquierda: mapa de calor (densidad relativa de candidatos del índice heurístico). Derecha: lotes candidatos y su agrupación en núcleos.}\end{figure}
+
+\pyr{¿El mapa de calor es una probabilidad?}{No. Es una densidad relativa: el valor 1 es el punto más denso de esa ventana y no es comparable entre ventanas. Cambia con σ y con el umbral de candidato, y ninguno de los dos está calibrado.}
+
+% ---------------------------------------------------------------- 23
+\etapa{23}{Clasificación calibrada (capa 2)}{clasificacion}{clasificación: perceptrón multicapa, transferencia, entrenamiento y validación}
+\campo{Qué hace}{Aplica a cada lote un clasificador entrenado con las etiquetas humanas, calibra sus probabilidades y marca los inciertos.}
+\campo{Por qué existe}{Sustituye las reglas escritas a mano por un modelo ajustado a la fotointerpretación, y da a cada lote una probabilidad y una medida de incertidumbre.}
+\campo{Cómo funciona}{El modelo produce una probabilidad $\hat{p}_c$ por clase. Se calibra con escalado de temperatura:
+\[ p_c = \frac{\exp(\log \hat{p}_c / T)}{\sum_{c'} \exp(\log \hat{p}_{c'} / T)}, \]
+con $T$ ajustada minimizando la log-verosimilitud negativa de las predicciones fuera de pliegue. Si $\max_c p_c < 0{,}40$ el lote queda «incierto». La incertidumbre que se muestra es la entropía normalizada, $-\sum_c p_c \log p_c / \log K$. El mapa de calor y los núcleos se recalculan con los lotes clasificados como textura fina. Hay dos formas de llegar al modelo: \texttt{coca entrenar} compara seis modelos y un ensamble y aplica el de mayor F1 macro; \texttt{coca congelar} entrena el ensamble (bosque aleatorio + XGBoost + perceptrón) con ventanas fijas y lo guarda. \textbf{El que se muestra hoy es el congelado v0, con $T = 0{,}869$} (\arch{modelos/v0.json}).}
+\campo{Parámetros y por qué}{Umbral de «incierto» 0,40: con cuatro clases la confianza mediana ronda 0,44, y un umbral de 0,50 dejaba el 68\,\% de los lotes en «incierto» sin ganar exactitud (comentario en \arch{modelos/clasificar.py}). La temperatura se ajusta en cada entrenamiento y \arch{README.md} advierte que no es estable entre corridas.}
+\codigo{\arch{modelos/aplicar.py}: \texttt{aplicar} · \arch{modelos/clasificar.py}: \texttt{Modelo}, \texttt{fuera\_de\_pliegue}, \texttt{experimentos} · \arch{modelos/evaluar.py}: \texttt{temperatura}, \texttt{aplicar\_temperatura} · \arch{modelos/congelar.py}: \texttt{congelar}.}
+
+\pyr{¿Qué hace el escalado de temperatura? ¿Cambia la clase predicha?}{Divide los logaritmos de las probabilidades por un escalar $T$ antes del softmax: con $T > 1$ las probabilidades se aplanan y con $T < 1$ se afilan. Es una transformación monótona, así que no cambia cuál es la clase más probable; solo corrige qué tan creíble es el número. Sí cambia cuántos lotes quedan «inciertos», porque ese umbral se aplica a la probabilidad calibrada.}

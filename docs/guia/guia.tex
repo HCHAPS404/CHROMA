@@ -1,0 +1,132 @@
+% Guía de estudio de CHROMA — uso interno del equipo. Compilar con XeLaTeX (dos pasadas).
+\documentclass[10pt,a4paper]{article}
+\usepackage[a4paper,left=2.0cm,right=2.0cm,top=2.1cm,bottom=2.1cm,headheight=14pt]{geometry}
+\usepackage{amsmath}
+\usepackage{fontspec}
+\usepackage{unicode-math}
+\setmainfont{LibertinusSerif}[Extension=.otf,UprightFont=*-Regular,BoldFont=*-Bold,ItalicFont=*-Italic,BoldItalicFont=*-BoldItalic]
+\setsansfont{LibertinusSans}[Extension=.otf,UprightFont=*-Regular,BoldFont=*-Bold,ItalicFont=*-Italic]
+\setmonofont{DejaVuSansMono}[Extension=.ttf,UprightFont=*,BoldFont=*-Bold,Scale=0.80]
+\setmathfont{LibertinusMath-Regular.otf}
+\usepackage[spanish,es-noindentfirst,es-tabla,es-nolists]{babel}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf,labelsep=period}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage[most]{tcolorbox}
+\usepackage[colorlinks=true,linkcolor=azul,urlcolor=azul,citecolor=azul]{hyperref}
+
+\definecolor{azul}{HTML}{1F4E79}
+\definecolor{gris}{HTML}{555555}
+\definecolor{fondo}{HTML}{F3F5F7}
+\definecolor{aviso}{HTML}{8A4B00}
+
+\setlength{\parskip}{0.38em}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{3em}
+\renewcommand{\arraystretch}{1.15}
+\setlist{itemsep=0.15em,topsep=0.3em,leftmargin=1.5em}
+\graphicspath{{figuras/}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{gris}CHROMA · Guía de estudio del equipo}
+\fancyhead[R]{\small\color{gris}\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\thepage}
+\fancyfoot[R]{\small\color{gris}Uso interno}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\DeclareUrlCommand\arch{\urlstyle{tt}}
+\newcommand{\campo}[2]{\par\textbf{#1.} #2\par}
+\newcommand{\codigo}[1]{\par{\raggedright\textbf{Código.} #1\par}}
+\newcommand{\etapa}[4]{\subsection{#2}\label{et:#3}%
+  {\small\color{gris}Etapa #1 de 23 · identificador \texttt{#3} · \emph{Tema del curso:} #4\par}}
+\newtcolorbox{pregunta}{enhanced,breakable,colback=fondo,colframe=azul!55,boxrule=0.4pt,arc=1.5pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt,before skip=6pt,after skip=8pt,fontupper=\small}
+\newtcolorbox{nota}{enhanced,breakable,colback=white,colframe=aviso!70,boxrule=0.5pt,arc=1.5pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt,before skip=6pt,after skip=8pt,fontupper=\small}
+\newcommand{\pyr}[2]{\begin{pregunta}\textbf{Pregunta típica.} #1\par\smallskip\textbf{Respuesta.} #2\end{pregunta}}
+\newcommand{\qa}[2]{\item \textbf{#1}\\ #2}
+\newcommand{\dosfig}[2]{\includegraphics[width=0.31\linewidth]{#1}\hspace{0.025\linewidth}\includegraphics[width=0.31\linewidth]{#2}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\begin{document}
+
+% ------------------------------------------------------------------ portada
+\begin{titlepage}
+\vspace*{3.2cm}
+{\color{azul}\rule{\linewidth}{1.2pt}}\par\vspace{0.6cm}
+{\fontsize{34}{38}\selectfont\bfseries CHROMA}\par\vspace{0.35cm}
+{\Large Guía de estudio del equipo}\par\vspace{0.25cm}
+{\large Todas las etapas, las fuentes de datos y los resultados que se van a mostrar}\par\vspace{0.6cm}
+{\color{azul}\rule{\linewidth}{1.2pt}}\par\vspace{1.4cm}
+{\large Proyecto final de Procesamiento Digital de Imágenes}\par
+{\large Universidad Distrital Francisco José de Caldas · Bogotá · 2026}\par\vspace{1.0cm}
+Helmut Chaparro Sandoval · Diego Alejandro Molano Bayona · Daniel Andrés López Parra\par
+\vfill
+\begin{nota}
+\textbf{Documento de uso interno.} No es el artículo que se entrega. Contiene una imagen aérea de Esri que no se puede redistribuir.
+Las cifras se copiaron de los archivos de resultados leídos el 1 de diciembre de 2026 y cada tabla indica su archivo de origen;
+se muestran redondeadas a dos o tres decimales del valor guardado.
+\end{nota}
+\end{titlepage}
+
+% ------------------------------------------------------------------ cómo usar
+\section*{Cómo usar esta guía}
+\addcontentsline{toc}{section}{Cómo usar esta guía}
+\markboth{Cómo usar esta guía}{}
+\begin{itemize}
+\item \textbf{Si queda poco tiempo:} lea el resumen de la página siguiente, el capítulo \ref{sec:mejor} («Lo mejor y lo que no salió») y el banco de preguntas (capítulo \ref{sec:banco}).
+\item \textbf{Para responder sobre una etapa:} cada una de las 23 etapas del capítulo \ref{sec:etapas} tiene el mismo bloque: qué hace, por qué existe, cómo funciona, parámetros, archivo y función, tema del curso y una pregunta típica con su respuesta.
+\item \textbf{Para responder sobre un número:} toda tabla dice de qué archivo sale. Si le preguntan por una cifra que no está aquí, la respuesta correcta es «no la tengo verificada».
+\item \textbf{Tres frases que no se deben decir:} «detectamos coca», «el modelo acierta el X\,\% de la coca» y «hectáreas de coca». Las clases son texturas visuales; «textura fina» es un patrón \emph{compatible} con coca y no existe verdad de terreno.
+\item \textbf{Nombres internos.} En el código las cuatro clases se llaman \texttt{bloque}, \texttt{pasto}, \texttt{mixto} y \texttt{coca}. Sus nombres reales son «ordenado y uniforme», «abierto liso», «copas grandes mezcladas» y «textura fina y apretada». En esta guía, «textura fina» siempre se refiere a la clase con identificador \texttt{coca}.
+\item \textbf{Documentos desactualizados.} \arch{ESTADO.md} habla de 21 etapas y de un umbral de «incierto» de 0,50, y \arch{README.md} reporta resultados de un entrenamiento anterior con cuatro ventanas (581 etiquetas, κ entre personas 0,45, 28 pruebas). Lo vigente es el código y \arch{runs/c1/panel_validacion.json}: 22 etapas más la de clasificación, umbral 0,40, ocho ventanas, 2.139 lecturas y κ 0,35.
+\end{itemize}
+
+% ------------------------------------------------------------------ resumen
+\clearpage
+\section*{Resumen en una página}
+\addcontentsline{toc}{section}{Resumen en una página}
+\markboth{Resumen en una página}{}
+
+\textbf{Qué es.} CHROMA procesa ventanas de 5 × 5 km de Sentinel-2 y Sentinel-1 del año 2024 con 22 etapas de procesamiento digital de imágenes, divide la zona agropecuaria en lotes, mide en cada lote 176 rasgos (75 de ellos de textura en una imagen aérea de unos 0,6 m por píxel) y un clasificador le asigna a cada lote una de cuatro texturas visuales, con probabilidad calibrada y una clase «incierto».
+
+\textbf{Con qué se midió.} Tres personas leyeron lotes a ciegas (sin ver el modelo): 2.139 lecturas sobre 1.468 lotes de ocho ventanas. El modelo «v0» se entrenó solo con cuatro ventanas (445 lotes) y se probó en otras cuatro que nunca vio (714 lotes).
+
+\textbf{Qué salió.}
+\begin{itemize}
+\item En las ventanas nuevas el modelo congelado obtiene F1 macro 0,422 y exactitud 0,566; decir siempre la clase más frecuente da 0,529. Dentro de las ventanas de entrenamiento había dado 0,565: la brecha de generalización es 0,143.
+\item El acuerdo entre personas es κ = 0,35 (entre 0,28 y 0,38 según la pareja). El modelo coincide con el consenso humano con κ = 0,26. Ningún modelo puede acercarse a una referencia más de lo que las personas se acercan entre sí.
+\item Como lista priorizada funciona mejor: entre los 10 lotes de mayor puntaje de «textura fina» de las ventanas nuevas, 8 lo son según las personas (base: 34,5\,\%); entre los 100 primeros, 54.
+\item Como problema de dos clases (textura fina o no), con región fuera, el AUC medio es 0,73 y va de 0,60 (Catatumbo) a 0,82 (Cauca).
+\item Fenología, bandas SWIR, embeddings ResNet-50, normalización por ventana y el detector externo AmazonCRIME se probaron y no mejoraron.
+\end{itemize}
+
+\begin{tcolorbox}[enhanced,colback=fondo,colframe=azul,boxrule=0.6pt,arc=1.5pt,title=Qué decir en 60 segundos,fonttitle=\bfseries]
+«CHROMA es una cadena reproducible de procesamiento de imágenes. Toma una coordenada, descarga Sentinel-2 y Sentinel-1, quita nubes con una mediana temporal, calcula índices, umbraliza con Otsu, detecta bordes con Sobel y Canny, limpia con morfología y segmenta el terreno agropecuario en lotes con una cuenca y un grafo de regiones. Con la transformada de Fourier mostramos que a 10 metros el surco de coca no es resoluble: está veinte veces por encima de la frecuencia de Nyquist. Por eso no reconocemos la planta: describimos cada lote por su forma, su contexto y su textura en una imagen aérea de 0,6 metros.
+
+Tres personas etiquetamos a ciegas 1.468 lotes en cuatro texturas visuales. Entrenamos con cuatro ventanas y probamos en cuatro que el modelo no había visto. El resultado honesto es modesto: F1 macro de 0,42 frente a 0,56 dentro de las ventanas de entrenamiento, y nosotros mismos solo coincidimos con κ de 0,35. Lo que sí funciona es el orden: de los diez lotes que el modelo pone primero, ocho tienen la textura fina según las personas, frente a una base del 34\,\%. El producto es una lista priorizada de lotes candidatos para que un experto los revise. No es una detección de coca: no tenemos verdad de terreno y esa textura también aparece en los municipios de control.»
+\end{tcolorbox}
+
+\textbf{Cifras que conviene saber de memoria} (de \arch{runs/c1/panel_validacion.json}; el número de lotes segmentados, de los manifiestos): 8 ventanas · 3.559 lotes segmentados · 2.139 lecturas · 1.468 lotes leídos · 1.159 lotes en las cuatro clases · κ entre personas 0,35 · modelo v0 con 445 lotes y 176 rasgos · prueba externa con 714 lotes: F1 macro 0,422, exactitud 0,566, trivial 0,529, κ 0,264 · precisión en los 10 primeros 0,80 frente a 0,345.
+
+\clearpage
+\tableofcontents
+\clearpage
+
+\input{cap1_2}
+\input{cap3a}
+\input{cap3b}
+\input{cap4_6}
+\input{cap7_12}
+
+\end{document}

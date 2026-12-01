@@ -1,8 +1,8 @@
 """API: sirve los artefactos de las corridas (/data) y, en producción, la app compilada.
 
 Los artefactos son archivos estáticos (manifest.json, PNG, GeoJSON). La app solo lee;
-ninguna petición dispara cómputo pesado. Así la versión publicada puede ser un sitio
-estático sin servidor.
+ninguna petición dispara cómputo pesado, salvo la demostración en vivo (/api/vivo), que solo
+existe en el servidor local y lanza ``coca analizar`` en un proceso aparte.
 """
 
 from __future__ import annotations
@@ -15,11 +15,13 @@ from fastapi.staticfiles import StaticFiles
 from .config import RAIZ, ajustes
 from .etiquetado.patrones_rutas import router as router_patrones
 from .etiquetado.rutas import router as router_etiquetado
+from .vivo import router as router_vivo
 
 app = FastAPI(title="PDI-COCA", version="0.2.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST", "DELETE"], allow_headers=["*"])
 app.include_router(router_etiquetado)
 app.include_router(router_patrones)
+app.include_router(router_vivo)
 
 
 @app.get("/api/salud")

@@ -28,7 +28,7 @@ ALTERNATIVAS = [
      "veredicto": "casi igual con 10 veces menos rasgos",
      "detalle": "Rasgos con el mismo signo en todas las ventanas de entrenamiento, elegidos sin mirar la región de prueba."},
     {"id": "plantilla", "nombre": "Correspondencia con plantilla de copas (imagen de 0,6 m)", "familia": "rasgos",
-     "resultado": "Densidad de copas por hectárea: AUC 0,68 por sí sola, igual signo en las 8 ventanas; añadida al modelo, AUC binario 0,68 → 0,70",
+     "resultado": "Densidad de copas por hectárea: AUC medio 0,68 por sí sola (sobre 0,5 en 7 de 8 ventanas; 0,48 en Control C); añadida al modelo, AUC binario 0,68 → 0,70 y cuatro clases 0,40 → 0,37",
      "veredicto": "señal propia, mejora marginal",
      "detalle": "Sombrero mexicano a tres tamaños dentro del lote. Detecta grano de textura, no plantas individuales (Nyquist)."},
     {"id": "fenologia", "nombre": "Fenología (35 rasgos de la serie temporal)", "familia": "rasgos",
@@ -40,7 +40,7 @@ ALTERNATIVAS = [
      "resultado": "F1 0,25 frente a 0,39 de XGBoost (4 ventanas)", "veredicto": "descartada",
      "detalle": "Regresión logística sobre 64 componentes principales; combinada con XGBoost tampoco mejora."},
     {"id": "norm", "nombre": "Normalización de rasgos por ventana", "familia": "preprocesamiento",
-     "resultado": "RF 0,400 → 0,358; XGBoost 0,387 → 0,314", "veredicto": "empeora",
+     "resultado": "RF 0,400 → 0,358; XGBoost 0,387 → 0,314 (corrida con 705 lotes)", "veredicto": "empeora",
      "detalle": "Mediana/IQR con todos los lotes de cada ventana."},
     {"id": "amazoncrime", "nombre": "AmazonCRIME (detector externo de «cultivos ilícitos»)", "familia": "datos externos",
      "resultado": "F1 0,81 en sus datos; AUC 0,55 contra nuestras etiquetas", "veredicto": "no coincide",
@@ -58,7 +58,7 @@ def construir(ciclo: str, etiquetas: list) -> Path:
 
     raiz = ajustes().runs / ciclo
     ext, loro, binaria, amazon, anidada = (_leer(raiz / f) for f in ("prueba_externa.json", "loro.json", "binaria.json",
-                                                                      "amazoncrime.json", "anidada.json"))
+                                                                      "amazoncrime.json", "modelos/anidada.json"))
     ciegas = [e for e in etiquetas if e.modo == "ciego"]
     parejas, kappa, acuerdo, n_pares = acuerdo_por_parejas(ciegas)
     por_anotador: dict[str, int] = {}

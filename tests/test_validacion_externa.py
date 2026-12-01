@@ -116,3 +116,30 @@ def test_plantilla_detecta_copas_regulares_y_no_ruido_liso():
     assert r["pl_dens_ha_r20"] > 5 * max(q["pl_dens_ha_r20"], 1.0)
     assert r["pl_dist_m_r20"] == pytest.approx(12 * 0.6, rel=0.15) and r["pl_cv_dist_r20"] < 0.2  # rejilla de 12 px = 7,2 m
     assert set(PL.COLUMNAS) <= set(r)
+
+
+def test_vivo_solo_local_y_valida_la_peticion(monkeypatch):
+    """La demostración en vivo no corre en la nube, valida la coordenada y no lanza dos análisis a la vez."""
+    from fastapi import HTTPException
+
+    from coca import vivo
+
+    monkeypatch.delenv("COCA_CLAVE", raising=False)
+    monkeypatch.setenv("COCA_ALMACEN", "modal")
+    e = vivo.estado()
+    assert e["disponible"] is False and len(e["zonas"]) == 4 and e["zonas"][0]["ventana"] == "ad_demo_catatumbo_a_1"
+    with pytest.raises(HTTPException) as exc:
+        vivo.analizar(vivo.Peticion(lon=-72.85, lat=8.75, km=2, nombre="x"))
+    assert exc.value.status_code == 409
+    monkeypatch.setenv("COCA_ALMACEN", "sqlite")
+    with pytest.raises(HTTPException) as exc:
+        vivo.analizar(vivo.Peticion(lon=10.0, lat=8.75, km=2, nombre="x"))  # fuera de Colombia
+    assert exc.value.status_code == 422
+    lanzados = []
+    monkeypatch.setattr(vivo.threading, "Thread", lambda **k: type("T", (), {"start": lambda self: lanzados.append(k)})())
+    monkeypatch.setattr(vivo, "_trabajo", {"estado": "inactivo"})
+    assert vivo.analizar(vivo.Peticion(lon=-72.85, lat=8.75, km=2, nombre="Zona Uno"))["ventana"] == "ad_zona_uno"
+    assert len(lanzados) == 1 and vivo.estado()["trabajo"]["estado"] == "corriendo"
+    with pytest.raises(HTTPException) as exc:
+        vivo.analizar(vivo.Peticion(lon=-72.85, lat=8.75, km=2, nombre="otra"))
+    assert exc.value.status_code == 409

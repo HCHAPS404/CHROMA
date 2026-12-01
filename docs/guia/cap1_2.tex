@@ -1,0 +1,141 @@
+% ================================================================== 1
+\section{El problema y el alcance}\label{sec:alcance}
+
+\subsection{Qué se propuso}
+La propuesta del curso pedía aplicar las técnicas de procesamiento digital de imágenes del temario a un problema real: señalar, en imágenes satelitales, lotes con patrones compatibles con cultivos de coca. El plan (\arch{PLAN.md}) lo organizó en ciclos que entregan algo completo cada uno:
+\begin{itemize}
+\item \textbf{Ciclo 0:} procesamiento sin etiquetas. Las 22 etapas de \arch{src/coca/pipeline.py} sobre una ventana.
+\item \textbf{Ciclo 1:} etiquetas humanas, clasificadores y validación. Añade la etapa 23 (clasificación calibrada).
+\item \textbf{Ciclo 2:} línea de tiempo 2018–2025, cruce con predios, índice de ocultamiento y patrones de textura en alta resolución.
+\end{itemize}
+
+\subsection{El límite físico que define todo el proyecto}
+Un píxel de Sentinel-2 mide 10 m. La frecuencia espacial más alta que cabe en esa malla es la de Nyquist, $f_N = 1/(2\,\Delta x) = 1/(2\cdot 10\ \text{m}) = 0{,}05$ ciclos/m, es decir, un periodo mínimo de 20 m. El surco de coca se repite cada metro aproximadamente (1 ciclo/m): está 20 veces por encima de ese límite. Esa información no está en la imagen y ningún procesamiento la recupera (etapa 18). El informe de UNODC-SIMCI, \emph{Monitoreo de territorios con presencia de cultivos de coca 2022}, reporta una densidad de siembra de 7.940 a 13.330 plantas por hectárea, cosecha cada 40 a 70 días y un lote promedio de 1,20 ha en el enclave Frontera Putumayo (dato leído por un asistente; las figuras del informe no se revisaron). Un lote de 1,20 ha son unos 120 píxeles de Sentinel-2.
+
+Consecuencia: el proyecto describe \textbf{lotes} (forma, contexto, textura) y no plantas. La textura se mide en una imagen aérea de Esri de unos 0,6 m por píxel, donde se ven el grano y las copas, pero tampoco la especie.
+
+\subsection{Qué se entrega}
+\begin{enumerate}
+\item Un pipeline reproducible de 22 etapas que, dada una coordenada, un tamaño y un año, deja por cada etapa una imagen, sus parámetros, sus métricas y su tiempo (\arch{manifest.json}).
+\item La segmentación del terreno agropecuario en lotes georreferenciados: 3.559 lotes en ocho ventanas (suma de los ocho \arch{manifest.json}).
+\item Un clasificador de cuatro texturas visuales por lote, con probabilidad calibrada y clase «incierto», congelado como modelo \texttt{v0}.
+\item Una herramienta de etiquetado a ciegas y un panel de validación con el acuerdo entre personas, la prueba externa, la región fuera y las alternativas descartadas.
+\item Una aplicación web que muestra todo lo anterior y un comando (\texttt{coca analizar}) que repite el análisis en una coordenada nueva.
+\end{enumerate}
+
+\subsection{El encuadre de valor: una lista priorizada, no una confirmación}
+El producto útil es \textbf{una lista de lotes ordenada por puntaje de «textura fina»} para que una persona experta revise primero los de arriba. La tabla \ref{tab:top} muestra cuántos de los $k$ lotes con mayor puntaje tienen esa textura según el consenso humano, en las cuatro ventanas que el modelo no vio.
+
+\begin{table}[H]\centering
+\caption{Precisión entre los $k$ lotes de mayor puntaje de «textura fina» en la prueba externa (714 lotes). «Base» es la proporción de lotes con textura fina en esas ventanas: lo que se obtendría eligiendo al azar. Fuente: \texttt{prueba\_externa.precision\_top} en \texttt{runs/c1/panel\_validacion.json}.}\label{tab:top}
+\begin{tabular}{@{}rrrr@{}}\toprule
+$k$ & Precisión & Base & Mejora (precisión/base)\\\midrule
+10 & 0,80 & 0,345 & 2,32\\
+25 & 0,56 & 0,345 & 1,63\\
+50 & 0,60 & 0,345 & 1,74\\
+100 & 0,54 & 0,345 & 1,57\\
+\bottomrule\end{tabular}\end{table}
+
+Cómo leerla: quien revise los 100 primeros lotes de la lista encuentra 54 con textura fina; quien revise 100 al azar encuentra unos 34. Con $k = 10$ la cifra es 8 de 10, pero con diez lotes un solo lote cambia la precisión en 0,10: es una cifra favorable, no una garantía.
+
+\subsection{Qué NO se afirma}
+\begin{itemize}
+\item \textbf{No se detecta coca.} Las clases son texturas visuales definidas por fotointerpretación. «Textura fina y apretada» es compatible con coca, y también con yuca, maíz o rastrojo.
+\item \textbf{No hay verdad de terreno.} Ninguna cifra mide detección de coca; todas miden coincidencia con la lectura visual de tres estudiantes.
+\item \textbf{La clase no es específica de zonas con coca.} En las dos ventanas de control de la prueba, las personas marcaron textura fina en 64 de 327 lotes (\texttt{prueba\_externa.control}).
+\item \textbf{No son hectáreas de coca.} Las áreas que muestra la aplicación son áreas de una textura.
+\item \textbf{No se acusa a nadie.} La salida es un candidato a revisión; no se cruza con datos de propietarios.
+\item \textbf{Los municipios de control son «presuntos».} \arch{config/ventanas.yaml} deja pendiente confirmar 0 ha de coca en el censo SIMCI 2024 para Sabana de Torres, Pitalito y Villanueva.
+\end{itemize}
+
+\subsection{Por qué no se compara con la tesis de Albarracín}
+La tesis de Albarracín Barrera (2023, Maestría en Estadística, Universidad Nacional de Colombia) entrena XGBoost sobre Sentinel-2 con polígonos de SIMCI como referencia, clasifica cada píxel en coca o no coca en Putumayo y reporta κ = 0,7512 en prueba. No es comparable con este trabajo por tres razones: (1) su referencia son polígonos oficiales de coca y la nuestra es una lectura visual de texturas; (2) su tarea es binaria por píxel y la nuestra es de cuatro clases por lote; (3) su prueba está en la misma región de entrenamiento y la nuestra, en regiones no vistas. Poner 0,75 al lado de 0,26 sería comparar dos preguntas distintas. De esa tesis se tomó una pista (las bandas SWIR), que se probó y no tuvo efecto (capítulo \ref{sec:alternativas}).
+
+% ================================================================== 2
+\section{Datos}\label{sec:datos}
+
+Todas las fuentes ráster se piden a Google Earth Engine sobre la misma malla UTM (EPSG:32618, píxel de 10 m), de modo que llegan alineadas píxel a píxel (\arch{src/coca/ingesta/gee.py}, \arch{src/coca/malla.py}). Los datos pesados viven fuera del repositorio, en \arch{C:\datos\pdi-coca}.
+
+\subsection{Fuentes}
+Cuando la licencia no aparece escrita en el repositorio se indica «no anotada»; no se completó de memoria.
+
+{\small
+\begin{longtable}{@{}P{2.6cm}P{3.5cm}P{1.6cm}P{4.2cm}P{3.0cm}@{}}
+\caption{Fuentes de datos. Rutas relativas a \texttt{src/coca/}.}\label{tab:fuentes}\\
+\toprule Fuente & Qué es & Resolución & Para qué se usó · dónde se ingiere & Licencia o restricción\\\midrule\endfirsthead
+\toprule Fuente & Qué es & Resolución & Para qué se usó · dónde se ingiere & Licencia o restricción\\\midrule\endhead
+\bottomrule\endfoot
+Sentinel-2 L2A & Reflectancia de superficie del sensor MSI (13 bandas, 12 bits). Colección \texttt{COPERNICUS/ S2\_SR\_HARMONIZED}. & 10 m (B2, B3, B4, B8) y 20 m (B5, B6, B7, B8A, B11, B12) & Dato base: escena cruda, compuestos por periodo y anual, índices. \arch{ingesta/gee.py}: \texttt{crudo\_s2}, \texttt{compuestos\_s2}. & Atribución «Copernicus Sentinel (ESA)»; licencia no anotada.\\
+Sentinel-1 GRD & Radar de apertura sintética, modo IW, polarizaciones VV y VH. \texttt{COPERNICUS/ S1\_GRD}. & 10 m & VH y VH − VV en decibelios como rasgos; demostración del filtro de Lee. \texttt{compuestos\_s1}. Solo la órbita más frecuente. & Igual que Sentinel-2.\\
+Cloud Score+ & Calidad por píxel de cada escena Sentinel-2 (banda \texttt{cs\_cdf}, 0 = nube o sombra, 1 = despejado). & 10 m & Máscara de nubes antes de la mediana temporal (umbral 0,60). \texttt{\_coleccion\_s2}. & Google; licencia no anotada.\\
+AlphaEarth Foundations & Embedding anual de 64 dimensiones por píxel (\texttt{GOOGLE/SATELLITE\_ EMBEDDING/V1/ANNUAL}). & 10 m & PCA y K-medias de la etapa 19; la media por lote son 64 rasgos del clasificador. \texttt{embedding}. & CC BY 4.0 (Google y Google DeepMind).\\
+Hansen Global Forest Change & Cobertura arbórea 2000 y año de pérdida (\texttt{UMD/hansen/ global\_forest\_change\_ 2025\_v1\_13}). & 30 m & Fracción del lote con pérdida de bosque reciente (índices heurístico y de ocultamiento). \texttt{contexto}. & Atribución Hansen/UMD/ Google/USGS/NASA; licencia no anotada.\\
+Dynamic World & Cobertura del suelo por escena (\texttt{GOOGLE/ DYNAMICWORLD/V1}). & 10 m & Solo control externo del bosque (etapa 15) y elección de zonas de demostración. \texttt{contexto}. & Google, WRI; licencia no anotada.\\
+ESA WorldCover & Cobertura del suelo 2021 (\texttt{ESA/WorldCover/v200}). & 10 m & Solo control externo del bosque (etapa 15). \texttt{contexto}. & Licencia no anotada.\\
+Copernicus DEM & Modelo de elevación GLO-30 (\texttt{COPERNICUS/DEM/ GLO30}). & 30 m & Elevación y pendiente por lote. \texttt{contexto}. & Licencia no anotada.\\
+Esri World Imagery & Mosaico aéreo y satelital de muy alta resolución, nivel de zoom 18. Fecha desconocida, puede no ser de 2024. & ≈ 0,6 m & 75 rasgos de textura por lote, plantilla de copas y fotointerpretación. \arch{ingesta/alta_res.py} (recortes de 640 × 640 px). & \textbf{No se redistribuye.} Solo en disco local y en un volumen privado con clave. «Imagen © Esri, Maxar, Earthstar Geographics».\\
+Catastro IGAC & Base Catastral Pública, capa \texttt{R\_TERRENO} (predios rurales). & Vector & Capa «Predios»: tamaño y señal por predio. \arch{ingesta/catastro.py}. & CC BY-SA 4.0; los derivados heredan la licencia.\\
+OpenStreetMap & Vías y ríos (API Overpass). & Vector & Distancia al acceso en el índice de ocultamiento. \arch{ingesta/osm.py}. & ODbL.\\
+GBIF e iNaturalist & 12 fotografías de la planta \emph{Erythroxylum coca}. & Fotos & Solo referencia visual para el equipo (figura \ref{fig:planta}). No entra a ningún cálculo. Sin módulo de ingesta en \texttt{src/}. & 3 fotos CC BY y 9 CC BY-NC; autores en \arch{coca_planta_referencia.json}.\\
+AmazonCRIME & Recortes Sentinel-2 etiquetados en seis clases, una de ellas «cultivos ilícitos (PCCA)». Pinto-Hidalgo y Silva-Centeno (2022). & Recortes de 2,5 km & Contraste externo: se entrenó un clasificador con 3.000 recortes y se aplicó a nuestras ventanas. \arch{scripts/amazoncrime_bajar.py}, \arch{scripts/amazoncrime_modelo.py}. & MIT (según el script). Reflectancia L1C, no L2A.\\
+Censo SIMCI/UNODC & Hectáreas de coca por municipio. & Municipal & Contexto y elección de ventanas. \arch{config/censo.yaml}, \arch{config/ventanas.yaml}. & Cifras tomadas de informes y prensa; incompleto.\\
+\end{longtable}}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.50\linewidth]{COCA_PLANTA_REFERENCIA.jpg}
+\caption{Referencia visual de la planta. Sirve para recordar por qué no se puede reconocer desde el satélite: la hoja mide centímetros y el píxel de Sentinel-2, 10 m. Fotos: GBIF/iNaturalist, CC BY / CC BY-NC, autores en el archivo de créditos (\texttt{coca\_planta\_referencia.json}).}\label{fig:planta}
+\end{figure}
+
+\subsection{Las ocho ventanas}
+Una ventana es un cuadrado de 5 × 5 km (500 × 500 píxeles, 2.500 ha) definido en \arch{config/ventanas.yaml}. Las cuatro primeras se usaron para entrenar el modelo congelado; las otras cuatro se añadieron el 30 de noviembre como prueba externa en regiones distintas.
+
+\begin{table}[H]\centering\small
+\caption{Ventanas de trabajo. «Lotes» son los objetos de la segmentación; «Muestra» son los lotes sorteados para etiquetar. Fuentes: \texttt{config/ventanas.yaml}, \texttt{runs/c0/<ventana>/manifest.json} y \texttt{muestra.json}.}\label{tab:ventanas}
+\begin{tabularx}{\linewidth}{@{}lP{3.4cm}lrrL@{}}\toprule
+Ventana & Municipio & Rol & Lotes & Muestra & Uso\\\midrule
+\texttt{catatumbo\_a} & Tibú (Norte de Santander) & coca & 458 & 150 & Entrenamiento de v0\\
+\texttt{catatumbo\_b} & Tibú occidental (Norte de Santander) & coca & 512 & 150 & Entrenamiento de v0\\
+\texttt{putumayo\_a} & Puerto Asís (Putumayo) & coca & 214 & 150 & Entrenamiento de v0\\
+\texttt{control\_a} & Sabana de Torres (Santander) & control & 405 & 100 & Entrenamiento de v0\\\midrule
+\texttt{narino\_a} & Cumbitara (Nariño) & coca & 549 & 250 & Prueba externa\\
+\texttt{cauca\_a} & El Tambo sur (Cauca) & coca & 634 & 250 & Prueba externa\\
+\texttt{control\_b} & Pitalito rural (Huila) & control & 599 & 250 & Prueba externa\\
+\texttt{control\_c} & Villanueva (Casanare) & control & 188 & 188 & Prueba externa\\\midrule
+Total & & & 3.559 & 1.488 &\\
+\bottomrule\end{tabularx}\end{table}
+
+«Rol coca» significa que el municipio tiene coca en el censo (Tibú 25.911 ha, Puerto Asís 9.893 ha y El Tambo 10.326 ha en 2024, según las notas de \arch{config/ventanas.yaml}; las hectáreas de Cumbitara están pendientes de confirmar). No significa que los lotes de la ventana sean de coca.
+
+\begin{table}[H]\centering\small
+\caption{Cifras del procesamiento por ventana. «Cob. mín.» es la cobertura sin nubes del periodo peor cubierto con la agrupación elegida. «Umbral NDVI» es el umbral de vegetación realmente usado (Otsu acotado a [0,25; 0,50]). «Candidatos» son los lotes con índice heurístico ≥ 0,75. «Tiempo» es la duración total guardada en el manifiesto. Fuente: \texttt{runs/c0/<ventana>/manifest.json}.}\label{tab:manifiestos}\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}lllrrrrrr@{}}\toprule
+Ventana & Agrupación & Cob. mín. & Escenas S2 & Otsu NDVI & Umbral NDVI & Bosque (ha) & Candidatos & Tiempo (s)\\\midrule
+\texttt{catatumbo\_a} & bimestral & 99,4\,\% & 75 & 0,684 & 0,500 & 1.461 & 153 & 16,6\\
+\texttt{catatumbo\_b} & bimestral & 99,5\,\% & 74 & 0,699 & 0,500 & 1.330 & 63 & 15,4\\
+\texttt{putumayo\_a} & trimestral & 99,0\,\% & 72 & 0,298 & 0,298 & 1.832 & 42 & 13,6\\
+\texttt{control\_a} & bimestral & 99,2\,\% & 75 & 0,636 & 0,500 & 1.336 & 18 & 14,8\\
+\texttt{narino\_a} & bimestral & 87,3\,\% & 148 & 0,664 & 0,500 & 982 & 8 & 102,5\\
+\texttt{cauca\_a} & bimestral & 95,1\,\% & 74 & 0,648 & 0,500 & 733 & 9 & 69,3\\
+\texttt{control\_b} & bimestral & 77,7\,\% & 73 & 0,640 & 0,500 & 704 & 33 & 66,6\\
+\texttt{control\_c} & bimestral & 100,0\,\% & 74 & 0,564 & 0,500 & 1.052 & 8 & 77,4\\
+\bottomrule\end{tabular}\end{table}
+
+Tres observaciones sobre la tabla \ref{tab:manifiestos}:
+\begin{itemize}
+\item \textbf{Putumayo A} es la única ventana trimestral: con agrupación bimestral el peor periodo solo cubría el 53,7\,\% (menos del mínimo de 70\,\%) y la compuerta bajó a trimestral (99,0\,\%). También es la única donde Otsu cayó dentro del intervalo permitido (0,298); en las otras siete se usó el tope, 0,50.
+\item \textbf{Los tiempos no son comparables entre filas.} Las cuatro primeras corridas (29 de noviembre) duran unos 15 s, compatible con datos ya descargados en caché; las cuatro nuevas (30 de noviembre) duran entre 66 y 103 s. Si esa diferencia se debe solo a la descarga es una inferencia: el manifiesto no lo dice.
+\item \textbf{El índice heurístico no separa coca de control en las zonas nuevas:} marca 33 candidatos en el control B y solo 8 y 9 en Nariño y Cauca.
+\end{itemize}
+
+\subsection{Las cuatro zonas de demostración}
+Son recuadros de 2 km elegidos por \arch{scripts/zonas_demo.py} \textbf{dentro} de tres de las ventanas de entrenamiento (sin casco urbano, con muchos lotes ya leídos por personas). Se analizaron de extremo a extremo con \texttt{coca analizar} y el modelo v0. Sirven para mostrar el flujo completo y el tiempo, \textbf{no} para medir exactitud: los lotes de esas ventanas participaron en el entrenamiento.
+
+\begin{table}[H]\centering\small
+\caption{Zonas de demostración (2 × 2 km). Clases asignadas por el modelo v0. Fuente: \texttt{runs/adhoc\_v0/<zona>/resumen\_analisis.json}.}\label{tab:demo}
+\begin{tabular}{@{}lrrrrrrrr@{}}\toprule
+Zona & Lotes & Área (ha) & T. fina & Copas & Liso & Ordenado & Incierto & Total (s)\\\midrule
+\texttt{ad\_demo\_catatumbo\_a\_1} & 82 & 142,25 & 42 & 21 & 4 & 8 & 7 & 102,4\\
+\texttt{ad\_demo\_catatumbo\_b\_1} & 95 & 202,11 & 29 & 48 & 16 & 0 & 2 & 88,9\\
+\texttt{ad\_demo\_catatumbo\_b\_2} & 109 & 193,67 & 39 & 26 & 37 & 0 & 7 & 92,1\\
+\texttt{ad\_demo\_putumayo\_a\_1} & 58 & 107,20 & 12 & 43 & 0 & 3 & 0 & 91,9\\
+\bottomrule\end{tabular}\end{table}

@@ -1,0 +1,231 @@
+% ================================================================== 3
+\section{Las 23 etapas, una por una}\label{sec:etapas}
+
+Las etapas 1 a 22 están en \arch{src/coca/pipeline.py} (función \texttt{ejecutar}) y forman el Ciclo 0; la 23 la añade \arch{src/coca/modelos/aplicar.py}. Las rutas de «Código» son relativas a \texttt{src/coca/}. Las cifras de ejemplo son de la ventana Catatumbo A (\arch{runs/c0/catatumbo_a/manifest.json}) y las imágenes son los productos intermedios reales de esa corrida, derivados de Sentinel.
+
+\begin{nota}
+\textbf{Honestidad sobre los parámetros.} Según \arch{docs/MAPA_ETAPAS.md}, de 110 parámetros documentados, 79 tienen como razón «valor convencional; no se calibró». Si preguntan «¿por qué ese valor?», en la mayoría de los casos la respuesta correcta es: «es un valor habitual en la literatura; no lo calibramos porque no hay verdad de terreno contra la cual calibrarlo». En cada etapa se indican los pocos que sí tienen una razón.
+
+\textbf{Etapas o partes demostrativas} (se muestran porque son tema del curso, pero su salida no alimenta ninguna etapa posterior): remuestreo y aliasing (etapa 3), realce (4), los tres filtros de la etapa de ruido (5: Lee, mediana y gaussiano se aplican allí solo para mostrarlos), los índices NDRE, SAVI y EVI (6), el registro (7, que verifica y no corrige), el umbral adaptativo (8) y la transformada de Fourier (18, que justifica el alcance).
+\end{nota}
+
+\begin{table}[H]\centering\small
+\caption{Mapa de las 23 etapas. La columna «Alimenta» indica si su salida la usa alguna etapa posterior. Fuente: \texttt{docs/MAPA\_ETAPAS.md} y \texttt{src/coca/pipeline.py}.}\label{tab:mapa}
+\begin{tabularx}{\linewidth}{@{}rP{4.6cm}LP{1.6cm}@{}}\toprule
+N.º & Etapa & Tema del curso & Alimenta\\\midrule
+1 & Adquisición & Formación de la imagen & solo muestra\\
+2 & Máscara de nubes y compuestos & Filtro de mediana (en el tiempo) & sí\\
+3 & Remuestreo y aliasing & Muestreo y Nyquist & no\\
+4 & Realce de contraste & Operaciones de punto, histograma & no\\
+5 & Reducción de ruido & Filtros lineales, no lineales y adaptativos & no\\
+6 & Índices espectrales & Aritmética entre bandas & sí (en parte)\\
+7 & Registro & Correlación de fase, ORB, RANSAC & no\\
+8 & Umbralización & Otsu y umbral adaptativo & sí\\
+9 & Bordes & Sobel y Canny & sí\\
+10 & Morfología & Apertura, cierre, relleno & sí\\
+11 & Segmentación en objetos & Cuenca y fusión de regiones & sí\\
+12 & Contornos y poligonización & Representación de contornos & sí\\
+13 & Forma y momentos & Descriptores de forma, Hu & sí\\
+14 & Hough & Transformada de Hough & sí\\
+15 & Capa 1: terreno & Integración por reglas & sí\\
+16 & Textura GLCM & Descriptores de textura & sí\\
+17 & Desmezcla espectral & Modelo lineal de mezcla & sí\\
+18 & Fourier 2D & Dominio de la frecuencia & no\\
+19 & Embedding y agrupamiento & Transferencia, K-medias & sí\\
+20 & Índice heurístico & Integración por reglas & sí\\
+21 & Propensión a ocultamiento & Componentes conexas, distancia & salida\\
+22 & Mapa de calor y núcleos & Filtro gaussiano, grafo & salida\\
+23 & Clasificación calibrada & Clasificación y validación & salida\\
+\bottomrule\end{tabularx}\end{table}
+
+% ---------------------------------------------------------------- 1
+\etapa{1}{Adquisición: Sentinel-2 crudo}{adquisicion}{formación y adquisición de la imagen: muestreo espacial, cuantización y ruido}
+\campo{Qué hace}{Descarga una escena Sentinel-2 L2A sin procesar y su banda Cloud Score+ sobre la malla UTM de 10 m.}
+\campo{Por qué existe}{Es el dato de partida. Muestra qué mide el sensor (bandas, tamaño de píxel, nubes) antes de cualquier procesamiento; sin verla no se puede justificar qué ruido hay que quitar ni qué detalle cabe en un píxel.}
+\campo{Cómo funciona}{Se pide a Earth Engine (\texttt{computePixels}) la escena con menor porcentaje de nubes entre el 1 de enero y el 1 de marzo, sobre una malla explícita (origen, tamaño de píxel y sistema UTM). El número digital se divide por 10.000 para obtener reflectancia de superficie entre 0 y 1. Esta escena \emph{solo se muestra}: el análisis usa los compuestos de la etapa 2. En Catatumbo A la escena es del 17 de febrero de 2024 y el 36,7\,\% de sus píxeles está nublado.}
+\campo{Parámetros y por qué}{Producto L2A porque los índices se calculan sobre reflectancia de superficie, no sobre números digitales. Malla de 10 m porque es la resolución nativa de B2, B3, B4 y B8. Elegir las 10 bandas y la ventana enero–marzo es convencional; no se calibró.}
+\codigo{\arch{ingesta/gee.py}: \texttt{FuenteGEE.crudo\_s2}, \texttt{FuenteGEE.\_pixeles} · \arch{pdi/visual.py}: \texttt{rgb}.}
+
+\begin{figure}[H]\centering
+\dosfig{adquisicion_falso_color.png}{adquisicion_cloud_score.png}
+\caption{Etapa 1, Catatumbo A. Izquierda: escena cruda del 17-feb-2024 en falso color infrarrojo (8-4-3); la vegetación se ve roja y las nubes, blancas. Derecha: Cloud Score+ (azul = nube o sombra, amarillo = despejado).}\end{figure}
+
+\pyr{¿Qué resolución espacial y radiométrica tiene la imagen y qué implica?}{Cada píxel mide 10 m × 10 m (0,01 ha) y el sensor cuantiza con 12 bits. Una ventana de 5 × 5 km son 500 × 500 píxeles y un lote de 0,25 ha son solo 25 píxeles. Por eso el proyecto describe lotes y no plantas: la planta no cabe en el muestreo.}
+
+% ---------------------------------------------------------------- 2
+\etapa{2}{Máscara de nubes y compuestos temporales}{compuestos}{filtros no lineales: mediana, aplicada en el eje del tiempo}
+\campo{Qué hace}{Descarta los píxeles nubosos de cada escena y toma la mediana temporal por periodo y por año.}
+\campo{Por qué existe}{En estas zonas casi ninguna escena está libre de nubes. Sin esta etapa, nubes y sombras entrarían a los índices como si fueran cambios de cobertura.}
+\campo{Cómo funciona}{Cada píxel de cada escena se conserva solo si su Cloud Score+ alcanza el umbral, y con las observaciones que quedan se toma la mediana por banda:
+\[ C(x,y) = \operatorname{mediana}\{\, I_t(x,y) : \mathrm{CS}^{+}_t(x,y) \ge 0{,}60 \,\}. \]
+Una compuerta prueba la agrupación bimestral, luego la trimestral y luego la semestral, y se queda con la más fina cuyo periodo peor cubierto alcanza la cobertura mínima. En Catatumbo A: seis periodos bimestrales, entre 12 y 13 escenas por periodo, cobertura mínima de 99,4\,\%.}
+\campo{Parámetros y por qué}{Umbral de Cloud Score+ 0,60 y cobertura mínima 0,70 (\arch{config/presupuestos.yaml}): convencionales, sin calibrar. La mediana sí tiene razón: elimina nubes y sombras residuales sin promediar valores atípicos.}
+\codigo{\arch{ingesta/gee.py}: \texttt{\_coleccion\_s2}, \texttt{cobertura\_s2}, \texttt{compuestos\_s2}, \texttt{periodos}.}
+
+\begin{figure}[H]\centering
+\dosfig{compuestos_crudo.png}{compuestos_compuesto_anual.png}
+\caption{Etapa 2. Izquierda: la escena cruda en color verdadero, con nubes. Derecha: compuesto anual (mediana de todo 2024), sin nubes.}\end{figure}
+
+\pyr{¿Por qué la mediana y no la media para armar el compuesto?}{La media arrastra los extremos: una nube brillante o una sombra que escape a la máscara sesga el promedio. La mediana es un estadístico de orden: mientras más de la mitad de las observaciones sean válidas, el valor atípico no cambia el resultado. Es el mismo principio del filtro de mediana espacial, aplicado en el tiempo.}
+
+% ---------------------------------------------------------------- 3
+\etapa{3}{Remuestreo y aliasing}{muestreo}{muestreo, teorema de Nyquist y aliasing}
+\campo{Qué hace}{Explica cómo llegan las bandas de 20 m a la malla de 10 m y demuestra el aliasing al submuestrear el NDVI con y sin prefiltro. \textbf{Es demostrativa.}}
+\campo{Por qué existe}{El resto del pipeline da por hechas dos cosas: que las bandas de 20 m se pueden llevar a 10 m y que no se puede reducir la resolución tomando píxeles salteados.}
+\campo{Cómo funciona}{Las bandas de 20 m se interpolan a 10 m de forma bilineal en Earth Engine. Para la demostración, un recorte de 160 × 160 px del NDVI anual se submuestrea por 4 de dos maneras: tomando un píxel de cada cuatro, y haciendo lo mismo después de un filtro gaussiano paso bajo. Ambas se comparan con el promedio por bloques de 4 × 4 mediante la raíz del error cuadrático medio. La frecuencia de Nyquist es
+\[ f_N = \frac{1}{2\,\Delta x}: \qquad \Delta x = 10\ \text{m} \Rightarrow 0{,}05\ \text{ciclos/m}; \qquad \Delta x = 40\ \text{m} \Rightarrow 0{,}0125\ \text{ciclos/m}. \]
+Sin prefiltro, lo que está por encima del nuevo límite se pliega sobre las frecuencias bajas. En Catatumbo A el error baja de 0,0453 (sin filtro) a 0,0316 (con filtro), un 30\,\% menos.}
+\campo{Parámetros y por qué}{Factor 4, σ del prefiltro = 0,5 × factor = 2 px, interpolación bilineal: convencionales, sin calibrar.}
+\codigo{\arch{ingesta/gee.py}: \texttt{\_coleccion\_s2} (\texttt{resample} bilineal) · \arch{pdi/operaciones.py}: \texttt{rellenar\_nan}.}
+
+\begin{figure}[H]\centering
+\dosfig{muestreo_sin_filtro.png}{muestreo_con_filtro.png}
+\caption{Etapa 3. NDVI submuestreado de 10 m a 40 m. Izquierda: sin prefiltro (bordes dentados y puntos que no existen en la escena). Derecha: con gaussiano de σ = 2 px antes de submuestrear.}\end{figure}
+
+\pyr{¿Qué es el aliasing y cómo se evita?}{Es el plegamiento de las frecuencias superiores a la de Nyquist, $1/(2\Delta x)$, sobre frecuencias bajas cuando se muestrea sin filtrar: aparecen patrones que no existen en la escena. Se evita con un filtro paso bajo antes de submuestrear; aquí, un gaussiano de σ = 2 px antes de tomar un píxel de cada cuatro.}
+
+% ---------------------------------------------------------------- 4
+\etapa{4}{Realce de contraste (solo visualización)}{realce}{operaciones de punto y procesamiento del histograma}
+\campo{Qué hace}{Compara estiramiento por percentiles, ecualización del histograma y CLAHE para mostrar la imagen. \textbf{No alimenta ningún cálculo.}}
+\campo{Por qué existe}{La reflectancia ocupa una fracción pequeña del rango 0–1 (el 23\,\% en Catatumbo A) y, mostrada tal cual, la imagen se ve casi negra. Y si los índices se calcularan sobre la imagen realzada se perdería el valor físico.}
+\campo{Cómo funciona}{Tres transformaciones de intensidad. Estiramiento lineal entre los percentiles 2 y 98, con los mismos límites para las tres bandas para conservar el color: $s = (r - p_2)/(p_{98} - p_2)$. Ecualización global del histograma. CLAHE: ecualización adaptativa por bloques con recorte del histograma. Las dos últimas se aplican solo al canal L del espacio CIE Lab y después se vuelve a RGB.}
+\campo{Parámetros y por qué}{Percentiles 2 y 98 y límite de recorte de CLAHE 0,01: convencionales. Trabajar en el canal L sí tiene razón: se realza la luminancia sin alterar el matiz.}
+\codigo{\arch{pdi/visual.py}: \texttt{percentiles}, \texttt{estirar}, \texttt{lineal\_sin\_estirar} · \arch{pdi/operaciones.py}: \texttt{ecualizar}, \texttt{clahe\_luminancia}.}
+
+\begin{figure}[H]\centering
+\dosfig{realce_lineal.png}{realce_clahe.png}
+\caption{Etapa 4. Izquierda: reflectancia mostrada sin realce (casi negra: es el resultado esperado). Derecha: la misma imagen con CLAHE sobre la luminancia.}\end{figure}
+
+\pyr{¿El realce de contraste cambia los resultados del análisis?}{No. El realce solo se usa para mostrar la imagen. Los índices, la umbralización y los clasificadores trabajan con la reflectancia original; por eso la etapa se titula «solo visualización».}
+
+% ---------------------------------------------------------------- 5
+\etapa{5}{Reducción de ruido: mediana, gaussiano y Lee}{ruido}{filtrado espacial: convolución, filtros lineales, no lineales y adaptativos}
+\campo{Qué hace}{Muestra tres filtros espaciales: mediana y gaussiano sobre el NDVI, y Lee sobre el radar.}
+\campo{Por qué existe}{Cada fuente tiene un ruido distinto: valores aislados en el NDVI y moteado multiplicativo en el radar. Sin suavizar, Otsu y Canny responderían a píxeles sueltos y no a linderos.}
+\campo{Cómo funciona}{Mediana 3 × 3: filtro no lineal de orden; elimina valores aislados y conserva los bordes. Gaussiano con σ = 1 px: filtro lineal paso bajo por convolución. Lee 7 × 7: filtro adaptativo para el moteado, aplicado sobre intensidad lineal (no en decibelios). Con μ y $\sigma^2$ la media y la varianza en la ventana y $L$ el número de \emph{looks}:
+\[ \hat{x} = \mu + k\,(x - \mu), \qquad k = \frac{\sigma_x^2}{\sigma_x^2 + \mu^2/L}, \qquad \sigma_x^2 = \max\!\left(\frac{\sigma^2 - \mu^2/L}{1 + 1/L},\, 0\right). \]
+Donde la zona es homogénea, $\sigma_x^2 \approx 0$, $k \approx 0$ y sale la media; en un borde la varianza es alta, $k \approx 1$ y se conserva el valor original. El moteado se mide con el coeficiente de variación local (σ/μ): en Catatumbo A baja de 0,248 a 0,109.}
+\campo{Uso posterior}{\textbf{Las tres salidas de esta etapa son demostrativas.} La mediana y el gaussiano se vuelven a calcular dentro de las etapas 8 y 9. El VH que usan las etapas siguientes es el promedio de las medianas por periodo, \emph{sin} filtro de Lee.}
+\campo{Parámetros y por qué}{Ventanas 3 × 3 y 7 × 7 y σ = 1: convencionales. $L = 4{,}4$: el código no lo documenta; es el número equivalente de \emph{looks} que la ESA publica para Sentinel-1 IW GRD de alta resolución, y no se calibró. Se usa solo la órbita más frecuente (descendente, 30 escenas en Catatumbo A) para no mezclar ángulos de observación.}
+\codigo{\arch{pdi/operaciones.py}: \texttt{mediana}, \texttt{gaussiano}, \texttt{lee}, \texttt{indice\_moteado} · \arch{ingesta/gee.py}: \texttt{compuestos\_s1}.}
+
+\begin{figure}[H]\centering
+\dosfig{ruido_vh_crudo.png}{ruido_vh_lee.png}
+\caption{Etapa 5. Radar VH de Sentinel-1. Izquierda: con moteado (coeficiente de variación local 0,248). Derecha: tras el filtro de Lee 7 × 7 (0,109).}\end{figure}
+
+\pyr{¿Por qué el radar necesita el filtro de Lee y no un gaussiano?}{El moteado del radar es ruido multiplicativo: su varianza crece con la señal. Un gaussiano promedia igual en todas partes y borra los bordes. El filtro de Lee estima la varianza local: donde la zona es homogénea devuelve la media y donde la varianza es alta (un borde) conserva el valor original. Si repreguntan: en este proyecto el filtro se demuestra, pero los rasgos de radar se calculan con la mediana temporal, sin Lee.}
+
+% ---------------------------------------------------------------- 6
+\etapa{6}{Índices espectrales y fenología}{indices}{procesamiento de píxeles: aritmética entre bandas}
+\campo{Qué hace}{Calcula seis índices por periodo y sus estadísticas anuales por píxel, y pasa el radar a decibelios.}
+\campo{Por qué existe}{Las bandas sueltas dependen de la iluminación; los cocientes normalizados aíslan propiedades físicas (verdor, humedad, agua). Sin ellos no hay con qué separar bosque, cultivo, suelo y agua.}
+\campo{Cómo funciona}{Aritmética píxel a píxel:
+\begin{align*}
+\mathrm{NDVI} &= \frac{B8 - B4}{B8 + B4}, & \mathrm{NDWI} &= \frac{B3 - B8}{B3 + B8}, & \mathrm{NDMI} &= \frac{B8 - B11}{B8 + B11},\\
+\mathrm{NDRE} &= \frac{B8 - B5}{B8 + B5}, & \mathrm{SAVI} &= \frac{1{,}5\,(B8 - B4)}{B8 + B4 + 0{,}5}, & \mathrm{EVI} &= \frac{2{,}5\,(B8 - B4)}{B8 + 6\,B4 - 7{,}5\,B2 + 1}.
+\end{align*}
+Cada índice se resume por píxel con media, desviación, mínimo, máximo y amplitud (máximo − mínimo) entre periodos. El radar pasa de intensidad lineal a decibelios con $10\log_{10}$. En Catatumbo A el NDVI medio de la ventana es 0,724 y la amplitud media, 0,249.}
+\campo{Uso posterior}{Solo \textbf{NDVI, NDMI, NDWI, VH y VH − VV} alimentan etapas posteriores. \textbf{NDRE, SAVI y EVI se calculan y no se usan después.}}
+\campo{Parámetros y por qué}{Constantes de SAVI ($L = 0{,}5$) y de EVI (2,5; 6; 7,5; 1): las de la definición habitual; no se calibraron. El número de periodos lo decide la compuerta de la etapa 2.}
+\codigo{\arch{pdi/indices.py}: \texttt{indices}, \texttt{estadisticas\_temporales}, \texttt{a\_db}.}
+
+\begin{figure}[H]\centering
+\dosfig{indices_ndvi_media.png}{indices_ndvi_amp.png}
+\caption{Etapa 6. Izquierda: NDVI medio anual (amarillo = más verdor). Derecha: amplitud anual del NDVI (claro = el verdor cambia mucho en el año: suelos que se abren o cultivos que se cosechan).}\end{figure}
+
+\pyr{¿Por qué el NDVI es una diferencia normalizada y no una simple resta?}{La vegetación refleja mucho en el infrarrojo cercano (B8) y absorbe en el rojo (B4). Dividir la diferencia por la suma cancela en buena parte los cambios de iluminación y deja el índice acotado entre −1 y 1, comparable entre fechas.}
+
+% ---------------------------------------------------------------- 7
+\etapa{7}{Registro: correlación de fase, ORB y RANSAC}{registro}{correlación y dominio de la frecuencia; puntos de interés, correspondencias y RANSAC}
+\campo{Qué hace}{Comprueba que los periodos están alineados y mide, con una transformación conocida, cuánto se equivoca el registro por puntos de interés. \textbf{Verifica; no corrige los datos.}}
+\campo{Por qué existe}{Todo el análisis temporal supone que el mismo píxel es el mismo lugar en todos los periodos.}
+\campo{Cómo funciona}{(1) Correlación de fase: el espectro cruzado normalizado de dos imágenes,
+\[ R = \frac{F\,G^{*}}{|F\,G^{*}|}, \]
+tiene su pico en el desplazamiento entre ellas; se estima con precisión de 1/20 de píxel entre el NDVI del primer periodo y el de los demás. (2) Se rota 4° y se traslada (14,3; −9,1) px una copia de la banda NIR anual; ORB (detector FAST orientado y descriptor BRIEF rotado) extrae hasta 600 puntos por imagen, los descriptores binarios se emparejan con verificación cruzada y RANSAC ajusta una transformación afín descartando las correspondencias con residuo mayor de 1,5 px. En Catatumbo A: desplazamiento máximo entre periodos de 0,14 px; rotación estimada 4,002°; 362 \emph{inliers} de 380 correspondencias; error medio 0,034 px y máximo 0,064 px.}
+\campo{Parámetros y por qué}{Residuo 1,5 px, 2.000 intentos, 600 puntos, razón máxima 0,85: convencionales. La muestra mínima de RANSAC es de 3 correspondencias porque una transformación afín tiene 6 parámetros y tres pares de puntos la determinan.}
+\codigo{\arch{pdi/registro.py}: \texttt{fase}, \texttt{demo\_orb\_ransac}, \texttt{tablero}.}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.66\linewidth]{registro_correspondencias.png}
+\caption{Etapa 7. Correspondencias ORB entre la banda NIR y su copia rotada 4°: 362 aceptadas por RANSAC de 380.}\end{figure}
+
+\pyr{¿Para qué sirve RANSAC si los descriptores ya están emparejados?}{El emparejamiento por descriptor deja correspondencias falsas, y un ajuste por mínimos cuadrados con todas quedaría sesgado. RANSAC toma muchas veces el mínimo de pares (3 para una afín), ajusta el modelo, cuenta cuántas correspondencias quedan a menos de 1,5 px y se queda con el modelo de mayor consenso. El modelo ajustado es afín, no una homografía.}
+
+% ---------------------------------------------------------------- 8
+\etapa{8}{Umbralización: Otsu y umbral adaptativo}{umbral}{segmentación por umbral: global (Otsu) y adaptativo}
+\campo{Qué hace}{Obtiene las máscaras de vegetación, bosque candidato y agua a partir de NDVI, NDMI y NDWI.}
+\campo{Por qué existe}{Convierte índices continuos en máscaras. Sin ella no existe la máscara agropecuaria dentro de la cual se segmentan los lotes.}
+\campo{Cómo funciona}{Otsu recorre el histograma y elige el umbral que maximiza la varianza entre las dos clases:
+\[ t^{*} = \arg\max_t\; \omega_0(t)\,\omega_1(t)\,\bigl[\mu_0(t) - \mu_1(t)\bigr]^2, \]
+con $\omega_0, \omega_1$ las fracciones de píxeles a cada lado del umbral y $\mu_0, \mu_1$ sus medias. Se aplica al NDVI medio filtrado con mediana 3 × 3 y \textbf{el resultado se acota al intervalo [0,25; 0,50]}: en Catatumbo A Otsu da 0,684 y el umbral realmente usado es el tope, 0,50. Un segundo Otsu, calculado solo sobre los píxeles de vegetación, separa por NDMI el dosel húmedo (0,201 en Catatumbo A); el bosque candidato exige además que el NDVI mínimo del año supere el umbral de vegetación. El agua es NDWI medio > 0,2. Resultado en Catatumbo A: 95,4\,\% de vegetación y 60,4\,\% de bosque candidato.}
+\campo{Uso posterior}{Las tres máscaras alimentan la morfología. El umbral adaptativo (media gaussiana local en bloques de 51 × 51 px) se muestra como comparación y \textbf{no se usa}.}
+\campo{Parámetros y por qué}{El intervalo [0,25; 0,50], el NDWI > 0,2 y el bloque de 51 px son convencionales y no se calibraron. El umbral de NDMI sí es automático (lo fija el histograma de cada ventana). La condición del NDVI mínimo tiene una razón física: el bosque no se cosecha, así que su verdor no cae en ningún periodo.}
+\codigo{\arch{pdi/operaciones.py}: \texttt{otsu}, \texttt{umbral\_adaptativo}, \texttt{mediana} · en \arch{pipeline.py}: \texttt{t\_veg = np.clip(t\_otsu, 0.25, 0.5)}.}
+
+\begin{figure}[H]\centering
+\dosfig{umbral_ndvi.png}{umbral_vegetacion.png}
+\caption{Etapa 8. Izquierda: NDVI medio. Derecha: máscara de vegetación (NDVI > 0,50) sobre el compuesto anual.}\end{figure}
+
+\pyr{¿Qué criterio usa Otsu y cuándo falla?}{Maximiza la varianza entre las dos clases del histograma, $\omega_0\,\omega_1\,(\mu_0 - \mu_1)^2$. Funciona cuando el histograma es bimodal. En estas ventanas casi todo es vegetación y Otsu separa dos tipos de vegetación (0,684 en Catatumbo A) en lugar de separar vegetación de suelo; por eso el código lo acota a [0,25; 0,50]. En siete de las ocho ventanas el valor usado fue el tope, 0,50; solo en Putumayo A se usó el de Otsu (0,298). El acotamiento no está calibrado.}
+
+% ---------------------------------------------------------------- 9
+\etapa{9}{Bordes: Sobel, gradiente multibanda y Canny}{bordes}{detección de bordes: gradiente (Sobel) y Canny}
+\campo{Qué hace}{Calcula el gradiente de Sobel del NDVI y de cinco capas, y los bordes finos de Canny.}
+\campo{Por qué existe}{Los linderos entre lotes son cambios bruscos de intensidad. Sin un mapa de bordes la segmentación no tendría dónde poner la división entre dos lotes vecinos.}
+\campo{Cómo funciona}{Sobel: convolución con dos máscaras 3 × 3 que aproximan las derivadas horizontal y vertical,
+\[ |\nabla I| = \sqrt{G_x^2 + G_y^2}, \qquad \theta = \operatorname{atan2}(G_y, G_x). \]
+Gradiente multibanda: cada capa (NDVI medio, amplitud del NDVI, NDMI medio, B11 y VH medio) se normaliza a [0, 1] por percentiles 2–98, se calcula Sobel en cada una y se toma el máximo por píxel. Canny: suavizado gaussiano, gradiente, supresión de no máximos e histéresis con dos umbrales, fijados aquí como los cuantiles 0,75 y 0,92 de la magnitud del gradiente. En Catatumbo A el 7,2\,\% de los píxeles queda como borde.}
+\campo{Parámetros y por qué}{Cuantiles 0,75 y 0,92 y σ = 1: convencionales. El máximo entre capas sí tiene razón: un lindero puede verse en una banda y no en otra.}
+\codigo{\arch{pdi/operaciones.py}: \texttt{sobel}, \texttt{gradiente\_multibanda}, \texttt{canny}, \texttt{gaussiano}.}
+
+\begin{figure}[H]\centering
+\dosfig{bordes_sobel.png}{bordes_canny.png}
+\caption{Etapa 9. Izquierda: magnitud del gradiente de Sobel del NDVI. Derecha: bordes de Canny sobre el compuesto anual.}\end{figure}
+
+\pyr{¿Para qué sirven los dos umbrales de Canny?}{Son la histéresis: los píxeles con gradiente por encima del umbral alto son bordes seguros; los que quedan entre los dos umbrales solo se aceptan si están conectados a un borde seguro. Así se conservan los tramos débiles de un lindero sin aceptar ruido aislado.}
+
+% ---------------------------------------------------------------- 10
+\etapa{10}{Morfología matemática}{morfologia}{erosión, dilatación, apertura, cierre y relleno de huecos}
+\campo{Qué hace}{Limpia las máscaras con apertura y cierre, define la zona agropecuaria y halla los claros encerrados por bosque.}
+\campo{Por qué existe}{Las máscaras que salen del umbral tienen píxeles sueltos, huecos y bordes dentados. Sin limpiarlas, cada píxel suelto sería un «lote» y los linderos cortados dejarían que la cuenca de un lote se derrame sobre el vecino.}
+\campo{Cómo funciona}{Con $\ominus$ la erosión y $\oplus$ la dilatación por el elemento estructurante $B$:
+\[ \text{apertura: } A \circ B = (A \ominus B) \oplus B, \qquad \text{cierre: } A \bullet B = (A \oplus B) \ominus B. \]
+Bosque: apertura y cierre con un disco de radio 2 px; después se eliminan las componentes de menos de 100 px y se rellenan los huecos de menos de 25 px. Agua y zona agropecuaria: apertura con un disco de radio 1. La máscara agropecuaria es vegetación − bosque − agua. Los bordes de Canny se cierran con un disco de radio 1 para unir cortes. Los claros encerrados son relleno(bosque) − bosque, filtrados por tamaño con componentes conexas. En Catatumbo A el bosque pasa de 150.887 a 146.060 px, quedan 909,98 ha agropecuarias y 37 claros encerrados.}
+\campo{Parámetros y por qué}{Disco de radio 2 px (20 m), parche mínimo de bosque de 100 px (1 ha), objeto mínimo de 25 px (0,25 ha), claros de 10 a 600 px (0,1 a 6 ha): convencionales, sin calibrar.}
+\codigo{\arch{pdi/operaciones.py}: \texttt{limpiar}, \texttt{claros\_encerrados}.}
+
+\begin{figure}[H]\centering
+\dosfig{morfologia_bosque_crudo.png}{morfologia_bosque_limpio.png}
+\caption{Etapa 10. Máscara de bosque antes (izquierda) y después (derecha) de la apertura, el cierre y el filtro de tamaño.}\end{figure}
+
+\pyr{¿Qué diferencia hay entre apertura y cierre?}{La apertura (erosión y luego dilatación) elimina lo que es más pequeño que el elemento estructurante: píxeles sueltos, salientes y puentes finos. El cierre (dilatación y luego erosión) hace lo contrario: rellena huecos y entradas más pequeños que el elemento. Aquí la apertura quita ruido de las máscaras y el cierre une los cortes de los bordes de Canny.}
+
+% ---------------------------------------------------------------- 11
+\etapa{11}{Segmentación en objetos: cuenca y grafo de regiones}{segmentacion}{segmentación por regiones: transformada de cuenca y fusión de regiones}
+\campo{Qué hace}{Divide la zona agropecuaria en lotes con la transformada de cuenca y fusiona las regiones vecinas parecidas.}
+\campo{Por qué existe}{La unidad de análisis es el lote, no el píxel: forma, textura y contexto solo existen por objeto.}
+\campo{Cómo funciona}{El gradiente multibanda, suavizado con σ = 1, se trata como un relieve. Los marcadores son sus mínimos locales separados al menos 6 px, y los bordes de Canny cerrados se elevan al máximo para que actúen como divisorias. La cuenca (\emph{watershed}) inunda desde los marcadores. Después, un grafo de adyacencia de regiones (4-vecindad) une dos regiones vecinas $i$, $j$ si
+\[ \lVert \boldsymbol{\mu}_i - \boldsymbol{\mu}_j \rVert_2 < 0{,}12, \]
+donde $\boldsymbol{\mu}$ es el vector medio de (NDVI medio, amplitud, NDMI, B11) normalizado a [0, 1]. Cada componente conexa del grafo es un objeto; los de menos de 25 px se absorben en el vecino. En Catatumbo A: 553 marcadores → 560 cuencas → 468 tras la fusión → 458 objetos finales.}
+\campo{Parámetros y por qué}{Separación de 6 px (60 m) y umbral de fusión 0,12: no se calibraron, y además \textbf{están congelados}: las etiquetas se refieren al identificador de cada objeto, así que cambiar la segmentación invalida las etiquetas.}
+\codigo{\arch{objetos/segmentar.py}: \texttt{segmentar}, \texttt{fusion\_rag}.}
+
+\begin{figure}[H]\centering
+\dosfig{segmentacion_objetos.png}{segmentacion_detalle.png}
+\caption{Etapa 11. Izquierda: contornos de los 458 objetos sobre el compuesto anual. Derecha: detalle ampliado.}\end{figure}
+
+\pyr{¿Por qué una cuenca con marcadores y, después, una fusión?}{La cuenca sin marcadores crea una región por cada mínimo local del gradiente y sobresegmenta. Los marcadores limitan el número de regiones, pero todavía parten lotes homogéneos; el grafo de adyacencia vuelve a unir los vecinos espectralmente parecidos. Límite que hay que reconocer: la segmentación nunca se validó contra linderos reales, y «no es lote» es justamente una de las opciones que las personas marcaron al etiquetar.}
+
+% ---------------------------------------------------------------- 12
+\etapa{12}{Contornos y poligonización}{poligonos}{extracción y representación de contornos}
+\campo{Qué hace}{Convierte cada objeto en un polígono georreferenciado y simplifica su contorno.}
+\campo{Por qué existe}{Un ráster de etiquetas no se puede cruzar con predios ni mostrar como capa con ficha por lote.}
+\campo{Cómo funciona}{El ráster se vectoriza siguiendo el contorno de los píxeles (conectividad 4) con la transformación afín de la malla UTM. El contorno resultante es una escalera, así que se simplifica con Douglas-Peucker: se une cada tramo con una cuerda y se conserva un vértice solo si su distancia a la cuerda supera la tolerancia ε. En Catatumbo A los vértices bajan de 27.268 a 20.334 (25\,\% menos) en 458 polígonos.}
+\campo{Parámetros y por qué}{ε = 5 m: es medio píxel; quita la escalera del contorno ráster sin deformar el lindero. Conectividad 4: convencional.}
+\codigo{\arch{objetos/poligonizar.py}: \texttt{poligonos}, \texttt{escribir\_geojson}.}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.62\linewidth]{poligonos_simplificacion.png}
+\caption{Etapa 12. Contorno ráster en escalera (izquierda) y simplificado con Douglas-Peucker, ε = 5 m (derecha).}\end{figure}
+
+\pyr{¿Cómo funciona la simplificación de Douglas-Peucker?}{Une los extremos de la línea con una cuerda y busca el vértice más alejado de ella. Si esa distancia supera la tolerancia ε, conserva el vértice y repite el proceso en los dos tramos; si no, elimina todos los vértices intermedios.}
