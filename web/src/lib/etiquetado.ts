@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import type {
+  ArbitrajeEnvio,
   ConfigEtiquetado,
+  Discordante,
   EtiquetaEnvio,
   GuiaVisual,
   ItemCola,
@@ -54,6 +56,16 @@ export function borrarEtiqueta(
   const p = new URLSearchParams({ ventana: e.ventana, objeto_id: String(e.objeto_id), anotador: e.anotador })
   if (e.modo && e.modo !== 'ciego') p.set('modo', e.modo)
   return pedir(`${API}/etiqueta?${p}`, { method: 'DELETE', headers: cabeceras(clave) })
+}
+
+export function pedirDiscordantes(n: number, clave: string | null, ventana?: string): Promise<Discordante[]> {
+  const p = new URLSearchParams({ n: String(n) })
+  if (ventana) p.set('ventana', ventana)
+  return pedir<Discordante[]>(`${API}/discordantes?${p}`, { headers: cabeceras(clave) })
+}
+
+export function enviarArbitraje(e: ArbitrajeEnvio, clave: string | null): Promise<unknown> {
+  return pedir(`${API}/arbitraje`, { method: 'POST', headers: cabeceras(clave), body: JSON.stringify(e) })
 }
 
 export function useConfigEtiquetado() {

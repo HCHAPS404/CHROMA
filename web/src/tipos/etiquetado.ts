@@ -84,3 +84,24 @@ export interface GuiaClase {
 }
 
 export type GuiaVisual = Record<string, GuiaClase>
+
+/* Arbitraje: lotes en los que las lecturas a ciegas de distintas personas difirieron. */
+export interface Discordante {
+  ventana: string
+  ciclo: string
+  objeto_id: number
+  /** [oeste, sur, este, norte] en WGS84 */
+  bbox: number[]
+  area_ha: number
+  nucleo: boolean
+  /** Clase leída a ciegas por cada anotador (id de clase). */
+  lecturas: Record<string, string>
+}
+
+export interface ArbitrajeEnvio {
+  ventana: string
+  objeto_id: number
+  clase: string
+  por: string
+  nota?: string
+}

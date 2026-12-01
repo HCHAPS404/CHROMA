@@ -40,10 +40,10 @@ def columnas(familias: list[str] | None = None) -> list[str]:
     return [c for f in (familias or list(FAMILIAS)) for c in FAMILIAS[f]]
 
 
-def para_modelo(etiquetas: list[Etiqueta], excluir: tuple[str, ...] = ("diego",)) -> list[Etiqueta]:
+def para_modelo(etiquetas: list[Etiqueta], excluir: tuple[str, ...] = ()) -> list[Etiqueta]:
     """Lecturas a ciegas y arbitrajes, sin las personas excluidas (comparación por prefijo del nombre, sin mayúsculas)."""
-    fuera = tuple(x.lower() for x in excluir)
-    return [e for e in etiquetas if e.modo in ("ciego", "arbitraje") and not e.anotador.strip().lower().startswith(fuera)]
+    fuera = tuple(x.lower() for x in excluir if x)
+    return [e for e in etiquetas if e.modo in ("ciego", "arbitraje") and not (fuera and e.anotador.strip().lower().startswith(fuera))]
 
 
 def consenso(etiquetas: list[Etiqueta]) -> pd.DataFrame:

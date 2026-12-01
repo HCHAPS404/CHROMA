@@ -158,7 +158,7 @@ def guardar(e: Etiqueta, x_clave: str | None = Header(default=None)) -> dict:
     return {"ok": True, "clave": e.clave}
 
 
-EXCLUIDOS = tuple(x.strip().lower() for x in os.environ.get("COCA_EXCLUIR", "diego").split(",") if x.strip())
+EXCLUIDOS = tuple(x.strip().lower() for x in os.environ.get("COCA_EXCLUIR", "").split(",") if x.strip())
 
 
 class ItemDiscordante(BaseModel):
@@ -188,7 +188,7 @@ def discordantes(n: int = 20, ventana: str | None = None) -> list[ItemDiscordant
         k = (e.ventana, e.objeto_id)
         if e.modo == "arbitraje":
             arbitrados.add(k)
-        elif e.modo == "ciego" and not e.anotador.strip().lower().startswith(EXCLUIDOS):
+        elif e.modo == "ciego" and not (EXCLUIDOS and e.anotador.strip().lower().startswith(EXCLUIDOS)):
             lecturas[k][e.anotador.strip().lower()] = e.clase
     out: list[ItemDiscordante] = []
     for o in _muestra():

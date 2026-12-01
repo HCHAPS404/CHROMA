@@ -11,6 +11,8 @@ import { EsqueletoLista, EstadoError, EstadoVacio } from './componentes/ui'
 import { mapaOculto, useTienda, type Pestana } from './estado/tienda'
 import { useCorrida } from './lib/corrida'
 import { PanelCapas } from './pestanas/Capas'
+import { useArbitraje } from './estado/arbitraje'
+import { PanelArbitraje, VisorArbitraje } from './pestanas/Arbitraje'
 import { PanelEtiquetado, VisorEtiquetado } from './pestanas/Etiquetado'
 import { PanelModelos, VisorModelos } from './pestanas/Modelos'
 import { PanelMovimiento, VisorMovimiento } from './pestanas/Movimiento'
@@ -34,6 +36,7 @@ const TITULO_PANEL: Record<Pestana, string> = {
 
 export function App() {
   const pestana = useTienda((s) => s.pestana)
+  const modoEtiquetado = useArbitraje((s) => s.modo)
   const panelAbierto = useTienda((s) => s.panelAbierto)
   const corrida = useTienda((s) => s.corrida)
   const { indice, manifiesto, base, corridas, ciclos, infoCiclo } = useCorrida()
@@ -102,7 +105,7 @@ export function App() {
         )}
         {pestana === 'etiquetado' && (
           <LimiteError nombre="Etiquetado" clave="etiquetado">
-            <VisorEtiquetado />
+            {modoEtiquetado === 'arbitraje' ? <VisorArbitraje /> : <VisorEtiquetado />}
           </LimiteError>
         )}
       </>
@@ -114,7 +117,7 @@ export function App() {
   else if (!m) panel = null
   else if (pestana === 'proceso') panel = <PanelProceso manifiesto={m} />
   else if (pestana === 'capas') panel = <PanelCapas manifiesto={m} />
-  else if (pestana === 'etiquetado') panel = <PanelEtiquetado />
+  else if (pestana === 'etiquetado') panel = modoEtiquetado === 'arbitraje' ? <PanelArbitraje /> : <PanelEtiquetado />
   else if (pestana === 'modelos') panel = <PanelModelos />
   else if (pestana === 'patrones') panel = <PanelPatrones />
   else if (pestana === 'resumen') panel = <PanelResumen />

@@ -16,6 +16,7 @@ import {
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { GuiaVisual, REGLA_COPAS, REGLA_REPETICION } from '../componentes/GuiaVisual'
 import { MapaDoble, type DatosMapaDoble } from '../componentes/mapa/MapaDoble'
+import { ConmutadorModo } from '../componentes/ConmutadorModo'
 import { Recorte } from '../componentes/Recorte'
 import { Boton, Chip, Esqueleto, EstadoError, EstadoVacio, Tecla } from '../componentes/ui'
 import { useEtiquetado } from '../estado/etiquetado'
@@ -26,7 +27,7 @@ import { tituloVentana } from '../lib/patrones'
 import type { ClaseEtiqueta, EjemploGuia, ItemCola } from '../tipos/etiquetado'
 
 /** Datos de la ventana de un objeto: manifiesto (imagen y esquinas) y polígonos. */
-function useVentana(item: ItemCola | undefined) {
+export function useVentana(item: Pick<ItemCola, 'ventana' | 'ciclo'> | undefined) {
   const indice = useIndice()
   const ruta =
     item && indice.data
@@ -41,7 +42,7 @@ function useVentana(item: ItemCola | undefined) {
 }
 
 /** Precarga silenciosa de la ventana del siguiente objeto (cambiar de ventana no hace esperar). */
-function Precarga({ item }: { item: ItemCola | undefined }) {
+export function Precarga({ item }: { item: Pick<ItemCola, 'ventana' | 'ciclo'> | undefined }) {
   useVentana(item)
   return null
 }
@@ -267,6 +268,7 @@ export function PanelEtiquetado() {
 
   return (
     <div className="flex min-h-full flex-col">
+      <ConmutadorModo />
       <div className="flex items-center gap-2 px-4 pt-2.5">
         <div className="flex size-7 items-center justify-center rounded-full bg-acento-suave text-acento">
           <UserRound className="size-4" />

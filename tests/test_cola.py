@@ -184,13 +184,15 @@ def test_discordantes_y_arbitraje(entorno):
     _etiquetar(entorno, "Helmut", [1, 2, 3], "coca")
     _etiquetar(entorno, "Daniel", [1], "mixto")        # discorde
     _etiquetar(entorno, "Daniel", [2], "coca")         # coincide
-    _etiquetar(entorno, "Diego", [3], "pasto")         # excluido: no cuenta como segunda lectura
+    _etiquetar(entorno, "Diego", [3], "pasto")         # lote 3: Helmut «coca» y Diego «pasto» también discrepan
     d = rutas.discordantes(n=10)
-    assert [i.objeto_id for i in d] == [1] and d[0].lecturas == {"helmut": "coca", "daniel": "mixto"}
+    assert [i.objeto_id for i in d] == [1, 3] and d[0].lecturas == {"helmut": "coca", "daniel": "mixto"}
+    assert rutas.discordantes(n=10, ventana="otra") == []
     rutas.arbitrar(rutas.Arbitraje(ventana="v", objeto_id=1, clase="mixto", por="Helmut y Daniel"))
-    assert rutas.discordantes(n=10) == []
+    assert [i.objeto_id for i in rutas.discordantes(n=10)] == [3]
     todas = D.para_modelo(entorno.todas())
-    assert all(not e.anotador.lower().startswith("diego") for e in todas)
+    assert any(e.anotador.lower() == "diego" for e in todas)  # por defecto nadie queda fuera
+    assert not any(e.anotador.lower() == "diego" for e in D.para_modelo(entorno.todas(), excluir=("diego",)))
     c = D.consenso([e for e in todas if e.objeto_id == 1]).iloc[0]
     assert c["clase"] == "mixto"
     # las lecturas independientes siguen siendo la base del kappa y de la cola: el arbitraje no cuenta como lectura
