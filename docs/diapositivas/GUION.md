@@ -6,7 +6,7 @@
 > preguntas por tema). Las cifras salen de los archivos del proyecto: si se reentrena, basta volver a correr
 > `construir.py` y este guion se actualiza solo.
 
-**Material:** `CHROMA_diapositivas.pdf` (17 diapositivas, la 17 es anexo) · aplicación en
+**Material:** `CHROMA_diapositivas.pdf` (16 diapositivas; `CHROMA_diapositivas.pptx` es la misma versión para PowerPoint) · aplicación en
 https://helmut-chs--pdi-coca.us-east.modal.run · botón **Exposición** (9 pasos, barra inferior con «Qué decir»).
 **Regla de oro:** nunca decir «detecta coca». Decir «textura fina, compatible con coca, sin verdad de terreno».
 

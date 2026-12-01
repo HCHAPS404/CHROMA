@@ -1,8 +1,9 @@
 import clsx from 'clsx'
-import { ChevronRight, ExternalLink } from 'lucide-react'
-import type { ReactNode } from 'react'
-import { NO_CALIBRADO, urlCodigo, type GuiaEtapa } from '../datos/guiaEtapas'
+import { ChevronRight, Code2, ExternalLink } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { NO_CALIBRADO, urlCodigo, type CodigoGuia, type GuiaEtapa } from '../datos/guiaEtapas'
 import { Chip } from './ui'
+import { VisorCodigo } from './VisorCodigo'
 
 const TITULO = 'mb-1.5 text-[11px] font-semibold tracking-wider text-texto-3 uppercase'
 
@@ -56,8 +57,10 @@ export function GuiaPorQue({ guia }: { guia: GuiaEtapa }) {
 
 /** Parámetros que usa el código, con la razón de cada valor, dónde está el código y una pregunta típica. */
 export function GuiaDetalle({ guia, plegada }: { guia: GuiaEtapa; plegada?: boolean }) {
+  const [abierto, setAbierto] = useState<CodigoGuia | null>(null)
   return (
     <>
+      <VisorCodigo codigo={abierto} alCerrar={() => setAbierto(null)} />
       {guia.parametros.length > 0 && (
         <SeccionDetalle titulo="Parámetros del código" plegada={plegada}>
           <table className="w-full overflow-hidden rounded-md border border-borde bg-superficie text-xs">
@@ -93,18 +96,26 @@ export function GuiaDetalle({ guia, plegada }: { guia: GuiaEtapa; plegada?: bool
           <ul className="divide-y divide-borde rounded-md border border-borde bg-superficie-2">
             {guia.codigo.map((c) => (
               <li key={`${c.archivo}-${c.funcion}`} className="flex items-start gap-2 px-2.5 py-1.5">
-                <div className="min-w-0 flex-1 font-mono text-xs leading-relaxed">
-                  <div className="font-medium break-words text-texto">{c.funcion}</div>
-                  <div className="break-all text-texto-2">
+                <button
+                  type="button"
+                  onClick={() => setAbierto(c)}
+                  title="Ver el código"
+                  className="group/cod min-w-0 flex-1 rounded text-left font-mono text-xs leading-relaxed hover:text-acento"
+                >
+                  <div className="flex items-center gap-1.5 font-medium break-words text-texto group-hover/cod:text-acento">
+                    <Code2 className="size-3.5 shrink-0" aria-hidden />
+                    {c.funcion}
+                  </div>
+                  <div className="break-all text-texto-2 underline decoration-borde underline-offset-2 group-hover/cod:decoration-acento">
                     {c.archivo}
                     {c.linea ? `:${c.linea}` : ''}
                   </div>
-                </div>
+                </button>
                 <a
                   href={urlCodigo(c)}
                   target="_blank"
                   rel="noreferrer"
-                  aria-label={`Abrir ${c.archivo} en GitHub`}
+                  aria-label={`Abrir ${c.archivo} en GitHub (pestaña nueva)`}
                   title="Abrir en GitHub"
                   className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-md text-texto-2 transition-colors hover:bg-superficie-3 hover:text-texto"
                 >

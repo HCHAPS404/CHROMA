@@ -155,3 +155,15 @@ def test_vivo_elige_el_modo_segun_el_servidor(monkeypatch):
     assert vivo.modo() == "local"
     monkeypatch.setenv("COCA_VIVO", "0")
     assert not vivo.disponible()
+
+
+def test_api_codigo_sirve_solo_el_paquete():
+    from fastapi import HTTPException
+
+    from coca.api import codigo
+
+    r = codigo("src/coca/pdi/plantilla.py")
+    assert "def plantilla(" in r["texto"]
+    for malo in ("src/coca/../../.env", "README.md", "src/coca/config.yaml", "src/coca/no_existe.py"):
+        with pytest.raises(HTTPException):
+            codigo(malo)

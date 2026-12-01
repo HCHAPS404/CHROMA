@@ -2,7 +2,7 @@
 
 Uso: python scripts/actualizar_readme.py
 Lee runs/c1/panel_validacion.json, runs/c1/modelos/resultado.json, runs/c1/modelos/anidada.json, runs/c1/plantilla.json y
-modelos/v0.json. Reemplaza el texto entre «## Resultados» y «## Instalación y uso».
+modelos/v0.json. Reemplaza el texto entre «## Resultados» y el siguiente encabezado de nivel 2.
 """
 from __future__ import annotations
 
@@ -108,7 +108,7 @@ L.append("")
 ruta = RAIZ / "README.md"
 s = ruta.read_text(encoding="utf-8")
 i = s.index("## Resultados")
-j = s.index("## Instalación y uso")
+j = s.index("\n## ", i + 3) + 1
 s = s[:i] + "## Resultados\n\n" + "\n".join(L) + "\n" + s[j:]
 ruta.write_text(s, encoding="utf-8")
 print("README actualizado:", len(L), "líneas")

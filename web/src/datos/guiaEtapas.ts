@@ -83,7 +83,7 @@ export const GUIA_ETAPAS: Record<string, GuiaEtapa> = {
       { nombre: 'Escena cruda', valor: 'la menos nubosa entre el 1 de enero y el 1 de marzo', razon: NC },
     ],
     codigo: [
-      bloque('adquisicion', 111),
+      bloque('adquisicion', 112),
       { archivo: GEE, funcion: 'FuenteGEE.crudo_s2', linea: 150 },
       { archivo: GEE, funcion: 'FuenteGEE._pixeles', linea: 73 },
       { archivo: 'src/coca/pdi/visual.py', funcion: 'rgb', linea: 54 },
@@ -119,7 +119,7 @@ export const GUIA_ETAPAS: Record<string, GuiaEtapa> = {
       },
     ],
     codigo: [
-      bloque('compuestos', 151),
+      bloque('compuestos', 152),
       { archivo: GEE, funcion: 'FuenteGEE._coleccion_s2', linea: 93 },
       { archivo: GEE, funcion: 'FuenteGEE.cobertura_s2', linea: 109 },
       { archivo: GEE, funcion: 'FuenteGEE.compuestos_s2', linea: 135 },
@@ -146,7 +146,7 @@ export const GUIA_ETAPAS: Record<string, GuiaEtapa> = {
       { nombre: 'Interpolación de 20 m a 10 m', valor: 'bilineal', razon: NC },
     ],
     codigo: [
-      bloque('muestreo', 181),
+      bloque('muestreo', 182),
       { archivo: GEE, funcion: 'FuenteGEE._coleccion_s2 (resample bilineal)', linea: 93 },
       { archivo: OPERACIONES, funcion: 'rellenar_nan', linea: 14 },
     ],
@@ -175,7 +175,7 @@ export const GUIA_ETAPAS: Record<string, GuiaEtapa> = {
       },
     ],
     codigo: [
-      bloque('realce', 207),
+      bloque('realce', 208),
       { archivo: 'src/coca/pdi/visual.py', funcion: 'percentiles', linea: 37 },
       { archivo: 'src/coca/pdi/visual.py', funcion: 'estirar', linea: 45 },
       { archivo: 'src/coca/pdi/visual.py', funcion: 'lineal_sin_estirar', linea: 65 },
@@ -214,7 +214,7 @@ export const GUIA_ETAPAS: Record<string, GuiaEtapa> = {
       },
     ],
     codigo: [
-      bloque('ruido', 239),
+      bloque('ruido', 240),
       { archivo: OPERACIONES, funcion: 'mediana', linea: 24 },
       { archivo: OPERACIONES, funcion: 'gaussiano', linea: 28 },
       { archivo: OPERACIONES, funcion: 'lee', linea: 32 },
@@ -247,7 +247,7 @@ export const GUIA_ETAPAS: Record<string, GuiaEtapa> = {
       { nombre: 'Mínimo de píxeles por cobertura en el perfil fenológico', valor: '50 px', razon: NC },
     ],
     codigo: [
-      bloque('indices', 262),
+      bloque('indices', 263),
       { archivo: 'src/coca/pdi/indices.py', funcion: 'indices', linea: 31 },
       { archivo: 'src/coca/pdi/indices.py', funcion: 'estadisticas_temporales', linea: 48 },
       { archivo: 'src/coca/pdi/indices.py', funcion: 'a_db', linea: 62 },
@@ -281,7 +281,7 @@ export const GUIA_ETAPAS: Record<string, GuiaEtapa> = {
       { nombre: 'Sobremuestreo de la correlación de fase', valor: '20 (precisión de 1/20 px)', razon: NC },
     ],
     codigo: [
-      bloque('registro', 316),
+      bloque('registro', 317),
       { archivo: 'src/coca/pdi/registro.py', funcion: 'fase', linea: 21 },
       { archivo: 'src/coca/pdi/registro.py', funcion: 'demo_orb_ransac', linea: 26 },
       { archivo: 'src/coca/pdi/registro.py', funcion: 'tablero', linea: 61 },
@@ -318,7 +318,7 @@ export const GUIA_ETAPAS: Record<string, GuiaEtapa> = {
       { nombre: 'Bloque del umbral adaptativo', valor: '51 × 51 px, media gaussiana, desplazamiento 0', razon: NC },
     ],
     codigo: [
-      bloque('umbral', 363),
+      bloque('umbral', 364),
       { archivo: OPERACIONES, funcion: 'otsu', linea: 74 },
       { archivo: OPERACIONES, funcion: 'umbral_adaptativo', linea: 79 },
       { archivo: OPERACIONES, funcion: 'mediana', linea: 24 },
@@ -350,7 +350,7 @@ export const GUIA_ETAPAS: Record<string, GuiaEtapa> = {
       { nombre: 'Normalización de cada capa', valor: 'percentiles 2–98', razon: NC },
     ],
     codigo: [
-      bloque('bordes', 395),
+      bloque('bordes', 396),
       { archivo: OPERACIONES, funcion: 'sobel', linea: 84 },
       { archivo: OPERACIONES, funcion: 'gradiente_multibanda', linea: 91 },
       { archivo: OPERACIONES, funcion: 'canny', linea: 102 },
@@ -381,7 +381,7 @@ export const GUIA_ETAPAS: Record<string, GuiaEtapa> = {
       { nombre: 'Tamaño de los claros encerrados', valor: '10 a 600 px (0,1 a 6 ha)', razon: NC },
     ],
     codigo: [
-      bloque('morfologia', 423),
+      bloque('morfologia', 424),
       { archivo: OPERACIONES, funcion: 'limpiar', linea: 109 },
       { archivo: OPERACIONES, funcion: 'claros_encerrados', linea: 117 },
     ],
@@ -408,7 +408,7 @@ export const GUIA_ETAPAS: Record<string, GuiaEtapa> = {
       { nombre: 'Distancia de absorción de objetos pequeños', valor: '6 px', razon: NC },
     ],
     codigo: [
-      bloque('segmentacion', 451),
+      bloque('segmentacion', 452),
       { archivo: 'src/coca/objetos/segmentar.py', funcion: 'segmentar', linea: 20 },
       { archivo: 'src/coca/objetos/segmentar.py', funcion: 'fusion_rag', linea: 62 },
     ],
@@ -436,7 +436,7 @@ export const GUIA_ETAPAS: Record<string, GuiaEtapa> = {
       { nombre: 'Conectividad de la vectorización', valor: '4', razon: NC },
     ],
     codigo: [
-      bloque('poligonos', 480),
+      bloque('poligonos', 481),
       { archivo: 'src/coca/objetos/poligonizar.py', funcion: 'poligonos', linea: 18 },
       { archivo: 'src/coca/objetos/poligonizar.py', funcion: 'escribir_geojson', linea: 41 },
     ],
@@ -460,7 +460,7 @@ export const GUIA_ETAPAS: Record<string, GuiaEtapa> = {
       { nombre: 'Escala de los momentos de Hu', valor: '−signo(h) · log₁₀|h|', razon: NC },
     ],
     codigo: [
-      bloque('forma', 516),
+      bloque('forma', 517),
       { archivo: 'src/coca/objetos/rasgos.py', funcion: 'forma', linea: 13 },
     ],
     temaDelCurso: 'Descriptores de forma: propiedades geométricas y momentos invariantes',
@@ -496,7 +496,7 @@ export const GUIA_ETAPAS: Record<string, GuiaEtapa> = {
       { nombre: 'Suavizado del perfil angular', valor: 'media móvil de 5 ángulos', razon: NC },
     ],
     codigo: [
-      bloque('hough', 537),
+      bloque('hough', 538),
       { archivo: 'src/coca/pdi/hough.py', funcion: 'rectas_ventana', linea: 19 },
       { archivo: 'src/coca/pdi/hough.py', funcion: 'orientacion_objetos', linea: 25 },
     ],
@@ -525,7 +525,7 @@ export const GUIA_ETAPAS: Record<string, GuiaEtapa> = {
       },
     ],
     codigo: [
-      bloque('capa1', 563),
+      bloque('capa1', 564),
       { archivo: 'src/coca/objetos/rasgos.py', funcion: 'forma', linea: 13 },
       { archivo: GEE, funcion: 'FuenteGEE.contexto', linea: 200 },
     ],
@@ -556,7 +556,7 @@ export const GUIA_ETAPAS: Record<string, GuiaEtapa> = {
       { nombre: 'Imagen de entrada', valor: 'NDVI medio anual, cuantizado entre percentiles 2 y 98', razon: NC },
     ],
     codigo: [
-      bloque('textura', 602),
+      bloque('textura', 603),
       { archivo: 'src/coca/pdi/textura.py', funcion: 'cuantizar', linea: 20 },
       { archivo: 'src/coca/pdi/textura.py', funcion: 'glcm_objetos', linea: 26 },
     ],
@@ -587,7 +587,7 @@ export const GUIA_ETAPAS: Record<string, GuiaEtapa> = {
       { nombre: 'NDVI mínimo del miembro cultivo', valor: 'percentil 75 de las parcelas estructuradas', razon: NC },
     ],
     codigo: [
-      bloque('desmezcla', 626),
+      bloque('desmezcla', 627),
       { archivo: 'src/coca/pdi/desmezcla.py', funcion: 'miembros_puros', linea: 31 },
       { archivo: 'src/coca/pdi/desmezcla.py', funcion: '_extremos', linea: 21 },
       { archivo: 'src/coca/pdi/desmezcla.py', funcion: 'desmezclar', linea: 42 },
@@ -620,7 +620,7 @@ export const GUIA_ETAPAS: Record<string, GuiaEtapa> = {
       { nombre: 'Resolución de los perfiles', valor: '60 anillos y 36 sectores de 5°', razon: NC },
     ],
     codigo: [
-      bloque('fourier', 660),
+      bloque('fourier', 661),
       { archivo: 'src/coca/pdi/fourier.py', funcion: 'espectro', linea: 13 },
       { archivo: 'src/coca/pdi/fourier.py', funcion: 'frecuencias', linea: 23 },
       { archivo: 'src/coca/pdi/fourier.py', funcion: 'perfil_radial', linea: 27 },
@@ -658,7 +658,7 @@ export const GUIA_ETAPAS: Record<string, GuiaEtapa> = {
       },
     ],
     codigo: [
-      bloque('embedding', 711),
+      bloque('embedding', 712),
       { archivo: GEE, funcion: 'FuenteGEE.embedding', linea: 267 },
       { archivo: 'src/coca/modelos/nosupervisado.py', funcion: 'pca_rgb', linea: 15 },
       { archivo: 'src/coca/modelos/nosupervisado.py', funcion: 'kmedias', linea: 30 },
@@ -702,7 +702,7 @@ export const GUIA_ETAPAS: Record<string, GuiaEtapa> = {
       { nombre: 'Ventana de pérdida reciente (Hansen)', valor: 'del año − 3 al año + 1 (2021–2025 para 2024)', razon: NC },
     ],
     codigo: [
-      bloque('indice', 742),
+      bloque('indice', 743),
       { archivo: 'src/coca/modelos/heuristico.py', funcion: 'componentes', linea: 36 },
       { archivo: 'src/coca/modelos/heuristico.py', funcion: 'indice', linea: 79 },
       { archivo: 'src/coca/objetos/rasgos.py', funcion: 'contexto', linea: 51 },
@@ -749,9 +749,9 @@ export const GUIA_ETAPAS: Record<string, GuiaEtapa> = {
       },
     ],
     codigo: [
-      bloque('ocultamiento', 812),
+      bloque('ocultamiento', 813),
       { archivo: 'src/coca/modelos/heuristico.py', funcion: 'ocultamiento', linea: 60 },
-      { archivo: 'src/coca/ingesta/osm.py', funcion: 'lineas', linea: 18 },
+      { archivo: 'src/coca/ingesta/osm.py', funcion: 'lineas', linea: 22 },
       { archivo: GEE, funcion: 'FuenteGEE.contexto', linea: 200 },
     ],
     temaDelCurso: 'Componentes conexas y transformada de distancia; integración',
@@ -781,7 +781,7 @@ export const GUIA_ETAPAS: Record<string, GuiaEtapa> = {
       { nombre: 'Lado de la celda de agregación', valor: '500 m', razon: NC },
     ],
     codigo: [
-      bloque('calor', 870),
+      bloque('calor', 871),
       { archivo: 'src/coca/salidas/calor.py', funcion: 'densidad', linea: 13 },
       { archivo: 'src/coca/salidas/calor.py', funcion: 'celdas', linea: 26 },
       { archivo: 'src/coca/objetos/grafo.py', funcion: 'nucleos', linea: 16 },

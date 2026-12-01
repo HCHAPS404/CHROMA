@@ -208,3 +208,11 @@ table { border-collapse: collapse; width: 100%; }
 .pe td { font-size: 26px; line-height: 1.22; padding: 7px 24px 7px 0; border-bottom: 1px solid var(--linea); vertical-align: top; color: var(--texto); }
 .pe td:nth-child(1) { width: 20%; color: var(--texto2); font-weight: 600; }
 .pe td:nth-child(2) { width: 36%; color: var(--texto2); }
+
+/* 15 · límites (rediseño) */
+.limites2 .lim { margin-top: 36px; gap: 56px; }
+.limites2 .lim .n { color: var(--texto); }
+.limites2 .lim .t { font-size: 28px; }
+.limites2 .k.sig { margin-top: 64px; }
+.limites2 .tres-h { margin-top: 18px; }
+.limites2 .tres-h b { color: var(--acento); font-weight: 600; }

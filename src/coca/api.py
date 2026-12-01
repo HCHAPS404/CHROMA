@@ -7,7 +7,9 @@ existe en el servidor local y lanza ``coca analizar`` en un proceso aparte.
 
 from __future__ import annotations
 
-from fastapi import FastAPI
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -24,6 +26,20 @@ app.include_router(router_patrones)
 app.include_router(router_vivo)
 
 
+@app.get("/api/codigo")
+def codigo(archivo: str) -> dict:
+    """Código fuente de un módulo del paquete (para la guía por etapa de la pestaña Proceso). Solo src/coca/**/*.py."""
+    import coca
+
+    if not archivo.startswith("src/coca/") or not archivo.endswith(".py") or ".." in archivo or "\\" in archivo:
+        raise HTTPException(status_code=400, detail="Solo archivos .py del paquete src/coca")
+    base = Path(coca.__file__).resolve().parent
+    ruta = (base / archivo.removeprefix("src/coca/")).resolve()
+    if base not in ruta.parents or not ruta.is_file():
+        raise HTTPException(status_code=404, detail="Archivo no encontrado")
+    return {"archivo": archivo, "texto": ruta.read_text(encoding="utf-8")}
+
+
 @app.get("/api/salud")
 def salud() -> dict:
     a = ajustes()
@@ -36,8 +52,6 @@ app.mount("/data", StaticFiles(directory=a.runs), name="data")
 
 DIST = RAIZ / "web" / "dist"
 if not DIST.exists():  # en Modal la app compilada se copia a /app/web/dist
-    from pathlib import Path
-
     DIST = Path("/app/web/dist")
 if DIST.exists():
     app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")

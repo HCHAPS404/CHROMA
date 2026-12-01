@@ -7,7 +7,7 @@ Helmut Chaparro Sandoval · Diego Alejandro Molano Bayona · Daniel Andrés Lóp
 
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB)](#instalación-y-uso)
 [![TypeScript](https://img.shields.io/badge/TypeScript-React%2019-3178C6)](#la-aplicación-web)
-[![Pruebas](https://img.shields.io/badge/pruebas-53%20pasan-2EA44F)](#calidad-y-verificación)
+[![Pruebas](https://img.shields.io/badge/pruebas-54%20pasan-2EA44F)](#calidad-y-verificación)
 [![Estado](https://img.shields.io/badge/estado-entrega%20final-2EA44F)](#resultados)
 
 > ### Alcance: qué afirma y qué no afirma este proyecto
@@ -23,10 +23,11 @@ Helmut Chaparro Sandoval · Diego Alejandro Molano Bayona · Daniel Andrés Lóp
 ---
 
 ## Contenido
-1. [Qué hace](#qué-hace) · 2. [Arquitectura](#arquitectura) · 3. [Datos y fuentes](#datos-y-fuentes) · 4. [Pipeline de procesamiento](#pipeline-de-procesamiento-22-etapas)
-5. [Patrones de textura](#patrones-de-textura-en-alta-resolución) · 6. [Modelos y evaluación](#modelos-y-evaluación) · 7. [Etiquetado colaborativo](#etiquetado-colaborativo)
-8. [La aplicación web](#la-aplicación-web) · 9. [Resultados](#resultados) · 10. [Instalación y uso](#instalación-y-uso)
-11. [Estructura](#estructura-del-repositorio) · 12. [Calidad y verificación](#calidad-y-verificación) · 13. [Limitaciones](#limitaciones) · 14. [Uso responsable y licencias](#uso-responsable-y-licencias)
+1. [Qué hace](#qué-hace) · 2. [Arquitectura](#arquitectura) · 3. [Datos y área de estudio](#datos-y-área-de-estudio) · 4. [Pipeline de procesamiento](#pipeline-de-procesamiento-22-etapas)
+5. [Patrones de textura](#patrones-de-textura-en-alta-resolución) · 6. [Modelos y protocolo de validación](#modelos-y-protocolo-de-validación) · 7. [Etiquetado colaborativo](#etiquetado-colaborativo)
+8. [La aplicación web](#la-aplicación-web) · 9. [Resultados](#resultados) · 10. [Demostración en vivo](#demostración-en-vivo) · 11. [Documentación y entregables](#documentación-y-entregables)
+12. [Instalación y uso](#instalación-y-uso) · 13. [Reproducir los resultados](#reproducir-los-resultados) · 14. [Estructura](#estructura-del-repositorio) · 15. [Calidad y verificación](#calidad-y-verificación)
+16. [Limitaciones](#limitaciones) · 17. [Uso responsable y licencias](#uso-responsable-y-licencias)
 
 ---
 
@@ -75,8 +76,9 @@ flowchart LR
     end
     subgraph Salidas
       ART[(Artefactos<br/>manifiestos · PNG · GeoJSON)]
-      APP[Aplicación web<br/>React + MapLibre]
-      INF[Informe LaTeX]
+      APP[Aplicación web<br/>React + MapLibre · Modal]
+      DOC[Artículo IEEE · diapositivas<br/>guía de estudio]
+      VIVO[Análisis en vivo<br/>contenedor de Modal]
     end
     V --> GEE --> PDI --> SEG --> MOD
     V --> ESRI --> TEX --> PAT
@@ -90,17 +92,19 @@ flowchart LR
     PAT --> ART
     REV --> ETI
     ART --> APP
-    ART --> INF
+    ART --> DOC
+    APP --> VIVO --> ART
 ```
 
 **Principios de diseño**
 - **Una ventana = una unidad de trabajo.** Mover la ventana no toca código; todas las capas comparten una malla UTM exacta, alineada píxel a píxel.
-- **Etapas con artefactos.** Cada etapa deja imagen, parámetros, métricas y tiempo; la aplicación solo *lee* artefactos, nunca calcula en vivo.
+- **Etapas con artefactos.** Cada etapa deja imagen, parámetros, métricas y tiempo; la aplicación *lee* artefactos. La única excepción es la demostración en vivo, que lanza el mismo pipeline en un contenedor aparte y publica sus artefactos.
 - **Contrato tipado.** Los modelos Pydantic de `src/coca/manifiesto.py` generan el JSON Schema del que se derivan los tipos TypeScript: un cambio incompatible falla al compilar.
 - **Local y remoto con el mismo código.** Modal aloja la aplicación y el almacén de etiquetas; los datos pesados viven fuera del repositorio.
-- **Honestidad por construcción.** Intervalos en todas las métricas, validación por bloques espaciales (nunca píxeles al azar), clase *incierto* y control en un municipio sin coca.
+- **Honestidad por construcción.** Intervalos en todas las métricas, validación por bloques espaciales (nunca píxeles al azar), modelo congelado antes de etiquetar las zonas de prueba, clase *incierto* y controles en municipios sin coca reportada.
+- **Las cifras no se escriben a mano.** README, artículo, diapositivas y panel de la aplicación se generan con scripts desde los mismos archivos de resultados.
 
-## Datos y fuentes
+## Datos y área de estudio
 
 | Fuente | Resolución | Uso |
 |---|---|---|
@@ -113,7 +117,22 @@ flowchart LR
 | OpenStreetMap (ODbL) | Vector | Vías y ríos para el índice de ocultamiento |
 | Censo SIMCI/UNODC 2024 | Municipal | Contexto y elección de ventanas |
 
-Cuatro ventanas de 5 × 5 km: **Catatumbo A y B** (Tibú, Norte de Santander), **Putumayo A** (Puerto Asís) y un **control** en Sabana de Torres (Santander).
+Ocho ventanas de 5 × 5 km (`config/ventanas.yaml`) con 3.559 lotes segmentados. Las cuatro primeras sirvieron para entrenar el modelo congelado; las cuatro
+nuevas, elegidas con Dynamic World y conteos de observaciones limpias de Sentinel-2, solo para probarlo:
+
+| Ventana | Municipio | Rol | Uso |
+|---|---|---|---|
+| Catatumbo A | Tibú (Norte de Santander) | coca en el censo | Entrenamiento |
+| Catatumbo B | Tibú occidental | coca en el censo | Entrenamiento |
+| Putumayo A | Puerto Asís (Putumayo) | coca en el censo | Entrenamiento |
+| Control A | Sabana de Torres (Santander) | control presunto | Entrenamiento |
+| Nariño A | Cumbitara (Nariño) | coca en el censo | Prueba externa |
+| Cauca A | El Tambo sur (Cauca) | coca en el censo | Prueba externa |
+| Control B | Pitalito rural (Huila) | control presunto | Prueba externa |
+| Control C | Villanueva (Casanare) | control presunto | Prueba externa |
+
+«Control presunto»: falta confirmar 0 ha en la tabla municipal del censo SIMCI 2024. Hay además cuatro **zonas de demostración** de 2 km dentro de las
+ventanas de entrenamiento (`scripts/zonas_demo.py`), solo para mostrar el flujo en vivo.
 
 ## Pipeline de procesamiento (22 etapas)
 
@@ -131,6 +150,11 @@ Cada etapa se corresponde con una semana del temario y se muestra en la pestaña
 
 Un **control cruzado** repite las operaciones clásicas con OpenCV y con scikit-image sobre el mismo recorte y exige coincidencia (sustituye al control en MATLAB de la propuesta).
 
+Por cada etapa, la pestaña **Proceso** explica por qué existe, cómo funciona, la razón de cada parámetro (79 de 110 son «valor convencional; no se calibró», y
+así se dice), el código con su línea exacta —que la aplicación abre en un visor propio con la función resaltada— y una pregunta típica con su respuesta. El mismo
+contenido está en [`docs/MAPA_ETAPAS.md`](docs/MAPA_ETAPAS.md). Tres partes son **demostrativas** y no alimentan las etapas siguientes: el filtro de Lee, la
+mediana y el gaussiano de la etapa de ruido, y los índices NDRE, SAVI y EVI.
+
 ## Patrones de textura en alta resolución
 
 El procesamiento clásico rinde mejor donde la imagen resuelve la textura: a ~0,6 m se ven copas, hileras y grano. Esta parte busca **patrones discriminantes** y deja al humano solo lo dudoso.
@@ -141,28 +165,33 @@ El procesamiento clásico rinde mejor donde la imagen resuelve la textura: a ~0,
 4. **Lotes raros** (lejos de su grupo o entre dos grupos): cola de revisión humana **con las referencias a la vista**.
 5. **Validación** contra las etiquetas humanas a ciegas, con validación cruzada por bloques de 1 km y un bosque aleatorio de referencia.
 
+6. **Correspondencia con plantilla** (`pdi/plantilla.py`): un «sombrero mexicano» (laplaciano de gaussiana, media cero) a tres radios se correlaciona con la
+   imagen (correlación normalizada, `cv2.matchTemplate`); dentro del lote se miden la fuerza de la respuesta, las copas por hectárea, la distancia a la copa vecina y
+   su regularidad. Con plantas a ~1 m y píxel de 0,6 m (Nyquist 1,2 m) detecta el grano de la plantación, no plantas individuales.
+
 **Hallazgo:** los rasgos manuales separan mucho mejor que la ResNet-18 sin reentrenar (silueta 0,17 frente a 0,09), y los que más separan son bordes internos, copas por hectárea y variación local. La agrupación sin supervisión **por sí sola no reproduce el criterio humano**
 (solo el grupo de palma, 6, es limpio); por eso la salida final es un clasificador supervisado.
 
-## Modelos y evaluación
+## Modelos y protocolo de validación
 
-**Clasificadores** (capa 2, por lote; mismas particiones para todos): reglas (línea de base) · bosque aleatorio · XGBoost · perceptrón multicapa · **ResNet-18 por transferencia** (parche 32×32, cuerpo fijo, 8 vistas) · **transformer temporal** propio
-(secuencia de compuestos con codificación por día del año) · **ensamble** RF + XGBoost + MLP. Probabilidades calibradas con **escalado de temperatura**; la clase *incierto* se asigna bajo un umbral de confianza.
+**Clasificadores** (por lote; mismas particiones para todos): reglas (línea de base) · bosque aleatorio · XGBoost · perceptrón multicapa · **ResNet-18 por
+transferencia** · **transformer temporal** propio · **ensamble** RF + XGBoost + MLP · regresión logística regularizada (tarea binaria). Probabilidades calibradas
+con **escalado de temperatura**; la clase *incierto* se asigna si la probabilidad máxima es menor que 0,40. El mejor modelo se elige por F1 macro.
 
-**Experimentos**
+**Protocolo**, de lo más fácil a lo más exigente:
 
-| | Qué mide |
-|---|---|
-| E1 | Desempeño local: validación cruzada por **bloques espaciales de 1 km** |
-| E2 | Generalización: entrenar sin una región y probar en ella |
-| Control | Falsas alarmas en la ventana de un municipio sin coca |
-| E3 | Curva de aprendizaje (fracción de etiquetas) |
-| E4 | Ablación por familia de rasgos («sin» y «solo»), ocho familias |
-| E5 | Desempeño por tamaño de lote |
+| Prueba | Qué mide | Comando |
+|---|---|---|
+| Validación cruzada **anidada** por bloques espaciales de 1 y 2,5 km | Desempeño dentro de las ventanas de ajuste, sin sesgo de selección de modelo | `coca validar-anidada` |
+| **Región fuera** (*leave-one-region-out*) | Cada región se predice con un modelo que no vio ninguna de sus ventanas | `coca loro` |
+| **Modelo congelado v0 + prueba externa** | v0 se entrenó solo con las 4 ventanas originales y se congeló *antes* de etiquetar las 4 nuevas; se mide una vez en ellas. La diferencia con su F1 de ajuste es la **brecha de generalización** | `coca congelar`, `coca prueba-externa` |
+| **«Textura fina» frente al resto** | AUC binario con región fuera y precisión entre los *k* lotes de mayor puntaje (el uso real: priorizar revisión) | `scripts/loro_estables.py` |
+| Ablación, curva de aprendizaje, tamaño de lote, controles | Qué familia aporta, si más etiquetas ayudan, falsas alarmas en controles | `coca entrenar` |
 
-Hipótesis (se verifican automáticamente y se reportan aunque resulten falsas): **H1** fenología y radar mejoran la clase de textura fina · **H2** el desempeño cae entre regiones · **H3** con rasgos por objeto los árboles igualan o superan a las redes · **H4** la textura en alta resolución aporta lo que Sentinel-2 no.
-
-**Áreas**: estimador estratificado con la muestra a ciegas (peso de muestreo por estrato), con intervalo de confianza del 95 %.
+Hipótesis (se reportan aunque resulten falsas): **H1** fenología y radar mejoran la clase de textura fina · **H2** el desempeño cae entre regiones · **H3** con
+rasgos por objeto los árboles igualan o superan a las redes · **H4** la textura en alta resolución aporta lo que Sentinel-2 no. Todas las alternativas probadas
+(fenología, SWIR, embeddings ResNet-50, normalización por ventana, detector externo AmazonCRIME, plantilla, rasgos estables) se comparan con los mismos datos en
+la pestaña **Validación**.
 
 ## Etiquetado colaborativo
 
@@ -171,6 +200,7 @@ Hipótesis (se verifican automáticamente y se reportan aunque resulten falsas):
 - **Lectura ciega al modelo**: no se muestra ningún índice ni predicción. Mapa doble sincronizado: Sentinel-2 2024 (falso color) y Esri.
 - **Clases visuales**, no de especie: ordenado y uniforme · abierto liso · copas grandes mezcladas · textura fina y apretada · incierto · no es lote.
 - **Guía visual integrada** (tecla G) con ejemplos reales fuera de la muestra y regla de escala.
+- **2.908 lecturas** de tres personas sobre 1.488 lotes, con κ por pareja en vivo. La clase de consenso exige mayoría: con dos lecturas que discrepan el lote queda «incierto» y no entra al entrenamiento de cuatro clases.
 - Acceso protegido con clave; las etiquetas se guardan al instante en un almacén persistente de Modal, con copia local. **κ de Cohen por parejas de anotadores** en vivo (y agrupado).
 - Modo **revisión** (referencias a la vista) separado del modo **ciego**: las revisiones no entran en el κ ni en la exactitud.
 
@@ -246,26 +276,64 @@ El índice heurístico del ciclo 0 no tiene habilidad (exactitud 0,51 frente a 0
 
 Todas las alternativas probadas, con su resultado y veredicto, están en la pestaña **Validación** y en `runs/c1/panel_validacion.json`.
 
+## Demostración en vivo
+
+La pestaña **En vivo** analiza una coordenada cualquiera de Colombia (lado de 2 a 6 km) de extremo a extremo: las 22 etapas, la imagen de 0,6 m de cada lote, sus
+rasgos de textura y la clasificación con el modelo congelado v0. En la nube corre en un contenedor de cálculo de Modal (4 CPU, ~1,5–2 min por zona de 2 km) y el
+resultado aparece como una corrida más del ciclo «Consultas · modelo v0»; en local, `coca servir` lo lanza como subproceso. Desde la consola:
+`coca analizar --lon <lon> --lat <lat> --km 2 --nombre "<nombre>"`. Las cuatro zonas preparadas están dentro de las ventanas de entrenamiento: muestran el
+flujo, no miden rendimiento.
+
+## Documentación y entregables
+
+| Documento | Fuente | Cómo se genera |
+|---|---|---|
+| Artículo IEEE (doble columna, 7 páginas) | [`docs/articulo/`](docs/articulo/) | `docs/articulo/compilar.ps1`: cifras y gráficas desde los resultados, luego pdflatex |
+| Diapositivas (16) y guion de 20 minutos | [`docs/diapositivas/`](docs/diapositivas/) | `construir.py` (HTML → PDF), `a_pptx.py` (PPTX con notas), `guion_pdf.py` |
+| Guía de estudio del equipo (43 páginas) | [`docs/guia/`](docs/guia/) | XeLaTeX, dos pasadas |
+| Mapa etapa → archivo y función | [`docs/MAPA_ETAPAS.md`](docs/MAPA_ETAPAS.md) | `node web/scripts/mapa-etapas.mjs` (líneas al día con `web/scripts/lineas-guia.py`) |
+| Estado del proyecto y comandos | [`ESTADO.md`](ESTADO.md) | — |
+
+Los PDF y el PPTX no se versionan porque incluyen imagen de Esri y fotos de terceros; se regeneran con los comandos de la tabla.
+
 ## Instalación y uso
 
 ```powershell
-# Requisitos: Python 3.12, uv, Node 24 + pnpm, proyecto de Google Earth Engine (cuenta no comercial)
-uv sync                                         # datos y entorno fuera del repo: variable COCA_DATA
-cd web; pnpm install; pnpm build; cd ..         # aplicación
+# Requisitos: Python 3.12, uv, Node 24 + pnpm, una cuenta de Google Earth Engine (uso no comercial)
+uv sync                                           # entorno; los datos viven fuera del repo (COCA_DATA en .env)
+earthengine authenticate                          # credencial en ~/.config/earthengine/
+cd web; pnpm install; pnpm build; cd ..           # aplicación
 
-uv run coca correr --ventana catatumbo_a        # 22 etapas sobre una ventana (~20 s con caché)
-uv run coca alta-res                            # recortes Esri de cada lote (solo local)
-uv run coca patrones --k 6                      # grupos de textura, prototipos y raros
-uv run coca entrenar --fuente modal             # clasificadores con las etiquetas del equipo
-uv run coca patrones-validar --fuente modal     # exactitud del clasificador de textura
-uv run coca temporal                            # línea de tiempo 2018–2025
-uv run coca predios --ciclo c1                  # catastro × candidatos
-uv run coca informe --ciclo c1                  # informe técnico en PDF (XeLaTeX)
-uv run coca servir                              # http://127.0.0.1:8000
-uv run coca publicar --ciclos c0,c1             # sube a Modal y redespliega (nunca corridas sintéticas)
+uv run coca correr --ventana catatumbo_a          # 22 etapas sobre una ventana
+uv run coca alta-res --ventanas catatumbo_a       # imagen de 0,6 m de cada lote (solo local)
+uv run coca patrones --k 6                        # rasgos de textura, grupos, prototipos y raros
+uv run coca servir                                # aplicación en http://127.0.0.1:8000
+uv run coca analizar --lon -72.85 --lat 8.75 --km 2 --nombre "prueba"   # una coordenada nueva
 ```
 
-Configuración: `config/ventanas.yaml` (ventanas y rol coca/control), `config/regiones.yaml`, `config/presupuestos.yaml`, `config/censo.yaml`. Secretos en `.env` (no versionado; ver `.env.example`).
+Si `uv run` falla porque el servidor tiene `coca.exe` abierto, usar el Python del entorno: `python -m coca.cli …`. Configuración: `config/ventanas.yaml`
+(ventanas y rol), `config/regiones.yaml`, `config/presupuestos.yaml`, `config/censo.yaml`. Secretos en `.env` (no versionado; ver `.env.example`).
+
+## Reproducir los resultados
+
+Con las etiquetas exportadas (`coca etiquetas-bajar --salida etiquetas.jsonl`), la cadena completa tarda unos 15 minutos:
+
+```powershell
+$V = "catatumbo_a,catatumbo_b,putumayo_a,control_a,narino_a,cauca_a,control_b,control_c"
+uv run coca congelar --nombre v0 --ventanas catatumbo_a,catatumbo_b,putumayo_a,control_a --fuente etiquetas.jsonl
+uv run coca entrenar --fuente etiquetas.jsonl --ventanas $V --destino c1
+uv run coca validar-anidada --fuente etiquetas.jsonl --ventanas $V
+uv run coca loro --fuente etiquetas.jsonl
+uv run coca prueba-externa --nombre v0 --fuente etiquetas.jsonl
+$env:COCA_ETIQUETAS = "etiquetas.jsonl"
+uv run python scripts/loro_estables.py; uv run python scripts/plantilla_rasgos.py --sin-calcular
+uv run coca panel-validacion --fuente etiquetas.jsonl
+uv run python scripts/actualizar_readme.py        # regenera la sección de resultados de este README
+uv run coca publicar --ciclos c0,c1,adhoc,adhoc_v0
+```
+
+Los experimentos de alternativas están en `scripts/` (`loro_familias.py`, `loro_swir.py`, `loro_embeddings.py`, `loro_lr.py`, `loro_binario.py`,
+`amazoncrime_bajar.py`, `amazoncrime_modelo.py`).
 
 ## Estructura del repositorio
 
@@ -277,18 +345,21 @@ src/coca/
   modelos/      clasificadores, evaluación, patrones de textura, modelos profundos, aplicación a las ventanas
   salidas/      calor, línea de tiempo, predios
   etiquetado/   clases, muestra estratificada, almacén (SQLite / Modal), API de etiquetas y de recortes
-  remoto/       despliegue en Modal
-  pipeline.py   orquestador de las 22 etapas      informe.py   informe LaTeX      manifiesto.py   contrato de datos
-web/            aplicación React (pestañas, estado, mapas, tipos generados)
-config/ tests/ scripts/ informe/
+  remoto/       despliegue en Modal (aplicación y contenedor de cálculo del análisis en vivo)
+  pipeline.py   orquestador de las 22 etapas      analizar.py   análisis de una coordenada      vivo.py   API del análisis en vivo
+  informe.py    informe LaTeX                      manifiesto.py contrato de datos
+web/            aplicación React (pestañas, modo exposición, visor de código, mapas, tipos generados)
+docs/           artículo IEEE, diapositivas y guion, guía de estudio, mapa de etapas
+scripts/        experimentos de alternativas, zonas de demostración, generadores de documentos
+config/ tests/ informe/
 PLAN.md  ESTADO.md  GUIA_ETIQUETADO.md
 ```
-≈ 7.400 líneas de Python y ≈ 10.300 de TypeScript.
+≈ 8.400 líneas de Python y ≈ 15.800 de TypeScript.
 
 ## Calidad y verificación
 
-- **53 pruebas** automáticas: control cruzado scikit-image ↔ OpenCV, malla UTM, fusión de regiones, estimador de áreas, calibración, κ de Cohen, rasgos de textura (hileras frente a ruido), plantilla de copas, fenología, región fuera, métricas ponderadas, cola doble, arbitraje y demostración en vivo.
-- **Prueba de humo en navegador** (Edge sin interfaz, protocolo DevTools): recorre cada pestaña y falla ante **cualquier error de consola**; 69 casos (incluidos el modo exposición y la demostración en vivo).
+- **54 pruebas** automáticas: control cruzado scikit-image ↔ OpenCV, malla UTM, fusión de regiones, estimador de áreas, calibración, κ de Cohen, rasgos de textura (hileras frente a ruido), plantilla de copas, fenología, región fuera, métricas ponderadas, cola doble, arbitraje, demostración en vivo y API del código fuente.
+- **Prueba de humo en navegador** (Edge sin interfaz, protocolo DevTools): recorre cada pestaña y falla ante **cualquier error de consola**; 70 casos (incluidos el modo exposición y la demostración en vivo).
 - Los tipos de la interfaz se **generan** desde el esquema del backend; sin `any`.
 - El servidor se prueba con las librerías pesadas bloqueadas, como en la imagen de Modal.
 - Los recortes de Esri y las corridas con etiquetas sintéticas **nunca** se versionan ni se publican (el comando de publicación los rechaza).

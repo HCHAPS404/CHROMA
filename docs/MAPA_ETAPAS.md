@@ -52,7 +52,7 @@ Cubre 23 etapas: las 22 de `src/coca/pipeline.py` (Ciclo 0) y la de clasificaci�
 
 **Código**
 
-- [`src/coca/pipeline.py:111`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L111) · `ejecutar · bloque «adquisicion»`
+- [`src/coca/pipeline.py:112`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L112) · `ejecutar · bloque «adquisicion»`
 - [`src/coca/ingesta/gee.py:150`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/ingesta/gee.py#L150) · `FuenteGEE.crudo_s2`
 - [`src/coca/ingesta/gee.py:73`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/ingesta/gee.py#L73) · `FuenteGEE._pixeles`
 - [`src/coca/pdi/visual.py:54`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/visual.py#L54) · `rgb`
@@ -78,7 +78,7 @@ Cubre 23 etapas: las 22 de `src/coca/pipeline.py` (Ciclo 0) y la de clasificaci�
 
 **Código**
 
-- [`src/coca/pipeline.py:151`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L151) · `ejecutar · bloque «compuestos»`
+- [`src/coca/pipeline.py:152`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L152) · `ejecutar · bloque «compuestos»`
 - [`src/coca/ingesta/gee.py:93`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/ingesta/gee.py#L93) · `FuenteGEE._coleccion_s2`
 - [`src/coca/ingesta/gee.py:109`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/ingesta/gee.py#L109) · `FuenteGEE.cobertura_s2`
 - [`src/coca/ingesta/gee.py:135`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/ingesta/gee.py#L135) · `FuenteGEE.compuestos_s2`
@@ -104,7 +104,7 @@ Cubre 23 etapas: las 22 de `src/coca/pipeline.py` (Ciclo 0) y la de clasificaci�
 
 **Código**
 
-- [`src/coca/pipeline.py:181`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L181) · `ejecutar · bloque «muestreo»`
+- [`src/coca/pipeline.py:182`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L182) · `ejecutar · bloque «muestreo»`
 - [`src/coca/ingesta/gee.py:93`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/ingesta/gee.py#L93) · `FuenteGEE._coleccion_s2 (resample bilineal)`
 - [`src/coca/pdi/operaciones.py:14`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/operaciones.py#L14) · `rellenar_nan`
 
@@ -128,7 +128,7 @@ Cubre 23 etapas: las 22 de `src/coca/pipeline.py` (Ciclo 0) y la de clasificaci�
 
 **Código**
 
-- [`src/coca/pipeline.py:207`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L207) · `ejecutar · bloque «realce»`
+- [`src/coca/pipeline.py:208`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L208) · `ejecutar · bloque «realce»`
 - [`src/coca/pdi/visual.py:37`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/visual.py#L37) · `percentiles`
 - [`src/coca/pdi/visual.py:45`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/visual.py#L45) · `estirar`
 - [`src/coca/pdi/visual.py:65`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/visual.py#L65) · `lineal_sin_estirar`
@@ -157,7 +157,7 @@ Cubre 23 etapas: las 22 de `src/coca/pipeline.py` (Ciclo 0) y la de clasificaci�
 
 **Código**
 
-- [`src/coca/pipeline.py:239`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L239) · `ejecutar · bloque «ruido»`
+- [`src/coca/pipeline.py:240`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L240) · `ejecutar · bloque «ruido»`
 - [`src/coca/pdi/operaciones.py:24`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/operaciones.py#L24) · `mediana`
 - [`src/coca/pdi/operaciones.py:28`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/operaciones.py#L28) · `gaussiano`
 - [`src/coca/pdi/operaciones.py:32`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/operaciones.py#L32) · `lee`
@@ -185,7 +185,7 @@ Cubre 23 etapas: las 22 de `src/coca/pipeline.py` (Ciclo 0) y la de clasificaci�
 
 **Código**
 
-- [`src/coca/pipeline.py:262`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L262) · `ejecutar · bloque «indices»`
+- [`src/coca/pipeline.py:263`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L263) · `ejecutar · bloque «indices»`
 - [`src/coca/pdi/indices.py:31`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/indices.py#L31) · `indices`
 - [`src/coca/pdi/indices.py:48`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/indices.py#L48) · `estadisticas_temporales`
 - [`src/coca/pdi/indices.py:62`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/indices.py#L62) · `a_db`
@@ -214,7 +214,7 @@ Cubre 23 etapas: las 22 de `src/coca/pipeline.py` (Ciclo 0) y la de clasificaci�
 
 **Código**
 
-- [`src/coca/pipeline.py:316`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L316) · `ejecutar · bloque «registro»`
+- [`src/coca/pipeline.py:317`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L317) · `ejecutar · bloque «registro»`
 - [`src/coca/pdi/registro.py:21`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/registro.py#L21) · `fase`
 - [`src/coca/pdi/registro.py:26`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/registro.py#L26) · `demo_orb_ransac`
 - [`src/coca/pdi/registro.py:61`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/registro.py#L61) · `tablero`
@@ -242,7 +242,7 @@ Cubre 23 etapas: las 22 de `src/coca/pipeline.py` (Ciclo 0) y la de clasificaci�
 
 **Código**
 
-- [`src/coca/pipeline.py:363`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L363) · `ejecutar · bloque «umbral»`
+- [`src/coca/pipeline.py:364`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L364) · `ejecutar · bloque «umbral»`
 - [`src/coca/pdi/operaciones.py:74`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/operaciones.py#L74) · `otsu`
 - [`src/coca/pdi/operaciones.py:79`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/operaciones.py#L79) · `umbral_adaptativo`
 - [`src/coca/pdi/operaciones.py:24`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/operaciones.py#L24) · `mediana`
@@ -269,7 +269,7 @@ Cubre 23 etapas: las 22 de `src/coca/pipeline.py` (Ciclo 0) y la de clasificaci�
 
 **Código**
 
-- [`src/coca/pipeline.py:395`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L395) · `ejecutar · bloque «bordes»`
+- [`src/coca/pipeline.py:396`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L396) · `ejecutar · bloque «bordes»`
 - [`src/coca/pdi/operaciones.py:84`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/operaciones.py#L84) · `sobel`
 - [`src/coca/pdi/operaciones.py:91`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/operaciones.py#L91) · `gradiente_multibanda`
 - [`src/coca/pdi/operaciones.py:102`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/operaciones.py#L102) · `canny`
@@ -299,7 +299,7 @@ Cubre 23 etapas: las 22 de `src/coca/pipeline.py` (Ciclo 0) y la de clasificaci�
 
 **Código**
 
-- [`src/coca/pipeline.py:423`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L423) · `ejecutar · bloque «morfologia»`
+- [`src/coca/pipeline.py:424`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L424) · `ejecutar · bloque «morfologia»`
 - [`src/coca/pdi/operaciones.py:109`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/operaciones.py#L109) · `limpiar`
 - [`src/coca/pdi/operaciones.py:117`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/operaciones.py#L117) · `claros_encerrados`
 
@@ -325,7 +325,7 @@ Cubre 23 etapas: las 22 de `src/coca/pipeline.py` (Ciclo 0) y la de clasificaci�
 
 **Código**
 
-- [`src/coca/pipeline.py:451`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L451) · `ejecutar · bloque «segmentacion»`
+- [`src/coca/pipeline.py:452`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L452) · `ejecutar · bloque «segmentacion»`
 - [`src/coca/objetos/segmentar.py:20`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/objetos/segmentar.py#L20) · `segmentar`
 - [`src/coca/objetos/segmentar.py:62`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/objetos/segmentar.py#L62) · `fusion_rag`
 
@@ -348,7 +348,7 @@ Cubre 23 etapas: las 22 de `src/coca/pipeline.py` (Ciclo 0) y la de clasificaci�
 
 **Código**
 
-- [`src/coca/pipeline.py:480`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L480) · `ejecutar · bloque «poligonos»`
+- [`src/coca/pipeline.py:481`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L481) · `ejecutar · bloque «poligonos»`
 - [`src/coca/objetos/poligonizar.py:18`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/objetos/poligonizar.py#L18) · `poligonos`
 - [`src/coca/objetos/poligonizar.py:41`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/objetos/poligonizar.py#L41) · `escribir_geojson`
 
@@ -371,7 +371,7 @@ Cubre 23 etapas: las 22 de `src/coca/pipeline.py` (Ciclo 0) y la de clasificaci�
 
 **Código**
 
-- [`src/coca/pipeline.py:516`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L516) · `ejecutar · bloque «forma»`
+- [`src/coca/pipeline.py:517`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L517) · `ejecutar · bloque «forma»`
 - [`src/coca/objetos/rasgos.py:13`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/objetos/rasgos.py#L13) · `forma`
 
 **Pregunta típica.** ¿Qué significa que los momentos de Hu sean invariantes?
@@ -398,7 +398,7 @@ Cubre 23 etapas: las 22 de `src/coca/pipeline.py` (Ciclo 0) y la de clasificaci�
 
 **Código**
 
-- [`src/coca/pipeline.py:537`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L537) · `ejecutar · bloque «hough»`
+- [`src/coca/pipeline.py:538`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L538) · `ejecutar · bloque «hough»`
 - [`src/coca/pdi/hough.py:19`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/hough.py#L19) · `rectas_ventana`
 - [`src/coca/pdi/hough.py:25`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/hough.py#L25) · `orientacion_objetos`
 
@@ -422,7 +422,7 @@ Cubre 23 etapas: las 22 de `src/coca/pipeline.py` (Ciclo 0) y la de clasificaci�
 
 **Código**
 
-- [`src/coca/pipeline.py:563`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L563) · `ejecutar · bloque «capa1»`
+- [`src/coca/pipeline.py:564`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L564) · `ejecutar · bloque «capa1»`
 - [`src/coca/objetos/rasgos.py:13`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/objetos/rasgos.py#L13) · `forma`
 - [`src/coca/ingesta/gee.py:200`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/ingesta/gee.py#L200) · `FuenteGEE.contexto`
 
@@ -448,7 +448,7 @@ Cubre 23 etapas: las 22 de `src/coca/pipeline.py` (Ciclo 0) y la de clasificaci�
 
 **Código**
 
-- [`src/coca/pipeline.py:602`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L602) · `ejecutar · bloque «textura»`
+- [`src/coca/pipeline.py:603`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L603) · `ejecutar · bloque «textura»`
 - [`src/coca/pdi/textura.py:20`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/textura.py#L20) · `cuantizar`
 - [`src/coca/pdi/textura.py:26`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/textura.py#L26) · `glcm_objetos`
 
@@ -474,7 +474,7 @@ Cubre 23 etapas: las 22 de `src/coca/pipeline.py` (Ciclo 0) y la de clasificaci�
 
 **Código**
 
-- [`src/coca/pipeline.py:626`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L626) · `ejecutar · bloque «desmezcla»`
+- [`src/coca/pipeline.py:627`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L627) · `ejecutar · bloque «desmezcla»`
 - [`src/coca/pdi/desmezcla.py:31`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/desmezcla.py#L31) · `miembros_puros`
 - [`src/coca/pdi/desmezcla.py:21`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/desmezcla.py#L21) · `_extremos`
 - [`src/coca/pdi/desmezcla.py:42`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/desmezcla.py#L42) · `desmezclar`
@@ -502,7 +502,7 @@ Cubre 23 etapas: las 22 de `src/coca/pipeline.py` (Ciclo 0) y la de clasificaci�
 
 **Código**
 
-- [`src/coca/pipeline.py:660`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L660) · `ejecutar · bloque «fourier»`
+- [`src/coca/pipeline.py:661`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L661) · `ejecutar · bloque «fourier»`
 - [`src/coca/pdi/fourier.py:13`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/fourier.py#L13) · `espectro`
 - [`src/coca/pdi/fourier.py:23`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/fourier.py#L23) · `frecuencias`
 - [`src/coca/pdi/fourier.py:27`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pdi/fourier.py#L27) · `perfil_radial`
@@ -531,7 +531,7 @@ Cubre 23 etapas: las 22 de `src/coca/pipeline.py` (Ciclo 0) y la de clasificaci�
 
 **Código**
 
-- [`src/coca/pipeline.py:711`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L711) · `ejecutar · bloque «embedding»`
+- [`src/coca/pipeline.py:712`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L712) · `ejecutar · bloque «embedding»`
 - [`src/coca/ingesta/gee.py:267`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/ingesta/gee.py#L267) · `FuenteGEE.embedding`
 - [`src/coca/modelos/nosupervisado.py:15`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/modelos/nosupervisado.py#L15) · `pca_rgb`
 - [`src/coca/modelos/nosupervisado.py:30`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/modelos/nosupervisado.py#L30) · `kmedias`
@@ -560,7 +560,7 @@ Cubre 23 etapas: las 22 de `src/coca/pipeline.py` (Ciclo 0) y la de clasificaci�
 
 **Código**
 
-- [`src/coca/pipeline.py:742`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L742) · `ejecutar · bloque «indice»`
+- [`src/coca/pipeline.py:743`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L743) · `ejecutar · bloque «indice»`
 - [`src/coca/modelos/heuristico.py:36`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/modelos/heuristico.py#L36) · `componentes`
 - [`src/coca/modelos/heuristico.py:79`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/modelos/heuristico.py#L79) · `indice`
 - [`src/coca/objetos/rasgos.py:51`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/objetos/rasgos.py#L51) · `contexto`
@@ -590,9 +590,9 @@ Cubre 23 etapas: las 22 de `src/coca/pipeline.py` (Ciclo 0) y la de clasificaci�
 
 **Código**
 
-- [`src/coca/pipeline.py:812`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L812) · `ejecutar · bloque «ocultamiento»`
+- [`src/coca/pipeline.py:813`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L813) · `ejecutar · bloque «ocultamiento»`
 - [`src/coca/modelos/heuristico.py:60`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/modelos/heuristico.py#L60) · `ocultamiento`
-- [`src/coca/ingesta/osm.py:18`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/ingesta/osm.py#L18) · `lineas`
+- [`src/coca/ingesta/osm.py:22`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/ingesta/osm.py#L22) · `lineas`
 - [`src/coca/ingesta/gee.py:200`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/ingesta/gee.py#L200) · `FuenteGEE.contexto`
 
 **Pregunta típica.** ¿Por qué una media geométrica y no una suma ponderada?
@@ -617,7 +617,7 @@ Cubre 23 etapas: las 22 de `src/coca/pipeline.py` (Ciclo 0) y la de clasificaci�
 
 **Código**
 
-- [`src/coca/pipeline.py:870`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L870) · `ejecutar · bloque «calor»`
+- [`src/coca/pipeline.py:871`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/pipeline.py#L871) · `ejecutar · bloque «calor»`
 - [`src/coca/salidas/calor.py:13`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/salidas/calor.py#L13) · `densidad`
 - [`src/coca/salidas/calor.py:26`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/salidas/calor.py#L26) · `celdas`
 - [`src/coca/objetos/grafo.py:16`](https://github.com/HCHAPS404/CHROMA/blob/main/src/coca/objetos/grafo.py#L16) · `nucleos`

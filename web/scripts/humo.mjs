@@ -157,6 +157,8 @@ const casos = [
     { nombre: 'resumen-presentacion', url: '/?pestana=resumen&presentacion=1', texto: 'Cómo funciona', selector: '[data-pestana="resumen"]', diag: false },
     { nombre: 'validacion-presentacion', url: '/?pestana=validacion&presentacion=1', texto: 'Prueba externa del modelo congelado', selector: '[data-pestana="validacion"]', diag: false },
     { nombre: 'proceso-guia', url: '/?pestana=proceso&etapa=umbral&presentacion=0', texto: 'Por qué este valor', diag: false, antes: `(() => { document.querySelectorAll('details').forEach((d) => { d.open = true }); const h = [...document.querySelectorAll('*')].find((x) => x.children.length === 0 && /Parámetros del código/i.test(x.textContent || '')); h?.scrollIntoView(); })()` },
+    { nombre: 'proceso-codigo', url: '/?pestana=proceso&etapa=umbral&presentacion=0', texto: 'Umbralización', diag: false, espera: 3500, comprobar: `document.body.innerText.includes('resaltadas') && !!document.querySelector('[data-linea="74"]')`,
+      antes: `(() => { const b = [...document.querySelectorAll('button[title="Ver el código"]')][1]; b?.click(); })()` },
     { nombre: 'resumen-c1', url: '/?pestana=resumen&ciclo=c1_sintetico', texto: 'Modelos e hipótesis', selector: '[data-pestana="resumen"]', diag: false },
     // Ciclo sin modelos propios: cae al resultado del ciclo real más reciente, con aviso arriba y la tabla debajo
     { nombre: 'modelos-c0', url: '/?pestana=modelos&ciclo=c0', texto: ['no entrena modelos: se muestran los de Ciclo 1', 'Comparación de modelos', 'F1 macro'], selector: '[data-pestana="modelos"]', diag: false },

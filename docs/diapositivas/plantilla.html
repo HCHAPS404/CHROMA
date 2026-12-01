@@ -280,28 +280,19 @@
 </section>
 
 <!-- 15 · LÍMITES ----------------------------------------------------------------------------------------->
-<section class="s">
+<section class="s limites2">
   <div class="k">14 · Límites y trabajo futuro</div>
-  <h2>Subir el acuerdo de la referencia es lo único que sube el techo; más modelos no</h2>
-  <div class="fila limites">
-    <div>
-      <h3>Límites</h3>
-      <ul>
-        <li>Sin verdad de terreno: se mide coincidencia con una lectura visual.</li>
-        <li>Referencia ruidosa: κ {{kappa}}, lectores = autores, sin arbitraje.</li>
-        <li>Clase no específica: falsas alarmas del {{fa_control}} en controles.</li>
-        <li>Imagen de 0,6 m de fecha desconocida; segmentación sin linderos reales.</li>
-      </ul>
-    </div>
-    <div>
-      <h3>Trabajo futuro</h3>
-      <ul>
-        <li>Calibrar a los lectores, arbitrar discordancias y sumar a un experto.</li>
-        <li>Una referencia de coca: polígonos SIMCI o visitas de campo.</li>
-        <li>Producto binario y ordenado: modelo lineal con pocos rasgos estables.</li>
-        <li>Más regiones antes que más lotes: la curva de aprendizaje es plana.</li>
-      </ul>
-    </div>
+  <h2>Lo que limita el resultado no es el modelo: es la referencia con la que se mide</h2>
+  <div class="cifras3 lim">
+    <div><span class="n num">0</span><span class="t">polígonos de verdad de terreno: se mide coincidencia con una lectura visual, no presencia de coca</span></div>
+    <div><span class="n num">{{kappa}}</span><span class="t">κ entre las tres personas que leyeron los lotes; la propuesta pedía 0,6 o más</span></div>
+    <div><span class="n num">{{fa_control}}</span><span class="t">de falsas alarmas de textura fina en los controles: la clase no es específica de coca</span></div>
+  </div>
+  <div class="k sig">Siguiente paso</div>
+  <div class="tres-h">
+    <div><p><b>Una referencia de coca.</b> Polígonos SIMCI o visitas de campo para medir contra el cultivo.</p></div>
+    <div><p><b>Lectura experta.</b> Arbitrar las discordancias y sumar a un fotointérprete para subir el κ.</p></div>
+    <div><p><b>Más señal.</b> Series temporales más finas que el ciclo de cosecha e imagen multiespectral de dron.</p></div>
   </div>
   <footer><span>CHROMA · PDI 2026 · Universidad Distrital</span><span class="num">15</span></footer>
 </section>
@@ -320,27 +311,6 @@
     <div><span>Código</span>github.com/HCHAPS404/CHROMA</div>
   </div>
   <footer><span>Helmut Chaparro Sandoval · Diego Alejandro Molano Bayona · Daniel Andrés López Parra</span><span class="num">16</span></footer>
-</section>
-
-<!-- 17 · ANEXO: PROPUESTA FRENTE A ENTREGADO ------------------------------------------------------------->
-<section class="s anexo">
-  <div class="k">Anexo · Propuesta v3 frente a lo entregado</div>
-  <h2>Se cumplió el diseño de validación; cambiaron la referencia y el entregable, y la hipótesis de la serie temporal no se sostuvo</h2>
-  <table class="pe">
-    <thead><tr><th>Tema</th><th>Propuesta aprobada (v3)</th><th>Entregado</th></tr></thead>
-    <tbody>
-      <tr><td>Ventanas</td><td>6 de 5 × 5 km en 3 regiones</td><td>{{n_ventanas}}: {{n_coca}} en {{n_regiones_coca}} regiones con coca y {{n_controles}} controles; {{n_prueba}} solo para prueba</td></tr>
-      <tr><td>Referencia</td><td>1.800 objetos; 20 % con doble lectura; κ&nbsp;≥&nbsp;0,6</td><td>{{lecturas}} lecturas de {{lotes_etiq}} lotes; {{pares}} pares; κ {{kappa}}</td></tr>
-      <tr><td>Clases</td><td>Bloque, mixto denso, mosaico compatible, incierto</td><td>Cuatro texturas visuales + incierto (leyenda redefinida por textura)</td></tr>
-      <tr><td>Métodos</td><td>Reglas, bosque aleatorio, XGBoost, perceptrón, ResNet-18</td><td>Los cinco, más transformer temporal, ensamble y modelo lineal</td></tr>
-      <tr><td>Generalización</td><td>Región fuera y curva de aprendizaje</td><td>Ambas, más prueba externa con modelo congelado</td></tr>
-      <tr><td>H1 · serie y radar</td><td>Mejoran la clase compatible</td><td>No se sostuvo: la fenología empeora el resultado</td></tr>
-      <tr><td>H2 · cambio de región</td><td>El desempeño cae y se mide</td><td>Se sostuvo: F1 {{cv_f1}} → {{pe_f1}}</td></tr>
-      <tr><td>H3 · árboles frente a red</td><td>Igualan o superan a la red</td><td>Se sostuvo: las redes quedaron por debajo</td></tr>
-      <tr><td>Entregable</td><td>Script e informe; control en MATLAB</td><td>Aplicación web con análisis en vivo, informe, guía; control entre dos librerías de Python</td></tr>
-    </tbody>
-  </table>
-  <footer><span>Fuente: Propuesta_PDI_2026_v3 · PLAN.md · ESTADO.md</span><span class="num">17</span></footer>
 </section>
 
 </body>

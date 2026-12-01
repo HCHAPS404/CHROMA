@@ -50,3 +50,5 @@ docs/articulo/*.log
 docs/articulo/*.out
 docs/articulo/*.toc
 docs/articulo/*.synctex.gz
+docs/diapositivas/*.pptx
+docs/diapositivas/GUION.html
