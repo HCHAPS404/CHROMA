@@ -20,6 +20,7 @@ import pandas as pd
 from PIL import Image, ImageDraw
 
 from ..config import ajustes
+
 Z = 18
 LADO = 640
 TESELA = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"

@@ -1,6 +1,7 @@
 """Pista de la tesis UNAL (Albarracín 2023): B12 (SWIR2) en meses de cosecha fue lo más informativo. ¿Ayuda con región fuera?"""
-import pathlib, sys
-import numpy as np
+import pathlib
+import sys
+
 from coca.modelos import datos as D
 from coca.modelos import robustez as RB
 

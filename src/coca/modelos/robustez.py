@@ -73,14 +73,15 @@ def loro(df: pd.DataFrame, cols: list[str], clases: list[str], ciclo: str = "c0"
     grupos = grupo_region(d)
     y = d["clase"].to_numpy()
     w = d["peso"].to_numpy(dtype=float) if "peso" in d else np.ones(len(d))
-    P = {t: np.zeros((len(d), len(clases))) for t in BASE}
+    base = (*BASE, "lr") if "lr" in tipos else BASE
+    P = {t: np.zeros((len(d), len(clases))) for t in base}
     usadas = set()
     for g in sorted(grupos.unique()):
         te = (grupos == g).to_numpy()
         if te.sum() < 10 or len(set(y[~te])) < 2:
             continue
         usadas.add(g)
-        for t in BASE:
+        for t in base:
             m = cl.Modelo(t, cols, semilla).fit(d[~te].reset_index(drop=True), y[~te])
             P[t][te] = cl._alinear(m.proba(d[te].reset_index(drop=True)), m.clases, clases)
     P["ens"] = np.mean([P[t] for t in BASE], axis=0)

@@ -5,8 +5,8 @@ from __future__ import annotations
 import os
 import time
 from collections import Counter, defaultdict
-from itertools import combinations
 from functools import lru_cache
+from itertools import combinations
 
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel

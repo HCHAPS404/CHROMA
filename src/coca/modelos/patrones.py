@@ -27,8 +27,14 @@ from sklearn.metrics import adjusted_rand_score, silhouette_score
 
 from ..config import ajustes
 from ..ingesta import alta_res as A
-from ..manifiesto import (GrupoPatron, PrototipoPatron, PruebaRepresentacion, RasgoClave, RasgoGlobal,
-                          ResultadoPatrones)
+from ..manifiesto import (
+    GrupoPatron,
+    PrototipoPatron,
+    PruebaRepresentacion,
+    RasgoClave,
+    RasgoGlobal,
+    ResultadoPatrones,
+)
 from ..pdi import textura_hr as T
 
 con = Console()

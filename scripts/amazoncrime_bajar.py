@@ -5,7 +5,6 @@ estadísticos del recorte completo. Salida: C:/datos/pdi-coca/externo/amazoncrim
 """
 from __future__ import annotations
 
-import io
 import pickle
 import random
 import sys

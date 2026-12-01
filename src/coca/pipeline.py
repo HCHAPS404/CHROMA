@@ -23,11 +23,23 @@ from .config import ajustes
 from .etapas import Registro
 from .ingesta.gee import BANDAS_DW, BANDAS_S2, FuenteGEE, periodos
 from .malla import Malla
-from .manifiesto import (CampoVector, CapaRaster, CapaVector, Cifra, EntradaIndice, EntradaLeyenda, Indice,
-                         Leyenda, Manifiesto, Ventana)
+from .manifiesto import (
+    CampoVector,
+    CapaRaster,
+    CapaVector,
+    Cifra,
+    EntradaIndice,
+    EntradaLeyenda,
+    Indice,
+    Leyenda,
+    Manifiesto,
+    Ventana,
+)
 from .modelos import heuristico, nosupervisado
 from .objetos import grafo, poligonizar, rasgos, segmentar
-from .pdi import desmezcla, fourier, hough, indices, operaciones as op, registro, textura, visual as vz
+from .pdi import desmezcla, fourier, hough, indices, registro, textura
+from .pdi import operaciones as op
+from .pdi import visual as vz
 from .salidas import calor
 
 con = Console()

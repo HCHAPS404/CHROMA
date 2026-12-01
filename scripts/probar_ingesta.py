@@ -1,9 +1,11 @@
 """Prueba rápida de la ingesta GEE sobre la ventana de desarrollo (descarga y cachea)."""
 import time
+
 import numpy as np
+
 from coca import config
-from coca.malla import Malla
 from coca.ingesta.gee import FuenteGEE
+from coca.malla import Malla
 
 v = config.ventana("catatumbo_a")
 m = Malla.desde_centro(v.lon, v.lat, v.km, v.epsg)

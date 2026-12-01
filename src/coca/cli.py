@@ -77,12 +77,12 @@ def entrenar(
 ):
     """Entrena y evalúa los clasificadores (E1–E5, control), calibra y aplica el mejor a todas las ventanas."""
     from . import config
+    from .config import ajustes
     from .etiquetado.rutas import acuerdo_por_parejas
     from .modelos import aplicar as ap
     from .modelos import clasificar as cl
     from .modelos import datos as D
     from .pipeline import _actualizar_indice
-    from .config import ajustes
 
     lista = [x.strip() for x in ventanas.split(",") if x.strip()]
     sintetico = fuente == "sinteticas"

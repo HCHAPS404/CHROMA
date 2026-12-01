@@ -21,14 +21,26 @@ import pandas as pd
 from rich.console import Console
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import GroupKFold
 from sklearn.neural_network import MLPClassifier
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from ..manifiesto import (Ablacion, AreaVentana, FilaTamano, Generalizacion, Hipotesis, Importancia,
-                          MetricasModelo, PuntoCalibracion, PuntoCobertura, PuntoCurva, ResultadoModelo,
-                          ResultadoModelos)
+from ..manifiesto import (
+    Ablacion,
+    AreaVentana,
+    FilaTamano,
+    Generalizacion,
+    Hipotesis,
+    Importancia,
+    MetricasModelo,
+    PuntoCalibracion,
+    PuntoCobertura,
+    PuntoCurva,
+    ResultadoModelo,
+    ResultadoModelos,
+)
 from . import datos as D
 from . import evaluar as ev
 
@@ -82,6 +94,10 @@ class Modelo:
                                    colsample_bytree=0.8, random_state=self.semilla, n_jobs=4, verbosity=0,
                                    objective="multi:softprob" if len(self.clases) > 2 else "binary:logistic")
             self.m.fit(X, yi, sample_weight=pesos)
+        elif self.tipo == "lr":  # lineal muy regularizado: el que mejor generaliza entre regiones con pocas etiquetas
+            self.m = make_pipeline(SimpleImputer(strategy="median"), StandardScaler(), LogisticRegression(
+                C=0.01, max_iter=3000, class_weight="balanced"))
+            self.m.fit(X, yi)
         elif self.tipo == "mlp":
             self.m = make_pipeline(SimpleImputer(strategy="median"), StandardScaler(), MLPClassifier(
                 hidden_layer_sizes=(32,), activation="relu", solver="adam", alpha=1e-3, early_stopping=True,

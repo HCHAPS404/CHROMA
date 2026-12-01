@@ -17,8 +17,8 @@ import pandas as pd
 from .. import config
 from ..config import ajustes
 from ..etapas import Registro
-from ..manifiesto import CampoVector, CapaRaster, CapaVector, Cifra, EntradaLeyenda, Leyenda, Manifiesto
 from ..malla import Malla
+from ..manifiesto import CampoVector, CapaRaster, CapaVector, Cifra, EntradaLeyenda, Leyenda, Manifiesto
 from ..objetos import grafo, poligonizar
 from ..pdi import visual as vz
 from ..salidas import calor
