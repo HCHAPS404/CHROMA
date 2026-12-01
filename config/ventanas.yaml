@@ -43,3 +43,46 @@ control_a:
     Llanura húmeda del Magdalena Medio (potreros, palma, bosque remanente), parecida al Catatumbo.
     PENDIENTE: confirmar 0 ha en la tabla municipal del informe SIMCI 2024. Verificado (29-nov): no aparece en el
     resumen ejecutivo del Monitoreo 2023 (22 p., sin anexo municipal); falta el anexo por municipio.
+
+# --- Zonas nuevas (30-nov, prueba de transferencia): regiones distintas a las de entrenamiento -----------------
+# Ubicaciones elegidas con Dynamic World y Sentinel-2 (observaciones limpias por píxel, uso agropecuario, suelo urbano).
+# Tumaco costero se descartó: nubosidad persistente (7,7 observaciones válidas por píxel al año) y 74 % de bosque.
+narino_a:
+  titulo: "Nariño A — Cumbitara (Nariño)"
+  region: narino
+  lon: -77.58
+  lat: 1.66
+  km: 5
+  epsg: 32618
+  rol: coca
+  nota: "Cordillera nariñense, coca de ladera (Cumbitara). 37 observaciones limpias por píxel, 44 % de uso agropecuario. PENDIENTE: confirmar hectáreas del municipio en el censo."
+
+cauca_a:
+  titulo: "Cauca A — El Tambo sur (Cauca)"
+  region: cauca
+  lon: -76.85
+  lat: 2.30
+  km: 5
+  epsg: 32618
+  rol: coca
+  nota: "El Tambo: 10.326 ha de coca en el censo 2024 (3.er municipio del país). 36 observaciones limpias por píxel, 44 % de uso agropecuario."
+
+control_b:
+  titulo: "Control B — Pitalito rural (Huila)"
+  region: control_huila
+  lon: -76.15
+  lat: 1.90
+  km: 5
+  epsg: 32618
+  rol: control
+  nota: "Zona cafetera y ganadera de ladera, fuera del casco urbano. PENDIENTE: confirmar 0 ha de coca en el censo SIMCI 2024 (presunto control)."
+
+control_c:
+  titulo: "Control C — Villanueva mixto (Casanare)"
+  region: control_casanare
+  lon: -72.88
+  lat: 4.68
+  km: 5
+  epsg: 32618
+  rol: control
+  nota: "Piedemonte llanero con pasto, cultivos y bosque (no plantación). PENDIENTE: confirmar 0 ha de coca en el censo SIMCI 2024 (presunto control)."

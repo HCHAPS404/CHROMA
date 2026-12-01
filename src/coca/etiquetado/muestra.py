@@ -56,7 +56,10 @@ def asignar(conteos: pd.Series, n: int) -> pd.Series:
     return asig
 
 
-def generar(ciclo: str, ventana: str, n: int = 150, frac_doble: float = 0.20, semilla: int = 0) -> dict:
+def generar(ciclo: str, ventana: str, n: int = 150, frac_doble: float = 0.20, semilla: int = 0, fase: int = 1,
+            nucleo: int = 0) -> dict:
+    """``fase`` 0 se sirve antes que la 1 (zonas nuevas primero). Los ``nucleo`` lotes de mayor prioridad (intercalados
+    entre estratos) los leen TODAS las personas (3 lecturas); el resto, dos."""
     import geopandas as gpd
     import numpy as np
     import pandas as pd
@@ -88,8 +91,14 @@ def generar(ciclo: str, ventana: str, n: int = 150, frac_doble: float = 0.20, se
     n_doble = int(round(frac_doble * len(muestra)))
     muestra["doble"] = False
     muestra.loc[rng.choice(len(muestra), size=n_doble, replace=False), "doble"] = True
+    muestra["fase"] = int(fase)
+    muestra["nucleo"] = False
+    if nucleo:
+        muestra.loc[muestra.index[:nucleo], "nucleo"] = True  # ya está ordenada por prioridad
+    muestra["lectores"] = muestra["nucleo"].map({True: 3, False: 2}) if fase == 0 else 0
     salida = {
-        "ventana": ventana, "ciclo": ciclo, "n": len(muestra), "n_doble": n_doble, "semilla": semilla,
+        "ventana": ventana, "ciclo": ciclo, "n": len(muestra), "n_doble": n_doble, "semilla": semilla, "fase": int(fase),
+        "nucleo": int(nucleo),
         "estratos": {h: {"N_h": int(conteos[h]), "n_h": int(asig[h])} for h in conteos.index},
         "objetos": muestra.to_dict(orient="records"),
     }
@@ -102,4 +111,4 @@ def cargar_todas(ciclo: str) -> list[dict]:
     objetos = []
     for ruta in sorted(Path(ajustes().runs / ciclo).glob("*/muestra.json")):
         objetos.extend(json.loads(ruta.read_text(encoding="utf-8"))["objetos"])
-    return sorted(objetos, key=lambda o: (o["prioridad"], o["ventana"]))
+    return sorted(objetos, key=lambda o: (o.get("fase", 1), o["prioridad"], o["ventana"]))

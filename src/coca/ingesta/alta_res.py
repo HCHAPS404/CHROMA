@@ -115,7 +115,11 @@ def descargar(ciclo: str, ventanas: list[str], hilos: int = 6) -> pd.DataFrame:
             filas.append({"ventana": v, "objeto_id": int(i), "x0": x0, "y0": y0, "lat": g.centroid.y,
                           "m_por_px": metros_por_pixel(g.centroid.y), "frac_teselas_validas": validas / max(len(ts), 1)})
     meta = pd.DataFrame(filas)
-    meta.to_parquet(raiz / "meta.parquet")
+    ruta_meta = raiz / "meta.parquet"
+    if ruta_meta.exists():  # conservar las ventanas ya descargadas: solo se reemplazan las que se acaban de bajar
+        previa = pd.read_parquet(ruta_meta)
+        meta = pd.concat([previa[~previa["ventana"].isin(ventanas)], meta], ignore_index=True)
+    meta.to_parquet(ruta_meta)
     return meta
 
 

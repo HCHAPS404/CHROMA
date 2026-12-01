@@ -50,7 +50,8 @@ export interface ProgresoEtiquetado {
   dobles_objetivo: number
   dobles_completos: number
   por_anotador: Record<string, number>
-  por_ventana: Record<string, { muestra: number; etiquetados: number }>
+  /** `necesarias` y `lecturas` (cobertura del equipo en lecturas) existen desde la cola «doble». */
+  por_ventana: Record<string, { muestra: number; etiquetados: number; necesarias?: number; lecturas?: number }>
   por_clase: Record<string, number>
   kappa: number | null
   acuerdo_observado: number | null
@@ -60,8 +61,13 @@ export interface ProgresoEtiquetado {
   por_anotador_ventana?: Record<string, Record<string, number>>
   /** κ de Cohen por cada pareja de anotadores sobre los lotes que ambos leyeron. */
   parejas?: { a: string; b: string; n: number; kappa: number | null; acuerdo: number | null }[]
-  /** «independiente»: cada persona lee toda la muestra por su cuenta; «unica»: reparto de trabajo. */
-  cola?: string
+  /** «doble»: cada lote necesita 2 lecturas de personas distintas (3 en el núcleo común) y el trabajo se reparte;
+   *  «independiente»: cada persona lee toda la muestra por su cuenta; «unica»: reparto de trabajo (1 lectura por lote). */
+  cola?: 'doble' | 'independiente' | 'unica' | string
+  /** Cola «doble»: lecturas que necesita todo el equipo, las hechas (cada lote cuenta como máximo las suyas) y lotes completos. */
+  lecturas_necesarias?: number
+  lecturas_hechas?: number
+  lotes_completos?: number
 }
 
 /* Guía visual de ejemplos por clase: runs/<ciclo>/guia_visual.json (lotes FUERA de la muestra a ciegas). */

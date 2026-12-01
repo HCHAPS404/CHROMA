@@ -190,75 +190,64 @@ React 19 · TypeScript estricto · Tailwind 4 · MapLibre. Nueve pestañas, tema
 
 ## Resultados preliminares
 
-> Cifras de **30-nov-2026** con **414 etiquetas** (409 lotes etiquetados; 362 en las cuatro clases visuales). Se actualizan con cada reentrenamiento: la fuente de verdad es `ESTADO.md` y la pestaña **Modelos**.
+> Cifras de **30-nov-2026** con **581 etiquetas** a ciegas de 3 anotadores (530 lotes etiquetados; 452 en las cuatro clases visuales). Se actualizan con cada reentrenamiento: la fuente de verdad es `ESTADO.md` y la pestaña **Modelos**.
 
 **Clasificación de texturas visuales** (4 clases, validación cruzada por bloques espaciales de 1 km, intervalos de remuestreo):
 
 | Modelo | F1 macro (IC 95 %) | Exactitud | κ |
 |---|---|---|---|
-| Índice heurístico del ciclo 0 (línea de base) | 0,19 (0,16–0,22) | 0,35 | −0,04 |
-| Bosque aleatorio | 0,55 (0,49–0,60) | 0,57 | 0,38 |
-| XGBoost | 0,54 (0,48–0,60) | 0,57 | 0,37 |
-| **Ensamble RF + XGBoost + MLP** (elegido por F1 macro) | **0,57 (0,51–0,62)** | **0,60** | **0,41** |
-| Perceptrón multicapa | 0,45 (0,39–0,50) | 0,51 | 0,28 |
-| ResNet-18 por transferencia | 0,37 (0,31–0,41) | 0,40 | 0,16 |
-| Transformer temporal | 0,34 (0,29–0,39) | 0,34 | 0,13 |
+| Índice heurístico del ciclo 0 (línea de base) | 0,20 (0,18–0,23) | 0,38 | -0,02 |
+| **Bosque aleatorio** (elegido por F1 macro) | **0,57 (0,51–0,62)** | 0,58 | 0,37 |
+| XGBoost | 0,54 (0,49–0,60) | 0,58 | 0,35 |
+| Ensamble RF + XGBoost + MLP | 0,56 (0,50–0,62) | 0,59 | 0,37 |
+| Perceptrón multicapa | 0,47 (0,41–0,52) | 0,52 | 0,26 |
+| ResNet-18 por transferencia | 0,38 (0,33–0,43) | 0,40 | 0,16 |
+| Transformer temporal | 0,36 (0,32–0,40) | 0,37 | 0,17 |
 
-El azar con cuatro clases da 0,25 de exactitud; decir siempre «copas mezcladas» (la clase más frecuente) da ≈ 0,38. F1 de la clase de textura fina: 0,61 (precisión 0,58, exhaustividad 0,63).
-Las confusiones principales (modelo elegido en la tabla anterior) son entre «textura fina» y «copas mezcladas» (34 lotes en cada sentido); «abierto liso» es la clase más débil (F1 0,41).
+El azar con cuatro clases da 0,25 de exactitud; decir siempre «copas mezcladas» (la clase más frecuente) da 0,40. F1 de la clase de textura fina: 0,55 (precisión 0,53, exhaustividad 0,56); la más débil es «abierto liso» (F1 0,48). La confusión principal es entre «textura fina» y «copas mezcladas» (54 lotes en cada sentido).
 
-**Validación anidada (sin sesgo de selección de modelo).** La tabla anterior elige el mejor de varios modelos sobre los mismos pliegues, lo que infla un poco la cifra. En la
-validación anidada la elección ocurre dentro de cada pliegue de entrenamiento y el modelo se evalúa en bloques que no participaron en ella (`coca validar-anidada`):
+**Validación anidada (sin sesgo de selección de modelo).** En la tabla anterior el modelo se elige sobre los mismos pliegues; en la validación anidada la elección ocurre *dentro* de cada pliegue de entrenamiento y el modelo se evalúa en bloques que no participaron en ella (`coca validar-anidada`):
 
-| Bloques espaciales | F1 macro (IC 95 %) | Exactitud | κ | Sesgo de selección |
+| Bloques espaciales | F1 macro (IC 95 %) | Exactitud (IC 95 %) | κ | Sesgo de selección |
 |---|---|---|---|---|
-| 1 km (91 bloques) | **0,55** (0,49–0,60) | 0,58 | 0,38 | +0,02 |
-| 2,5 km (16 bloques, más conservadora) | **0,52** (0,46–0,57) | 0,53 | 0,30 | +0,02 |
+| 1 km (93 bloques) | **0,53** (0,48–0,59) | 0,57 (0,52–0,61) | 0,34 | 0,037 |
+| 2,5 km (16 bloques) | **0,58** (0,52–0,63) | 0,59 (0,54–0,63) | 0,38 | -0,008 |
 
-Frente a la referencia trivial (siempre la clase más frecuente, 0,378) la diferencia es significativa (prueba binomial, p ≈ 10⁻¹⁴ con bloques de 1 km y 10⁻⁸ con 2,5 km). Ningún modelo gana de forma sistemática: en cada pliegue ganó uno distinto (XGBoost, RF, ensamble).
-**La cifra honesta dentro de las zonas es F1 ≈ 0,52–0,55, exactitud 53–58 %, κ 0,30–0,38.**
+Frente a la referencia trivial (0,398) la diferencia es significativa (prueba binomial, p ≈ 10⁻¹³ con bloques de 1 km y 10⁻¹⁶ con 2,5 km). Ningún modelo gana de forma sistemática: en cada pliegue ganó uno distinto (XGBoost o bosque aleatorio).
+El sesgo de selección cambió de signo entre tamaños de bloque (+0,04 con 1 km, −0,01 con 2,5 km): **las diferencias de 0,03–0,04 son ruido de esta muestra**. **La cifra honesta dentro de las zonas es F1 macro ≈ 0,53–0,58, exactitud 0,57–0,59, κ 0,34–0,38.**
+
+**Acuerdo entre personas** (la primera medida con una muestra aceptable): κ = **0,45** agrupado sobre 55 pares de lecturas independientes; entre Diego y Helmut, κ = 0,42 (IC 95 % 0,22–0,60; 46 lotes, acuerdo del 59 %). El modelo reproduce a un anotador con un κ del mismo orden (0,34–0,38), pero **no son medidas directamente comparables** (6 clases frente a 4; 46 lotes). Las discrepancias humanas se concentran en «ordenado» ↔ «copas» y «copas» ↔ «liso»; en esos 46 lotes la «textura fina» solo la usó cada persona dos veces y nunca coincidieron, así que **sobre la clase que más interesa no hay todavía ninguna medida de acuerdo**.
+
+**Evolución con el tamaño de la muestra** (mejor F1 macro de la validación por bloques de 1 km): 0,49 con 196 lotes → 0,51 con 240 → 0,57 con 362 → **0,57 con 452**. La curva de aprendizaje pasa de 0,47 (72 lotes de entrenamiento) a 0,57 (362) y **empieza a aplanarse**: los últimos 70 lotes aportaron ≈ 0,01.
 
 **Qué se puede demostrar y qué no** (pruebas en `runs/c1/modelos/anidada.json` y en el informe):
 
 | Se demuestra | Evidencia |
 |---|---|
-| El modelo reproduce las texturas visuales humanas mejor que lo trivial | Exactitud 53–58 % frente a 37,8 % (p ≲ 10⁻⁸) |
-| El índice del ciclo 0 no tiene habilidad | Exactitud 34,5 % frente a 37,8 % (p = 0,91) |
-| La señal viene del procesamiento de imágenes | El 69 % de la importancia son rasgos de PDI; sin el embedding F1 0,53; solo textura de alta resolución 0,53; solo rasgos espectrales 0,32 |
-| La textura fina es más frecuente donde hay coca | 114/293 (39 %) frente a 13/69 (19 %) en el control; razón de momios 2,7; Fisher p = 0,002 |
+| El modelo reproduce las texturas visuales humanas mejor que lo trivial | Exactitud 0,57–0,59 frente a 0,398 (p ≲ 10⁻¹³) |
+| El índice del ciclo 0 no tiene habilidad | Exactitud 0,381 frente a 0,398 (p = 0,79) |
+| La señal viene del procesamiento de imágenes | El 70 % de la importancia son rasgos de PDI; sin el embedding F1 0,58; solo textura de alta resolución 0,55; solo rasgos espectrales 0,34 |
+| La textura fina es más frecuente donde hay coca | 158/364 (43 %) frente a 15/88 (17 %) en el control; razón de momios 3,7; Fisher p = 10⁻⁶ |
 
 | **No** se demuestra | Por qué |
 |---|---|
-| Detección de coca | No hay verdad de campo y la clase también aparece en el control |
-| Transferencia a una región no vista | Exactitud 0,45 frente a 0,40 de lo trivial en Catatumbo (p = 0,09) y 0,53 frente a 0,52 en Putumayo (p = 0,46): no se distingue de lo trivial |
-| Fiabilidad entre anotadores | κ con 5 pares; falta que otras personas relean |
-| Diferencias entre modelos, o H1 y H4 | Efectos de 0,02–0,04 dentro del ruido |
+| Detección de coca | No hay verdad de campo y la clase también aparece en el control (17 % de las lecturas humanas) |
+| Transferencia a una región no vista | Exactitud 0,426 frente a 0,461 de lo trivial en Catatumbo (p = 0,88) y 0,594 frente a 0,575 en Putumayo (p = 0,39): **no supera a lo trivial** |
+| Que el control quede limpio fuera de muestra | El modelo entrenado sin esa ventana marca 47 lotes de textura fina donde las personas marcaron 15 de 88: 42 % de falsas alarmas |
+| Diferencias entre modelos, o H1 | Efectos de 0,02–0,04 dentro del ruido (H1 es «no concluyente») |
 
-**Evolución con el tamaño de la muestra** (mejor modelo, F1 macro): 0,49 con 196 lotes → 0,51 con 240 → **0,57 con 362**. La curva de aprendizaje sube de 0,47 (58 etiquetas) a 0,55 (290) y **todavía no se aplana**: más etiquetas ayudan.
-
-**Lo que se sostiene** (se repitió en cuatro entrenamientos, con 229, 276, 282 y 414 etiquetas):
-- Los **clasificadores de árboles y el ensamble** superan a las redes con este tamaño de muestra (H3).
-- El **índice heurístico del ciclo 0 no tiene habilidad** frente al criterio humano; sus «candidatos» no son fiables.
-- **La generalización entre regiones cae mucho** (H2): F1 macro 0,57 dentro de la región frente a 0,36 en Catatumbo y 0,30 en Putumayo cuando esa región no se vio (n = 210 y 83).
-- La **agrupación sin supervisión** reprodujo poco el criterio humano (exactitud 41 %, κ 0,16, medida con 196 lotes); solo el grupo de palma es limpio.
-
-**Lo que NO es estable** (cambió entre corridas): el orden entre RF, XGBoost y el MLP; la temperatura de calibración (2,07 → 1,73 → 0,72 → 0,96); y las hipótesis de efecto pequeño. H1 (fenología y radar) pasó de «no concluyente» a «no se sostiene» y a «se sostiene», con diferencias de ≈ 0,02 en el F1; H4 (la textura en alta resolución aporta) pasó de «se sostiene» a «no concluyente» y otra vez a «se sostiene» (sin textura 0,50; con 0,55; solo textura 0,53).
-Se reportan con esa cautela: los efectos de 0,02–0,04 están dentro del ruido.
-
-**Clasificación de los 1.589 lotes** (umbral de confianza 0,40; el 96 % recibe clase):
+**Clasificación de los 1.589 lotes** (umbral de confianza 0,40; el 95 % recibe clase; el modelo final se entrena con todas las etiquetas, que incluyen lotes de estas mismas ventanas):
 
 | Ventana | Lotes | Textura fina | Ordenado | Copas mezcladas | Liso | Incierto |
 |---|---|---|---|---|---|---|
-| Catatumbo A | 458 | **187 (41 %)** | 43 | 180 | 19 | 29 |
-| Catatumbo B | 512 | **174 (34 %)** | 6 | 195 | 111 | 26 |
-| Putumayo A | 214 | **58 (27 %)** | 12 | 136 | 7 | 1 |
-| Control (Sabana de Torres) | 405 | **48 (12 %)** | 147 | 185 | 15 | 10 |
+| Catatumbo A | 458 | **241 (53 %)** | 21 | 160 | 11 | 25 |
+| Catatumbo B | 512 | **181 (35 %)** | 4 | 176 | 124 | 27 |
+| Putumayo A | 214 | **58 (27 %)** | 5 | 143 | 6 | 2 |
+| Control (Sabana de Torres) | 405 | **25 (6 %)** | 190 | 154 | 6 | 30 |
 
-La proporción de lotes con textura fina en el control es unas **tres veces menor** que en Catatumbo A, pero **no es cercana a cero**: la clase no es específica de coca. Las etiquetas humanas coinciden: 13 de 75 lotes del control (17 %) se leyeron como textura fina, y la tasa de falsas alarmas del modelo en la muestra etiquetada del control es del 19 %.
-El control se llena de «ordenado» (plantaciones de palma de aceite). Las áreas de referencia de la clase por ventana, con IC 95 % (Catatumbo A 424 ha [288–560]; control 160 ha [20–300]) **son áreas de textura fina, no hectáreas de coca**.
+Dentro de las ventanas en que hay etiquetas, la textura fina es 4–9 veces más frecuente en las ventanas con coca que en el control. **Ese contraste no se extiende a una zona nueva** (ver arriba: el modelo entrenado sin el control lo llena de falsas alarmas). Las áreas de referencia de la clase por ventana, con IC 95 % (Catatumbo A 444 ha [335–552]; control 132 ha [24–241]) **son áreas de textura fina, no hectáreas de coca**.
 
-**Qué tan seguro es el modelo**: confianza ≥ 0,40 → decide el 90 % de los lotes y acierta ≈ 61 %; ≥ 0,60 → 39 % y ≈ 73 %; ≥ 0,70 → 22 % y ≈ 78 %.
-**Acuerdo entre anotadores**: κ = 0,67 con **5 pares**: es un dato anecdótico, no una medida. Falta que otras personas relean lotes a ciegas.
+**Qué tan seguro es el modelo**: confianza ≥ 0,40 → decide el 93 % de los lotes y acierta ≈ 59 %; ≥ 0,60 → 41 % y ≈ 70 %; ≥ 0,70 → 21 % y ≈ 74 %. **Lo que no es estable entre corridas**: el orden entre RF, XGBoost y el MLP, la temperatura de calibración (2,07 → 1,73 → 0,72 → 0,96 → 0,72) y las hipótesis de efecto pequeño (H1 y H4 cambiaron de veredicto varias veces).
 
 ## Instalación y uso
 

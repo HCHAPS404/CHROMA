@@ -19,11 +19,13 @@ from .clases import CLASES, IDS, ClaseEtiqueta
 router = APIRouter(prefix="/api/etiquetado", tags=["etiquetado"])
 CICLO = os.environ.get("COCA_CICLO_ETIQUETADO", "c0")
 RESERVA_S = 180  # un objeto entregado a un anotador no se entrega a otro durante 3 min (solo en la cola «unica»)
-# «independiente» (por defecto): cada anotador lee TODA la muestra por su cuenta y con su propio registro, en el mismo
-# orden de prioridad; así hay lecturas independientes del mismo lote y se mide el acuerdo entre personas.
-# «unica»: reparto de trabajo (cada lote lo lee una persona; solo los de doble lectura dos).
-COLA = os.environ.get("COCA_COLA", "independiente")
-_reservas: dict[tuple[str, int], tuple[str, float]] = {}
+# Modos de cola (COCA_COLA):
+#  «doble» (por defecto): cada lote necesita 2 lecturas de personas distintas (3 en los lotes del núcleo común) y se
+#      reparte el trabajo; las zonas nuevas (fase 0) van primero y cualquier tramo inicial queda estratificado.
+#  «independiente»: cada anotador lee TODA la muestra por su cuenta, en el mismo orden.
+#  «unica»: reparto de trabajo (una lectura por lote; dos en los marcados como doble lectura).
+COLA = os.environ.get("COCA_COLA", "doble")
+_reservas: dict[tuple[str, int], dict[str, float]] = {}  # lote -> {anotador: instante de entrega}
 
 
 @lru_cache
@@ -83,8 +85,20 @@ class Progreso(BaseModel):
     pares_kappa: int
     segundos_medios: float | None
     por_anotador_ventana: dict[str, dict[str, int]] = {}
+    lecturas_necesarias: int = 0
+    lecturas_hechas: int = 0  # cada lote cuenta como máximo sus lecturas necesarias
+    lotes_completos: int = 0
     parejas: list[Pareja] = []
     cola: str = "independiente"
+
+
+def necesarias(o: dict) -> int:
+    """Lecturas independientes que necesita un lote según el modo de cola."""
+    if COLA == "independiente":
+        return 1
+    if COLA == "unica":
+        return 2 if o.get("doble") else 1
+    return int(o.get("lectores") or 2)
 
 
 @router.get("/config", response_model=Config)
@@ -110,13 +124,14 @@ def siguientes(anotador: str, n: int = 10, ventana: str | None = None) -> list[I
         if quien in hechos:  # cada persona lee cada lote una sola vez
             continue
         if COLA != "independiente":
-            necesarios = 2 if o["doble"] else 1
+            necesarios = necesarias(o)
             if len(hechos) >= necesarios:
                 continue
-            reserva = _reservas.get(k)
-            if reserva and reserva[0] != quien and ahora - reserva[1] < RESERVA_S and len(hechos) + 1 >= necesarios:
+            # lecturas ya hechas + entregas recientes a OTRAS personas: si ya cubren lo necesario, no se entrega más
+            activas = [q for q, t in _reservas.get(k, {}).items() if q != quien and ahora - t < RESERVA_S]
+            if len(hechos) + len(activas) >= necesarios:
                 continue
-            _reservas[k] = (quien, ahora)
+            _reservas.setdefault(k, {})[quien] = ahora
         out.append(ItemCola(ventana=o["ventana"], ciclo=o["ciclo"], objeto_id=o["objeto_id"], bbox=o["bbox"],
                             area_ha=o["area_ha"], doble=o["doble"], ya_etiquetado_por=len(hechos)))
         if len(out) >= n:
@@ -139,7 +154,7 @@ def guardar(e: Etiqueta, x_clave: str | None = Header(default=None)) -> dict:
     elif not any(o["ventana"] == e.ventana and o["objeto_id"] == e.objeto_id for o in _muestra()):
         raise HTTPException(status_code=404, detail="El objeto no está en la muestra")
     almacen().guardar(e)
-    _reservas.pop((e.ventana, e.objeto_id), None)
+    _reservas.get((e.ventana, e.objeto_id), {}).pop(e.anotador.strip().lower(), None)
     return {"ok": True, "clave": e.clave}
 
 
@@ -181,10 +196,19 @@ def progreso() -> Progreso:
         por_objeto[(e.ventana, e.objeto_id)].append(e)
     dobles = {(o["ventana"], o["objeto_id"]) for o in muestra if o["doble"]}
     parejas, kappa, p_o, n_pares = acuerdo_por_parejas(todas)
-    por_ventana: dict[str, dict[str, int]] = defaultdict(lambda: {"muestra": 0, "etiquetados": 0})
+    por_ventana: dict[str, dict[str, int]] = defaultdict(lambda: {"muestra": 0, "etiquetados": 0, "necesarias": 0, "lecturas": 0})
+    lect_nec = lect_hechas = completos = 0
     for o in muestra:
+        k = (o["ventana"], o["objeto_id"])
+        nec = necesarias(o)
+        hechas = min(len({e.anotador.strip().lower() for e in por_objeto.get(k, [])}), nec)
         por_ventana[o["ventana"]]["muestra"] += 1
-        if (o["ventana"], o["objeto_id"]) in por_objeto:
+        por_ventana[o["ventana"]]["necesarias"] += nec
+        por_ventana[o["ventana"]]["lecturas"] += hechas
+        lect_nec += nec
+        lect_hechas += hechas
+        completos += int(hechas >= nec)
+        if k in por_objeto:
             por_ventana[o["ventana"]]["etiquetados"] += 1
     por_anot_ventana: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
     for e in todas:
@@ -198,6 +222,7 @@ def progreso() -> Progreso:
         kappa=kappa, acuerdo_observado=p_o, pares_kappa=n_pares,
         segundos_medios=round(sum(segs) / len(segs), 1) if segs else None,
         por_anotador_ventana={a: dict(v) for a, v in por_anot_ventana.items()}, parejas=parejas, cola=COLA,
+        lecturas_necesarias=lect_nec, lecturas_hechas=lect_hechas, lotes_completos=completos,
     )
 
 

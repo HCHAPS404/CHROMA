@@ -100,31 +100,23 @@ bastan ~100–150 a ciegas para medir el error.
   `scripts/guia_visual.py`); los de «textura fina» son orientativos (criterio visual, sin confirmar).
 - Láminas locales (no versionar): `C:\datos\pdi-coca\ejemplos\COMO_VER_PATRONES.png` y `LAMINA_REFERENCIA.png`.
 
-## Ciclo 1 con etiquetas REALES (30-nov; última corrida con 414 etiquetas → 362 lotes en 4 clases visuales; PRELIMINAR)
-Publicado como `c1`. Clases = TEXTURAS visuales; «coca» = «textura fina», NO coca confirmada. Un anotador casi exclusivo (κ con 5 pares).
-- **Elegido: ensamble RF + XGBoost + MLP** (F1 macro 0,57 [0,51–0,62], exactitud 60 %, κ 0,41). RF 0,55 · XGB 0,54 · MLP 0,45 · ResNet-18 0,37 · transformer 0,34 ·
-  **índice heurístico c0: 0,19 (κ −0,04)**. F1 de textura fina 0,61 (prec. 0,58, exh. 0,63). Débil: «abierto liso» (F1 0,41). Confusión principal: fina ↔ copas.
-- **Tendencia con n:** mejor F1 macro 0,49 (196 lotes) → 0,51 (240) → **0,57 (362)**; curva de aprendizaje 0,47 (58) → 0,55 (290), sin aplanarse: más etiquetas ayudan.
-- **Estable en 4 entrenamientos:** árboles/ensamble > redes (H3); índice c0 sin habilidad; la generalización cae (H2: 0,57 → 0,36 Catatumbo, 0,30 Putumayo).
-- **NO estable:** orden RF/XGB/MLP, temperatura (2,07 → 1,73 → 0,72 → 0,96) y las hipótesis de efecto pequeño (H1 y H4 cambiaron de veredicto entre corridas, efectos de 0,02–0,04).
-- **Clasificación de los 1.589 lotes** (umbral 0,40; 96 % con clase). Textura fina: Catatumbo A 187/458 (41 %), Catatumbo B 174/512 (34 %), Putumayo A 58/214 (27 %),
-  **control 48/405 (12 %)**; el control es 36 % «ordenado» (palma). **CORRECCIÓN:** con 282 etiquetas el control marcaba 2,7 % y se dijo «5–10 veces menos»; con 414 son ≈ 3 veces menos, no ≈ 0.
-- Los humanos también leen textura fina en el control: 13/75 (17 %). Falsas alarmas del modelo en la muestra del control: 19 % (22 predichos). **La clase NO es específica de coca.**
-- Áreas de textura fina (IC95 anchos): Catatumbo A 424 ha [288–560], B 455 [223–687], Putumayo 164 [117–211], control 160 [20–300]. NO son hectáreas de coca.
-- Pendiente para medir el techo: relecturas de otros anotadores (Daniel: 5 pares, 4/5 coinciden con Helmut; Diego: sin etiquetas aún).
-
-## Validación anidada y qué es demostrable (30-nov, con 414 etiquetas → 362 lotes)
-`coca validar-anidada [--reusar]` → `runs/c1/modelos/anidada.json` (validaciones, pruebas de significancia, peso por familia). Informe: `coca informe --ciclo c1`
-(13 pp.; `informe/c1/` NO se versiona: se regenera con cada reentrenamiento).
-- **Honesto, dentro de las zonas:** F1 macro 0,55 (0,49–0,60) con bloques de 1 km y 0,52 (0,46–0,57) con bloques de 2,5 km; exactitud 58 % y 53 %; κ 0,38 y 0,30.
-  El 0,565 anterior tenía +0,02 de sesgo de selección. Trivial = 0,378 (p ≈ 10⁻¹⁴ / 10⁻⁸). En cada pliegue ganó un modelo distinto.
-- **Demostrable:** supera a lo trivial; el índice de c0 NO (34,5 %, p = 0,91); 69 % de la señal es PDI (sin embedding 0,53; solo textura HR 0,53; solo espectral 0,32; circularidad
-  parcial: las clases se definieron mirando esa imagen); textura fina 39 % en ventanas con coca vs 19 % en el control (OR 2,7; Fisher p = 0,002).
-- **NO demostrable:** detección de coca (la clase existe en el control); transferencia a región no vista (Catatumbo 0,45 vs trivial 0,40, p = 0,09; Putumayo 0,53 vs 0,52, p = 0,46);
-  fiabilidad entre anotadores (κ con 5 pares); diferencias entre modelos; H1 y H4.
-- **Encuadre recomendado para la sustentación:** «descriptores clásicos de textura (Fourier, GLCM, Gabor, copas) en imagen de muy alta resolución reproducen una clasificación visual
-  humana de lotes muy por encima de lo trivial, y reglas simples no; se mide además lo que NO se puede concluir». No vender detección de coca.
-- **Lo que más fortalecería:** ≥ 2 personas más releyendo los mismos ~50 lotes (cola independiente ya disponible); relectura propia de ~40 lotes; ~100 etiquetas en una región nueva.
+## Ciclo 1 con etiquetas REALES + validación anidada (30-nov; 581 etiquetas de 3 anotadores → 530 lotes → 452 en 4 clases visuales; PRELIMINAR)
+Publicado como `c1`. `coca entrenar --fuente modal` · `coca validar-anidada` → `runs/c1/modelos/anidada.json` · `coca informe --ciclo c1` (`informe/c1/` NO se versiona).
+Clases = TEXTURAS visuales; «coca» = «textura fina», NO coca confirmada.
+- **Estimación honesta dentro de las zonas (anidada):** F1 macro 0,53 (1 km) y 0,58 (2,5 km); exactitud 0,57/0,59;
+  κ 0,34/0,38; trivial 0,398 (p ≈ 10⁻¹³). El sesgo de selección cambió de signo (+0,037 / −0,008): diferencias de 0,03–0,04 son ruido.
+  E1 (con sesgo): RF 0,570 · ens 0,561 · XGB 0,543 · MLP 0,468 · ResNet 0,379 · transformer 0,357 · índice c0 0,204.
+- **Acuerdo entre personas (primera medida útil):** κ agrupado 0,45 con 55 pares; Diego–Helmut κ 0,42 (IC 0,22–0,60; 46 lotes; 59 % de acuerdo). Discrepan en ordenado↔copas y copas↔liso.
+  En esos 46 lotes la «textura fina» la usaron 2 veces cada uno y nunca coincidieron: SIN medida de acuerdo sobre la clase que importa. κ humano–humano (6 clases, n = 46) y modelo–humano (4 clases) no son comparables directamente.
+- **Demostrable:** supera a lo trivial; el índice de c0 no (0,381 vs 0,398, p = 0,79); 70 % de la señal es PDI (sin embedding 0,58; solo textura HR 0,55;
+  solo espectral 0,34; circularidad parcial: las clases se definieron mirando esa imagen); textura fina 158/364 (43 %) con coca vs 15/88 (17 %) en el control (OR 3,7, Fisher p = 10⁻⁶).
+- **NO demostrable / empeoró:** transferencia a región no vista **por debajo de lo trivial** (Catatumbo 0,426 vs 0,461, p = 0,88; Putumayo 0,594 vs 0,575, p = 0,39);
+  **falsas alarmas en el control fuera de muestra 42 %** (47 predichos vs 15 humanos de 88; con 282 etiquetas era 17 %); detección de coca; diferencias entre modelos; H1.
+- **Curva de aprendizaje** 0,47 (72) → 0,57 (362): se aplana (los últimos 70 lotes ≈ +0,01). Más etiquetas EN LAS MISMAS ZONAS ya rinden poco; lo que falta es otro tipo de dato (otras zonas, otros anotadores).
+- **Clasificación de los 1.589 lotes** (umbral 0,40; 95 % con clase). Textura fina: Catatumbo A 241/458 (53 %), Catatumbo B 181/512 (35 %), Putumayo A 58/214 (27 %), Control 25/405 (6 %). Modelo final entrenado con todas las etiquetas (incluye lotes de estas ventanas).
+- **Encuadre recomendado:** «descriptores clásicos de textura (Fourier, GLCM, Gabor, copas) en imagen de muy alta resolución reproducen una clasificación visual humana de lotes muy por encima de lo trivial, y reglas simples no;
+  el desempeño es del orden del acuerdo entre dos personas, no transfiere a una zona nueva, y la clase no es específica de coca». No vender detección.
+- **Lo que más aportaría ahora:** etiquetas en una zona NUEVA (ver si transfiere con ~100 locales), relecturas cruzadas de ≥ 50 lotes que incluyan textura fina, y que las 3 personas relean los mismos lotes.
 
 ## Cola independiente por anotador (30-nov)
 - Antes: cada lote lo leía una sola persona (dos en los 110 de «doble lectura») y el panel mostraba el progreso del EQUIPO como si fuera de cada quien

@@ -57,12 +57,13 @@ def consenso(etiquetas: list[Etiqueta]) -> pd.DataFrame:
 
 
 def textura(ciclo: str, ventana: str) -> pd.DataFrame | None:
-    """Rasgos de textura en alta resolución por objeto (si ya se corrió ``coca patrones``)."""
-    ruta = ajustes().runs / ciclo / "patrones" / "objetos.parquet"
+    """Rasgos de textura en alta resolución por objeto (``rasgos.parquet`` de ``coca patrones``; no depende del agrupamiento)."""
+    ruta = ajustes().runs / ciclo / "patrones" / "rasgos.parquet"
     if not ruta.exists():
         return None
-    t = pd.read_parquet(ruta, columns=["ventana", "objeto_id", "grupo", *TEX.COLUMNAS])
-    return t[t["ventana"] == ventana].drop(columns="ventana").set_index("objeto_id")
+    t = pd.read_parquet(ruta, columns=["ventana", "objeto_id", *TEX.COLUMNAS])
+    t = t[t["ventana"] == ventana].drop(columns="ventana").drop_duplicates("objeto_id")
+    return t.set_index("objeto_id") if len(t) else None
 
 
 def objetos(ciclo: str, ventana: str) -> pd.DataFrame:

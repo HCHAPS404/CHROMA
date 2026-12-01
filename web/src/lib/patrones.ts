@@ -11,9 +11,19 @@ export const TITULO_VENTANA: Record<string, string> = {
   catatumbo_a: 'Catatumbo A',
   catatumbo_b: 'Catatumbo B',
   putumayo_a: 'Putumayo A',
-  control_a: 'Control',
+  control_a: 'Control A',
+  narino_a: 'Nariño A',
+  cauca_a: 'Cauca A',
+  control_b: 'Control B',
+  control_c: 'Control C',
 }
-export const tituloVentana = (v: string) => TITULO_VENTANA[v] ?? v
+/** Nombre corto de una ventana; para ids desconocidos se deriva del id («guaviare_a» → «Guaviare a»). */
+export const tituloVentana = (v: string) => {
+  const conocido = TITULO_VENTANA[v]
+  if (conocido) return conocido
+  const t = v.replace(/_/g, ' ').trim()
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : v
+}
 
 // ------------------------------------------------------------------ colores de los grupos
 // Paleta distinta de la de las clases visuales (Okabe-Ito): los grupos son hallazgos del algoritmo

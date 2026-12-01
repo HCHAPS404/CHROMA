@@ -96,6 +96,31 @@ const casos = [
     // guia=0: da por vista la guía sin abrirla
     { nombre: 'etiquetado', url: '/?pestana=etiquetado&anotador=humo&guia=0', texto: 'Clase del objeto', mapa: true,
       selector: '[data-etiquetado-estado]', diag: false },
+    // Cola «doble» con 8 ventanas (las 4 zonas nuevas aún no existen en los datos reales: respuesta SIMULADA para probar el diseño)
+    { nombre: 'etiquetado-doble-8', url: '/?pestana=etiquetado&anotador=humo&guia=0', texto: 'Por zona: barra y %', mapa: true,
+      selector: '[data-etiquetado-estado]', diag: false,
+      simular: { url: '/api/etiquetado/progreso', modificar: (r) => {
+        const v = { catatumbo_a: 300, catatumbo_b: 300, putumayo_a: 300, control_a: 200, narino_a: 250, cauca_a: 250, control_b: 250, control_c: 250 }
+        r.cola = 'doble'
+        r.por_ventana = {}
+        r.por_anotador_ventana = { humo: {} }
+        let nec = 0; let hec = 0
+        Object.entries(v).forEach(([k, n], i) => {
+          const lec = Math.round(n * [0.9, 0.6, 0.5, 0.8, 0.2, 0.1, 0, 0][i])
+          r.por_ventana[k] = { muestra: n / 2, etiquetados: lec / 2, necesarias: n, lecturas: lec }
+          r.por_anotador_ventana.humo[k] = Math.round(lec / 3)
+          nec += n; hec += lec
+        })
+        r.lecturas_necesarias = nec; r.lecturas_hechas = hec; r.lotes_completos = Math.round(hec / 2.3)
+        r.por_anotador = { humo: 120, 'diego molano': 90, daniel: 60 }
+        r.etiquetas = 270
+        r.parejas = [{ a: 'daniel', b: 'diego molano', n: 55, kappa: 0.5, acuerdo: 0.65 }, { a: 'daniel', b: 'humo', n: 48, kappa: 0.41, acuerdo: 0.6 }, { a: 'diego molano', b: 'humo', n: 60, kappa: 0.44, acuerdo: 0.62 }]
+        r.kappa = 0.45; r.acuerdo_observado = 0.62; r.pares_kappa = 163
+        return r
+      } } },
+    // Persona nueva en cola «doble»: aún no ha etiquetado nada (no debe verse como un error)
+    { nombre: 'etiquetado-doble-nuevo', url: '/?pestana=etiquetado&anotador=persona-nueva&guia=0', texto: 'Aún no has etiquetado', mapa: true,
+      selector: '[data-etiquetado-estado]', diag: false },
     // Guía visual: cajón con ejemplos reales por clase (guia=1 lo abre al entrar)
     { nombre: 'etiquetado-guia', url: '/?pestana=etiquetado&anotador=humo&guia=1', texto: 'Cómo reconocer la repetición', mapa: true,
       selector: '[data-etiquetado-estado]', diag: false },

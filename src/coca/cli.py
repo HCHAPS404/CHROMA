@@ -38,6 +38,8 @@ def muestra(
     ciclo: str = typer.Option("c0"),
     n: int = typer.Option(150, help="Objetos por ventana con coca"),
     n_control: int = typer.Option(100, help="Objetos por ventana de control"),
+    fase: int = typer.Option(1, help="0 = zonas nuevas (se sirven primero); 1 = muestra original"),
+    nucleo: int = typer.Option(0, help="Lotes por ventana que leen TODAS las personas (núcleo común)"),
 ):
     """Genera la muestra estratificada para fotointerpretación (runs/<ciclo>/<ventana>/muestra.json)."""
     from . import config
@@ -46,7 +48,7 @@ def muestra(
     total = 0
     for v in [x.strip() for x in ventanas.split(",") if x.strip()]:
         rol = config.ventana(v).rol
-        r = generar(ciclo, v, n=n_control if rol == "control" else n)
+        r = generar(ciclo, v, n=n_control if rol == "control" else n, fase=fase, nucleo=nucleo)
         total += r["n"]
         con.print(f"{v:14s} {r['n']:4d} objetos · {r['n_doble']} doble lectura · estratos "
                   + ", ".join(f"{h} {d['n_h']}/{d['N_h']}" for h, d in r["estratos"].items()))
@@ -289,6 +291,98 @@ def publicar(
         subprocess.run([modal, "volume", "put", "pdi-coca-runs", str(ruta), "/runs/index.json", "--force"], check=True)
     con.print(f"[green]Índice publicado: {len(filtrado.corridas)} corridas, {len(filtrado.modelos)} resultados de modelos")
     subprocess.run([modal, "deploy", str(RAIZ / "src" / "coca" / "remoto" / "modal_app.py")], check=True)
+
+
+ORIGINALES = "catatumbo_a,catatumbo_b,putumayo_a,control_a"
+NUEVAS = "narino_a,cauca_a,control_b,control_c"
+
+
+def _etiquetas(fuente: str) -> list:
+    from pathlib import Path as _P
+
+    from .config import ajustes
+    from .modelos import datos as D
+
+    if fuente == "modal":
+        from .etiquetado.almacen import AlmacenModal
+
+        return AlmacenModal().todas()
+    if fuente == "local":
+        from .etiquetado.almacen import AlmacenSQLite
+
+        return AlmacenSQLite(ajustes().data / "etiquetas.db").todas()
+    return D.leer_jsonl(_P(fuente))
+
+
+@app.command("congelar")
+def congelar_cmd(
+    nombre: str = typer.Option("v0", help="Nombre del modelo congelado"),
+    ventanas: str = typer.Option(ORIGINALES, help="Ventanas de ENTRENAMIENTO"),
+    fuente: str = typer.Option("modal", help="modal | local | ruta .jsonl"),
+    corte: str = typer.Option("", help="Solo etiquetas creadas hasta este instante ISO (UTC); vacío = todas"),
+):
+    """Entrena el ensamble con las ventanas indicadas y lo guarda (modelo congelado para la prueba externa)."""
+    from .modelos import congelar as CG
+
+    m = CG.congelar(nombre, _etiquetas(fuente), [v.strip() for v in ventanas.split(",") if v.strip()], corte=corte or None)
+    con.print(f"[green]Modelo «{nombre}» congelado: {m['n_lotes']} lotes · clases {m['por_clase']} · T = {m['temperatura']:.2f} · "
+              f"F1 macro por bloques {m['cv_bloques_f1_macro']:.3f} · huella {m['huella_etiquetas']}")
+
+
+@app.command("prueba-externa")
+def prueba_externa_cmd(
+    nombre: str = typer.Option("v0"),
+    ventanas: str = typer.Option(NUEVAS, help="Ventanas de PRUEBA (no usadas para entrenar)"),
+    fuente: str = typer.Option("modal"),
+    ciclo: str = typer.Option("c1", help="Ciclo donde se guarda prueba_externa.json"),
+):
+    """Aplica el modelo congelado a las ventanas nuevas y mide contra las etiquetas humanas a ciegas."""
+    import json as _json
+
+    from .config import ajustes
+    from .modelos import congelar as CG
+
+    r = CG.prueba_externa(nombre, _etiquetas(fuente), [v.strip() for v in ventanas.split(",") if v.strip()])
+    g = r["global"]
+    con.print(f"[green]{r['n_etiquetas_prueba']} etiquetas · F1 macro {g['f1_macro']:.3f} · exactitud {g['exactitud']:.3f} · "
+              f"κ {g['kappa']:.2f} · trivial {g['trivial']:.3f}")
+    for v, m in r["por_ventana"].items():
+        con.print(f"  {v}: n={m['n']} F1 macro {m['f1_macro']:.3f} exactitud {m['exactitud']:.3f}")
+    if "control" in r:
+        con.print(f"  controles: {r['control']}")
+    destino = ajustes().runs / ciclo
+    destino.mkdir(parents=True, exist_ok=True)
+    (destino / "prueba_externa.json").write_text(_json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+@app.command("loro")
+def loro_cmd(
+    ciclo: str = typer.Option("c1"),
+    origen: str = typer.Option("c0"),
+    fuente: str = typer.Option("modal"),
+    ventanas: str = typer.Option(ORIGINALES + "," + NUEVAS),
+    normalizar: bool = typer.Option(False, help="Estandariza los rasgos por ventana (mediana/IQR de todos sus lotes)"),
+):
+    """Región fuera (leave-one-region-out): cada región se predice sin haberla visto."""
+    import json as _json
+
+    from .config import ajustes
+    from .modelos import datos as D
+    from .modelos import robustez as RB
+
+    et = [e for e in _etiquetas(fuente) if e.modo == "ciego"]
+    df = D.conjunto(origen, [v.strip() for v in ventanas.split(",") if v.strip()], et)
+    df = df[df["clase"].isin(D.CLASES_ENTRENO)].reset_index(drop=True)
+    clases = [c for c in D.CLASES_ENTRENO if c in set(df["clase"])]
+    cols = [c for c in D.columnas() if c in df.columns]
+    r = RB.loro(df, cols, clases, origen, normalizar=normalizar)
+    for t, m in r["modelos"].items():
+        con.print(f"[green]{t}: F1 macro medio por región {m['f1_macro_medio']:.3f} · agrupado {m['agrupado']['f1_macro']:.3f}")
+        for g, x in m["por_region"].items():
+            con.print(f"   {g}: n={x['n']} F1 {x['f1_macro']:.3f} exactitud {x['exactitud']:.3f} (trivial {x['trivial']:.3f})")
+    destino = ajustes().runs / ciclo
+    destino.mkdir(parents=True, exist_ok=True)
+    (destino / ("loro_norm.json" if normalizar else "loro.json")).write_text(_json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
 @app.command("validar-anidada")

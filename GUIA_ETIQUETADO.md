@@ -58,12 +58,14 @@ paréntesis) la hace el análisis después.
 5. Unos **10–15 s por objeto**. Si tardas más de 30 s, decide con certeza baja o salta.
 6. Trabaja en **bloques de 45 minutos** con pausa: después de eso la calidad cae.
 
-## Cada persona tiene su propio registro (cola independiente)
-- **Cada anotador etiqueta la muestra completa por su cuenta**, partiendo de cero y en el mismo orden. Lo que otra persona ya hizo **no** te lo quita de la cola.
-- Por eso se puede medir el **acuerdo entre personas** (κ de Cohen): son lecturas independientes del mismo lote. Si coincidimos, el criterio es sólido; si no, el modelo tiene un techo bajo.
-- En el panel, **«Tu avance»** es solo lo tuyo. **«Equipo»** suma las lecturas de todos: ver «409 / 550» ahí no significa que tú hayas hecho 409.
+## Cómo se reparte el trabajo (cola «doble»)
+- **Cada lote lo leen dos personas distintas, de forma independiente**, y un **núcleo común** de ~40 lotes por zona lo leen las tres. Así se reparte el esfuerzo y a la vez se mide el
+  **acuerdo entre personas** (κ de Cohen) en todas las zonas, no solo en unos pocos lotes.
+- **Las zonas nuevas van primero** (Nariño, Cauca y dos controles). Cualquier tramo inicial de la cola es una muestra equilibrada, así que **se puede parar en cualquier momento**.
+- El panel muestra **«Tu avance»** (tus lecturas) y el **avance del equipo** (lecturas hechas / necesarias). Ver un número grande en «Equipo» no significa que tú lo hayas hecho.
 - **Usa SIEMPRE el mismo nombre y que sea distinto al de los demás.** Si dos personas usan el mismo nombre, sus lecturas se mezclan y se pierde la independencia.
-- No comentes tus decisiones con nadie hasta terminar: un acuerdo copiado no mide nada.
+- **No comentes tus decisiones con nadie hasta terminar:** un acuerdo copiado no mide nada. Y no cambies de criterio a mitad: si dudas, pulsa **B** (certeza baja).
+- **No uses la pestaña Patrones mientras etiquetas**: muestra referencias y contaminaría tu lectura a ciegas.
 
 ## Meta (cambió el 30-nov)
 Ya no hace falta etiquetar los 550. El análisis automático de textura propone la clase de cada lote y **tu

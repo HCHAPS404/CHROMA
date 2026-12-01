@@ -76,6 +76,78 @@ def test_kappa_por_parejas_con_tres_personas(entorno):
     p = rutas.progreso()
     pj = {(x.a, x.b): x for x in p.parejas}
     assert len(pj) == 3 and pj[("ana", "beto")].acuerdo == 1.0 and pj[("ana", "carla")].acuerdo == 0.0
-    assert p.pares_kappa == 30 and p.cola in ("independiente", "unica")
+    assert p.pares_kappa == 30 and p.cola in ("independiente", "unica", "doble")
     assert p.por_anotador == {"ana": 10, "beto": 10, "carla": 10}
     assert p.por_anotador_ventana["ana"] == {"v": 10}
+
+
+# ---------------------------------------------------------------------------------------------- cola «doble»
+@pytest.fixture
+def entorno_doble(monkeypatch):
+    muestra = tuple({"ventana": "v", "ciclo": "c0", "objeto_id": i, "bbox": [0, 0, 1, 1], "area_ha": 1.0, "doble": False,
+                     "prioridad": i / 20, "fase": 0, "nucleo": i < 2, "lectores": 3 if i < 2 else 2} for i in range(20))
+    alm = AlmacenFalso()
+    monkeypatch.setattr(rutas, "almacen", lambda: alm)
+    monkeypatch.setattr(rutas, "_muestra", lambda: muestra)
+    monkeypatch.setattr(rutas, "_reservas", {})
+    monkeypatch.setattr(rutas, "COLA", "doble")
+    return alm
+
+
+def test_doble_cada_lote_necesita_dos_lecturas_y_el_nucleo_tres(entorno_doble):
+    _etiquetar(entorno_doble, "Ana", range(6))
+    _etiquetar(entorno_doble, "Beto", range(6))
+    carla = [x.objeto_id for x in rutas.siguientes(anotador="Carla", n=50)]
+    assert carla[:2] == [0, 1]                      # el núcleo (3 lecturas) aún le falta a Carla
+    assert not set(range(2, 6)) & set(carla)         # los demás ya tienen sus 2 lecturas: no se vuelven a servir
+    assert 6 in carla
+    _etiquetar(entorno_doble, "Carla", [0, 1])
+    # con el núcleo completo (3 lecturas) y los lotes 2-5 con 2, el cuarto anotador solo recibe lo que aún necesita lecturas
+    dani = [x.objeto_id for x in rutas.siguientes(anotador="Dani", n=50)]
+    assert not ({0, 1} | set(range(2, 6))) & set(dani) and dani[0] == 6
+
+
+def test_doble_no_entrega_de_mas_a_la_vez(entorno_doble):
+    a = {x.objeto_id for x in rutas.siguientes(anotador="Ana", n=6)}
+    b = {x.objeto_id for x in rutas.siguientes(anotador="Beto", n=6)}
+    c = {x.objeto_id for x in rutas.siguientes(anotador="Carla", n=6)}
+    # lotes de 2 lecturas: ya entregados a Ana y a Beto, Carla no los recibe; los del núcleo (3 lecturas) sí
+    assert (a & b) - {0, 1} == a - {0, 1}
+    assert not (c - {0, 1}) & (a & b)
+    assert {0, 1} <= c
+
+
+def test_la_reserva_vence_y_se_libera_al_guardar(entorno_doble, monkeypatch):
+    rutas.siguientes(anotador="Ana", n=4)
+    assert rutas._reservas[("v", 2)]["ana"] > 0
+    _etiquetar(entorno_doble, "Ana", [2])
+    rutas.guardar(Etiqueta(ventana="v", objeto_id=3, anotador="Ana", clase="pasto", segundos=5))
+    assert "ana" not in rutas._reservas.get(("v", 3), {})
+
+
+def test_progreso_cuenta_lecturas_necesarias(entorno_doble):
+    _etiquetar(entorno_doble, "Ana", range(4))
+    _etiquetar(entorno_doble, "Beto", range(2))
+    p = rutas.progreso()
+    assert p.cola == "doble" and p.lecturas_necesarias == 2 * 3 + 18 * 2
+    assert p.lecturas_hechas == 6 and p.lotes_completos == 0          # los 2 del núcleo aún no tienen sus 3 lecturas
+    assert p.por_ventana["v"]["necesarias"] == p.lecturas_necesarias
+
+
+def test_las_zonas_nuevas_se_sirven_primero(tmp_path, monkeypatch):
+    import json
+
+    from coca.etiquetado import muestra as mu
+
+    for v, fase in (("vieja", 1), ("nueva", 0)):
+        d = tmp_path / "c0" / v
+        d.mkdir(parents=True)
+        (d / "muestra.json").write_text(json.dumps({"objetos": [{"ventana": v, "objeto_id": 1, "prioridad": 0.0, "fase": fase},
+                                                                {"ventana": v, "objeto_id": 2, "prioridad": 0.5, "fase": fase}]}))
+
+    class Aj:
+        runs = tmp_path
+
+    monkeypatch.setattr(mu, "ajustes", lambda: Aj())
+    orden = [(o["ventana"], o["objeto_id"]) for o in mu.cargar_todas("c0")]
+    assert orden[:2] == [("nueva", 1), ("nueva", 2)] and orden[2:] == [("vieja", 1), ("vieja", 2)]
