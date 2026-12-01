@@ -55,7 +55,12 @@ def _meta():
 def _geometrias(ventana: str):
     import geopandas as gpd
 
-    return gpd.read_file(ajustes().runs / CICLO / ventana / "vectores" / "objetos.geojson").set_index("id")
+    # Las ventanas del estudio viven en el ciclo base; las de consulta (coca analizar) en «adhoc».
+    for ciclo in (CICLO, "adhoc"):
+        ruta = ajustes().runs / ciclo / ventana / "vectores" / "objetos.geojson"
+        if ruta.exists():
+            return gpd.read_file(ruta).set_index("id")
+    raise HTTPException(status_code=404, detail="Geometrías de la ventana no disponibles")
 
 
 @router.get("/api/crops/{ventana}/{objeto_id}.jpg")
