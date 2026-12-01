@@ -151,3 +151,27 @@ def test_las_zonas_nuevas_se_sirven_primero(tmp_path, monkeypatch):
     monkeypatch.setattr(mu, "ajustes", lambda: Aj())
     orden = [(o["ventana"], o["objeto_id"]) for o in mu.cargar_todas("c0")]
     assert orden[:2] == [("nueva", 1), ("nueva", 2)] and orden[2:] == [("vieja", 1), ("vieja", 2)]
+
+
+def test_almacen_modal_lee_el_dict_una_sola_vez():
+    """La cola y el progreso se piden constantemente: no pueden releer el Dict remoto en cada petición."""
+    import threading
+
+    from coca.etiquetado.almacen import AlmacenModal, Etiqueta
+
+    class DictFalso(dict):
+        lecturas = 0
+
+        def items(self):
+            DictFalso.lecturas += 1
+            return super().items()
+
+    a = AlmacenModal.__new__(AlmacenModal)
+    a.d, a._candado, a._cache, a._cargada = DictFalso(), threading.Lock(), None, 0.0
+    e = Etiqueta(ventana="v", objeto_id=1, anotador="ana", clase="mixto")
+    a.guardar(e)
+    for _ in range(5):
+        assert len(a.todas()) == 1
+    assert DictFalso.lecturas == 1
+    a.borrar(e.clave)
+    assert a.todas() == [] and e.clave not in a.d

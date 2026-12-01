@@ -5,8 +5,7 @@ import pathlib
 import sys
 
 import numpy as np
-import pandas as pd
-from sklearn.metrics import average_precision_score, cohen_kappa_score, roc_auc_score
+from sklearn.metrics import average_precision_score, roc_auc_score
 
 from coca.config import ajustes
 from coca.modelos import clasificar as cl

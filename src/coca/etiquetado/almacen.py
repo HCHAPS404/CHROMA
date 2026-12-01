@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
@@ -67,19 +68,41 @@ class AlmacenSQLite:
 class AlmacenModal:
     """Diccionario persistente con nombre de Modal: sobrevive a reinicios del contenedor."""
 
+    # Leer todo el Dict en cada petición (cola, progreso) cuesta una ronda de red por entrada: con ~1.400 etiquetas
+    # tardaba más de un minuto. El servidor corre con un solo contenedor, así que una caché con escritura inmediata
+    # es coherente; se refresca por completo cada REFRESCO_S (6 h) por si algo escribió desde fuera.
+    REFRESCO_S = 6 * 3600.0
+
     def __init__(self, nombre: str = "pdi-coca-etiquetas"):
         import modal
 
         self.d = modal.Dict.from_name(nombre, create_if_missing=True)
+        self._candado = threading.Lock()
+        self._cache: dict[str, Etiqueta] | None = None
+        self._cargada = 0.0
+
+    def _cargar(self) -> dict[str, Etiqueta]:
+        ahora = time.monotonic()
+        if self._cache is None or ahora - self._cargada > self.REFRESCO_S:
+            self._cache = {k: Etiqueta.model_validate_json(v) for k, v in self.d.items()}
+            self._cargada = ahora
+        return self._cache
 
     def guardar(self, e: Etiqueta) -> None:
-        self.d[e.clave] = e.model_dump_json()
+        with self._candado:
+            cache = self._cargar()
+            self.d[e.clave] = e.model_dump_json()
+            cache[e.clave] = e
 
     def borrar(self, clave: str) -> None:
-        self.d.pop(clave, None)
+        with self._candado:
+            cache = self._cargar()
+            self.d.pop(clave, None)
+            cache.pop(clave, None)
 
     def todas(self) -> list[Etiqueta]:
-        return [Etiqueta.model_validate_json(v) for _, v in self.d.items()]
+        with self._candado:
+            return list(self._cargar().values())
 
 
 def exportar_jsonl(almacen: Almacen, ruta: Path) -> int:
