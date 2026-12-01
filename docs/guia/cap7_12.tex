@@ -1,25 +1,25 @@
 % ================================================================== 7
 \section{Lo mejor y lo que no salió}\label{sec:mejor}
 
-Cada punto se verificó con el archivo que se cita antes de clasificarlo. Dos de los candidatos a «lo mejor» resultaron más débiles de lo que se decía y se anotan con su corrección.
+Cada punto se verificó con el archivo que se cita antes de clasificarlo, y cada uno lleva su reserva. Con la corrida anterior dos de los candidatos a «lo mejor» (la tarea binaria y la plantilla) resultaban más débiles de lo que se decía; con la referencia actual la tarea binaria se sostiene en las cinco regiones y la plantilla mantiene su excepción en el control C.
 
 \subsection{Lo que sí funcionó}
 \begin{enumerate}[leftmargin=1.6em]
 \item \textbf{El orden de la lista: precisión entre los primeros lotes.}\\
-\emph{Cifras:} en la prueba externa, 0,80 en los 10 primeros, 0,56 en los 25, 0,60 en los 50 y 0,54 en los 100, frente a una base de 0,345 (\texttt{prueba\_externa.precision\_top}). La mejora va de 1,6 a 2,3 veces en todos los cortes.\\
+\emph{Cifras:} en la prueba externa, 0,90 en los 10 primeros, 0,64 en los 25, 0,58 en los 50 y 0,51 en los 100, frente a una base de 0,312 (\texttt{prueba\_externa.precision\_top}). La mejora va de 1,6 a 2,9 veces en todos los cortes.\\
 \emph{Por qué funciona:} ordenar es más fácil que clasificar. Para que un lote quede arriba basta con que su puntaje de textura fina sea alto; no hace falta acertar la frontera entre cuatro clases que ni las personas trazan igual. El error se concentra en los lotes de puntaje intermedio, que no están en la cabeza de la lista.\\
-\emph{Reserva:} con $k = 10$ son 8 lotes de 10; la cifra estable es la de $k = 50$ o $k = 100$ (≈ 1,6 a 1,7 veces la base).
+\emph{Reserva:} con $k = 10$ son 9 lotes de 10; la cifra estable es la de $k = 50$ o $k = 100$ (≈ 1,6 a 1,9 veces la base).
 
-\item \textbf{La textura fina como problema de dos clases se transfiere a regiones nuevas, en tres de cinco.}\\
-\emph{Cifras:} AUC con región fuera de 0,825 en Cauca, 0,792 en Nariño y 0,774 en los controles; media 0,726 (\texttt{binaria.auc\_por\_region}, regresión logística).\\
-\emph{Por qué funciona:} la tarea binaria elimina las confusiones entre las otras tres clases, y los rasgos que la sostienen (variación de brillo, densidad de bordes, contraste) describen una propiedad física de la imagen, el grano, que no depende de la región.\\
-\emph{Reserva:} en Catatumbo (0,598) y Putumayo (0,639) el orden es apenas mejor que el azar.
+\item \textbf{La textura fina como problema de dos clases se transfiere a regiones nuevas, en las cinco.}\\
+\emph{Cifras:} AUC con región fuera de 0,854 en Putumayo, 0,839 en Nariño, 0,838 en Cauca, 0,787 en los controles y 0,715 en Catatumbo; media 0,807 (\texttt{binaria.auc\_por\_region}, regresión logística).\\
+\emph{Por qué funciona:} la tarea binaria elimina las confusiones entre las otras tres clases, y los rasgos que la sostienen (densidad de bordes, variación de brillo, manchas oscuras, microtextura LBP) describen una propiedad física de la imagen, el grano, que no depende de la región.\\
+\emph{Reserva:} Catatumbo (0,715) es la región más difícil y Putumayo solo tiene 62 lotes. La media subió frente a la corrida anterior (0,726) porque la referencia es más limpia (los lotes discordantes quedan «incierto» y se excluyen), con los mismos 112 rasgos; no es una mejora del método.
 
 \item \textbf{La densidad de copas de la plantilla tiene señal propia.}\\
-\emph{Cifras:} las copas por hectárea con radio de 2 px (\texttt{pl\_dens\_ha\_r20}) dan, sin ningún modelo, un AUC medio entre ventanas de 0,678; con radio de 1,5 px, 0,656 (\arch{runs/c1/plantilla.json}, \texttt{auc\_univariado}).\\
+\emph{Cifras:} las copas por hectárea con radio de 2 px (\texttt{pl\_dens\_ha\_r20}) dan, sin ningún modelo, un AUC medio entre ventanas de 0,739; con radio de 1,5 px, 0,725 (\arch{runs/c1/plantilla.json}, \texttt{auc\_univariado}).\\
 \emph{Por qué funciona:} la correlación normalizada con un «sombrero mexicano» cuenta máximos locales del tamaño de un arbusto; un lote de grano fino tiene muchos por hectárea y un potrero liso, pocos (figura \ref{fig:plantilla}). Es un único número, interpretable y de un tema del curso.\\
-\emph{Corrección:} el panel dice «igual signo en las 8 ventanas». Al recalcular el AUC por ventana para esta guía (\arch{runs/c0/patrones/plantilla.parquet} con las etiquetas de \arch{etiquetas/ultimo.jsonl}; el promedio de los ocho valores reproduce el 0,678 del archivo) el signo es el mismo en \textbf{siete de ocho}: 0,56; 0,60; 0,66; 0,80; 0,75; 0,74; 0,83 y, en el control C, 0,48 (por debajo de 0,5). Lo correcto es decir «en siete de las ocho ventanas».\\
-\emph{Reserva:} añadida al modelo, la mejora es marginal en la tarea binaria (AUC 0,683 → 0,704) y en cuatro clases no mejora (XGBoost 0,395 → 0,370).
+\emph{Por ventana:} recalculando el AUC en cada ventana (\arch{runs/c0/patrones/plantilla.parquet} con las etiquetas de \arch{etiquetas/ultimo.jsonl}; el promedio reproduce el valor del archivo) el signo es el mismo en \textbf{siete de ocho}: queda sobre 0,5 en siete, con máximo en Putumayo A (0,89), y por debajo en el control C (0,48). El panel ya lo dice así («bajo 0,5 en Control C»); lo correcto es decir «en siete de las ocho ventanas».\\
+\emph{Reserva:} añadida al modelo, la mejora es marginal en la tarea binaria (AUC 0,768 → 0,779) y en cuatro clases queda dentro del ruido (XGBoost 0,417 → 0,420).
 
 \item \textbf{El pipeline reproducible de 22 etapas.}\\
 \emph{Cifras:} corrió completo en las ocho ventanas (22 etapas en cada \arch{manifest.json}) y en cuatro zonas de demostración; 3.559 lotes; registro con error medio de 0,034 px en Catatumbo A; una zona de 2 km se analiza de extremo a extremo en 89 a 102 s (\arch{resumen_analisis.json}); 52 pruebas automáticas recolectadas por \texttt{pytest}.\\
@@ -32,15 +32,15 @@ Cada punto se verificó con el archivo que se cita antes de clasificarlo. Dos de
 \subsection{Lo que no salió}
 \begin{enumerate}[leftmargin=1.6em]
 \item \textbf{Cuatro clases frente a la referencia trivial, ventana por ventana.}\\
-\emph{Cifras:} en la prueba externa la exactitud queda por debajo de la trivial en tres de cuatro ventanas (Nariño 0,530 frente a 0,535; Cauca 0,534 frente a 0,545; control B 0,732 frente a 0,756) y solo la supera en el control C (0,381 frente a 0,322). El F1 macro cae de 0,565 en ajuste a 0,422 en prueba.\\
-\emph{Por qué:} (1) las clases están desbalanceadas y una sola («copas») ocupa más de la mitad de la prueba, así que la trivial es alta; (2) la frontera copas/textura fina es un continuo y concentra 200 de los 310 errores (119 + 81); (3) el modelo se entrenó con 445 lotes de tres regiones y cada región tiene su propia mezcla de clases; (4) la referencia tiene ruido de lectura.
+\emph{Cifras:} en la prueba externa la exactitud supera a la trivial solo en dos de cuatro ventanas (Nariño A 0,556 frente a 0,478; control C 0,415 frente a 0,358) y queda por debajo en las otras dos (Cauca 0,537 frente a 0,566; control B 0,740 frente a 0,765). El F1 macro cae de 0,565 en ajuste a 0,432 en prueba.\\
+\emph{Por qué:} (1) las clases están desbalanceadas y una sola («copas») ocupa más de la mitad de la prueba, así que la trivial es alta; (2) la frontera copas/textura fina es un continuo y concentra 182 de los 275 errores (114 + 68); (3) el modelo se entrenó con 445 lotes de tres regiones y cada región tiene su propia mezcla de clases; (4) la referencia tiene ruido de lectura.
 
 \item \textbf{El acuerdo entre personas.}\\
-\emph{Cifras:} κ = 0,35 en conjunto y 0,28 a 0,38 por pareja; acuerdo observado de 55\,\% (tabla \ref{tab:kappa}). El objetivo de la guía de etiquetado era κ ≥ 0,6.\\
+\emph{Cifras:} κ = 0,37 en conjunto y 0,27 a 0,39 por pareja; acuerdo observado de 55\,\% (tabla \ref{tab:kappa}). El objetivo de la guía de etiquetado era κ ≥ 0,6.\\
 \emph{Por qué:} las cuatro clases son puntos de un continuo de textura; la imagen de Esri tiene fecha desconocida y calidad desigual; se leía rápido (10 a 15 s por lote); y no hubo sesión de calibración entre las tres personas ni arbitraje (0 arbitrajes). Es el límite más importante del proyecto: fija el techo de todo lo demás.
 
 \item \textbf{La fenología (35 rasgos de la serie temporal).}\\
-\emph{Cifras:} con región fuera y cuatro ventanas, el bosque aleatorio baja de 0,364 a 0,316 al añadirla, y XGBoost de 0,390 a 0,373; sola da 0,162 y 0,199 (\arch{runs/c1/loro_familias_4v.json}).\\
+\emph{Cifras:} con región fuera y cuatro ventanas, el bosque aleatorio baja de 0,364 a 0,316 al añadirla, y XGBoost de 0,390 a 0,373; sola da 0,162 y 0,199 (\arch{runs/c1/loro_familias_4v.json}; corrida anterior, no recalculada).\\
 \emph{Por qué:} la coca se cosecha cada 40 a 70 días y los compuestos son bimestrales (≈ 60 días): el muestreo temporal no resuelve ese ciclo. Es el teorema de muestreo otra vez, ahora en el tiempo. Además, 35 rasgos ruidosos con pocas etiquetas diluyen la señal.
 
 \item \textbf{Los embeddings ResNet-50 de la imagen de 0,6 m.}\\
@@ -50,22 +50,22 @@ Cada punto se verificó con el archivo que se cita antes de clasificarlo. Dos de
 \item \textbf{La normalización de rasgos por ventana.}\\
 \emph{Cifras:} con normalización (mediana e intervalo intercuartílico de cada ventana) el bosque aleatorio da 0,358 y XGBoost 0,314 (\arch{runs/c1/loro_norm.json}, 705 lotes); el panel indica que sin normalizar daban 0,400 y 0,387.\\
 \emph{Por qué:} normalizar por ventana borra las diferencias absolutas entre ventanas, y parte de esas diferencias era señal (una ventana con mucha textura fina queda «centrada» igual que una sin ella).\\
-\emph{Aviso:} los valores «sin normalizar» de esa comparación (0,400 y 0,387) no coinciden con el \arch{loro.json} actual (0,375 y 0,395, con 1.159 lotes): la comparación se hizo en una corrida anterior con 705 lotes cuyo archivo base ya no está. La dirección del efecto sí se sostiene.
+\emph{Aviso:} los valores «sin normalizar» de esa comparación (0,400 y 0,387) no coinciden con el \arch{loro.json} actual (0,380 y 0,417, con 943 lotes): la comparación se hizo en una corrida anterior con 705 lotes cuyo archivo base ya no está. La dirección del efecto sí se sostiene.
 
 \item \textbf{El detector externo AmazonCRIME.}\\
-\emph{Cifras:} en sus propios datos, exactitud 0,832 y F1 macro 0,814 (3.000 recortes, validación cruzada); contra nuestras etiquetas de textura fina, AUC agrupado de 0,554, y por ventana entre 0,36 y 0,56 (\arch{runs/c1/amazoncrime.json}). Marca como «cultivos ilícitos» el 99,8\,\% de los lotes de Catatumbo B y el 0\,\% de los de Nariño A.\\
+\emph{Cifras:} en sus propios datos, exactitud 0,832 y F1 macro 0,814 (3.000 recortes, validación cruzada); contra nuestras etiquetas de textura fina, AUC agrupado de 0,554, y por ventana entre 0,36 y 0,56 (\arch{runs/c1/amazoncrime.json}; el AUC por ventana es de la corrida anterior). Marca como «cultivos ilícitos» el 99,8\,\% de los lotes de Catatumbo B y el 0\,\% de los de Nariño A.\\
 \emph{Por qué:} mide otra cosa. Su clase es un recorte de 2,5 km de paisaje con «cultivos ilícitos» (no coca demostrada), su reflectancia es L1C y la nuestra L2A, y nuestra etiqueta es la textura de un lote de una hectárea. Responde a la región, no al lote.
 
 \item \textbf{Las bandas SWIR y \emph{red-edge}.}\\
-\emph{Cifras:} 0,395 → 0,382 a 0,403, con ocho ventanas (cifra de \texttt{alternativas}; sin archivo de resultados aparte, script \arch{scripts/loro_swir.py}).\\
+\emph{Cifras:} 0,395 → 0,382 a 0,403, con ocho ventanas y la referencia anterior (corrida anterior; cifra de \texttt{alternativas}; sin archivo de resultados aparte, script \arch{scripts/loro_swir.py}).\\
 \emph{Por qué:} la pista venía de una clasificación por píxel con polígonos de coca; aquí la clase es una textura visual y, a 10 o 20 m, el espectro medio de un lote no la distingue.
 
 \item \textbf{El índice heurístico inicial.}\\
-\emph{Cifras:} en el entrenamiento anterior (cuatro ventanas, 452 lotes; \arch{runs/c1/modelos/anidada.json}) su exactitud fue 0,381 frente a 0,398 de la trivial ($p = 0{,}79$). En las ventanas nuevas marca más candidatos en el control B (33) que en Nariño (8) o Cauca (9) (tabla \ref{tab:manifiestos}).\\
+\emph{Cifras:} con la referencia actual (943 lotes de las ocho ventanas; \texttt{anidada.heuristico} en \arch{runs/c1/modelos/anidada.json}) su exactitud es 0,506 frente a 0,505 de la trivial ($p = 0{,}49$): no la supera. (En la corrida anterior, con cuatro ventanas y 452 lotes, 0,381 frente a 0,398.) En las ventanas nuevas marca más candidatos en el control B (33) que en Nariño (8) o Cauca (9) (tabla \ref{tab:manifiestos}).\\
 \emph{Por qué:} sus reglas (lote pequeño, irregular, junto al bosque, recién abierto) describen el frente de deforestación del Catatumbo, donde se diseñó. En paisajes andinos con otra historia de uso no discriminan. Se conserva como línea de base y porque definió los estratos de la muestra.
 \end{enumerate}
 
-\textbf{La frase que resume el contraste:} el sistema no clasifica bien cuatro texturas en una región nueva, pero sí ordena los lotes de modo que los primeros de la lista tienen textura fina entre 1,6 y 2,3 veces más a menudo que al azar.
+\textbf{La frase que resume el contraste:} el sistema no clasifica bien cuatro texturas en una región nueva, pero sí ordena los lotes de modo que los primeros de la lista tienen textura fina entre 1,6 y 2,9 veces más a menudo que al azar.
 
 % ================================================================== 8
 \section{Alternativas probadas}\label{sec:alternativas}
@@ -78,20 +78,20 @@ La tabla \ref{tab:alternativas} reproduce la lista \texttt{alternativas} del pan
 \toprule Alternativa & Resultado (texto del panel) & Veredicto & Qué enseña\\\midrule\endfirsthead
 \toprule Alternativa & Resultado (texto del panel) & Veredicto & Qué enseña\\\midrule\endhead
 \bottomrule\endfoot
-Bosque aleatorio & F1 0,38 (8 ventanas) & base & Referencia. 200 árboles, clases balanceadas, rasgos por lote.\\
-XGBoost & F1 0,40 (8 ventanas) & base & Igual que el anterior dentro del ruido: el límite no es el algoritmo.\\
-Ensamble RF + XGBoost + MLP & F1 0,36–0,41 según la corrida & base & Promediar modelos no supera al mejor individual. Es el modelo congelado v0.\\
-Regresión logística regularizada & AUC binario 0,72 (el mejor); 4 clases F1 0,35 & mejor en binario & Con pocas etiquetas y cambio de región, el modelo más simple es el que mejor ordena.\\
-15 rasgos estables entre regiones + lineal & AUC binario 0,70 & casi igual con 10 veces menos rasgos & La señal transferible cabe en unos pocos rasgos de grano; el resto es específico de cada región.\\
-Correspondencia con plantilla de copas & Densidad de copas por hectárea: AUC 0,68 por sí sola, igual signo en las 8 ventanas; añadida al modelo, AUC binario 0,68 → 0,70 & señal propia, mejora marginal & Un rasgo clásico e interpretable casi iguala al modelo completo. (Corrección de esta guía: el signo coincide en 7 de 8 ventanas.)\\
-Fenología (35 rasgos) & RF 0,364 → 0,316 al añadirla (4 ventanas) & descartada & Con compuestos bimestrales no se resuelve un ciclo de cosecha de 40 a 70 días.\\
-SWIR (B12, B11) y \emph{red-edge} & 0,395 → 0,382–0,403 (8 ventanas) & sin efecto & Lo que sirve para clasificar píxeles con polígonos de coca no sirve para una textura visual por lote.\\
-Embeddings ResNet-50 (ImageNet) & F1 0,25 frente a 0,39 de XGBoost (4 ventanas) & descartada & Una red preentrenada en otro dominio no reemplaza a los descriptores diseñados cuando hay pocas etiquetas.\\
-Normalización por ventana & RF 0,400 → 0,358; XGBoost 0,387 → 0,314 & empeora & Quitar las diferencias entre ventanas quita también señal.\\
+Bosque aleatorio & F1 macro medio por región 0,380 (región fuera, 943 lotes) & base & Referencia. 200 árboles, clases balanceadas, rasgos por lote.\\
+XGBoost & F1 macro medio por región 0,417 (región fuera, 943 lotes) & base & Algo mejor que el anterior, pero dentro del ruido (±0,05): el límite no es el algoritmo.\\
+Ensamble RF + XGBoost + MLP & F1 macro medio por región 0,402 (región fuera, 943 lotes) & base & Promediar modelos no supera al mejor individual. Es el modelo congelado v0.\\
+Regresión logística regularizada & AUC binario 0,81 (el más alto; XGBoost 0,78); en cuatro clases rinde menos que los árboles & mejor en binario & Con pocas etiquetas y cambio de región, el modelo más simple es el que mejor ordena.\\
+15 rasgos estables entre regiones + lineal & AUC binario 0,77 con 15 rasgos & casi igual con 10 veces menos rasgos & La señal transferible cabe en unos pocos rasgos de grano; el resto es específico de cada región.\\
+Correspondencia con plantilla de copas & Densidad de copas por hectárea: AUC medio 0,74 por sí sola (bajo 0,5 en Control C); añadida al modelo, AUC binario 0,77 → 0,78 y cuatro clases (XGBoost) 0,417 → 0,420 & señal propia, mejora marginal & Un rasgo clásico e interpretable se acerca al modelo completo (0,74 frente a 0,81).\\
+Fenología (35 rasgos) & RF 0,364 → 0,316 al añadirla (4 ventanas) & descartada & Con compuestos bimestrales no se resuelve un ciclo de cosecha de 40 a 70 días. (Corrida anterior.)\\
+SWIR (B12, B11) y \emph{red-edge} & 0,395 → 0,382–0,403 (8 ventanas, referencia anterior) & sin efecto & Lo que sirve para clasificar píxeles con polígonos de coca no sirve para una textura visual por lote.\\
+Embeddings ResNet-50 (ImageNet) & F1 0,25 frente a 0,39 de XGBoost (4 ventanas) & descartada & Una red preentrenada en otro dominio no reemplaza a los descriptores diseñados cuando hay pocas etiquetas. (Corrida anterior.)\\
+Normalización por ventana & RF 0,400 → 0,358; XGBoost 0,387 → 0,314 (corrida con 705 lotes) & empeora & Quitar las diferencias entre ventanas quita también señal.\\
 AmazonCRIME & F1 0,81 en sus datos; AUC 0,55 contra nuestras etiquetas & no coincide & Un resultado alto en un conjunto ajeno no dice nada sobre otra tarea: hay que mirar qué mide la etiqueta.\\
 \end{longtable}}
 
-\textbf{Qué decir si preguntan «¿por qué no probaron X?»}: se probaron tres modelos, un modelo lineal, selección de rasgos estables, un rasgo nuevo de correlación con plantilla, una familia temporal, bandas adicionales, una red profunda preentrenada, una normalización y un conjunto de datos externo. Ninguno movió el resultado de cuatro clases más allá del ruido. La conclusión es que el límite no está en el modelo, sino en la referencia (κ = 0,35) y en la cantidad y variedad de regiones etiquetadas.
+\textbf{Qué decir si preguntan «¿por qué no probaron X?»}: se probaron tres modelos, un modelo lineal, selección de rasgos estables, un rasgo nuevo de correlación con plantilla, una familia temporal, bandas adicionales, una red profunda preentrenada, una normalización y un conjunto de datos externo. Ninguno movió el resultado de cuatro clases más allá del ruido. La conclusión es que el límite no está en el modelo, sino en la referencia (κ = 0,37) y en la cantidad y variedad de regiones etiquetadas.
 
 % ================================================================== 9
 \section{La aplicación}\label{sec:app}
@@ -107,7 +107,7 @@ Etapas del procesamiento & Las etapas una por una, con imagen de antes y despué
 Capas & Mapa con todas las capas (color verdadero, falso color, índices, capa 1, clasificación), leyendas y opacidad.\\
 Zonas de interés & Mapa de calor, polígonos candidatos, núcleos y ficha por lote.\\
 Predios & Catastro IGAC por tamaño o señal, con la cobertura catastral de la ventana (100\,\% en Catatumbo A; 0\,\% en las cuatro ventanas nuevas).\\
-Modelos & Comparación de modelos del comando \texttt{entrenar}. \textbf{Ojo:} lee \texttt{runs/c1/modelos/resultado.json}, que corresponde al entrenamiento anterior con cuatro ventanas y se regenera hoy; sus cifras no se usan en esta guía.\\
+Modelos & Comparación de modelos del comando \texttt{entrenar}. \textbf{Ojo:} lee \texttt{runs/c1/modelos/resultado.json}, que se regeneró hoy (11:38) con la referencia actual; sus cifras no se usan en esta guía.\\
 Patrones de textura & Grupos no supervisados de textura, prototipos y lotes raros.\\
 Validación & El panel: (1) etiquetas y acuerdo entre personas; (2) prueba externa del modelo congelado, con controles y precisión entre los primeros lotes; (3) región fuera; (4) textura fina frente al resto; (5) alternativas probadas; (6) detalle de AmazonCRIME. Es la pestaña que respalda los capítulos \ref{sec:etiquetado} a \ref{sec:alternativas}.\\
 Etiquetado & La herramienta de lectura a ciegas (mapa doble, teclas 1 a 6, guía visual) y el modo de arbitraje.\\
@@ -185,11 +185,11 @@ Tres resultados del panel no salen de un subcomando sino de \emph{scripts}: \arc
 \subsection{Límites}
 \begin{enumerate}
 \item \textbf{Sin verdad de terreno.} Todas las métricas miden coincidencia con una lectura visual. Ninguna mide detección de coca.
-\item \textbf{Referencia ruidosa.} κ entre personas de 0,35, tres anotadores que son los propios autores, sin experto en fotointerpretación y sin arbitraje.
-\item \textbf{La clase no es específica.} La textura fina aparece en 17 a 21\,\% de los lotes de los controles según las personas, y el modelo añade un 17,4\,\% de falsas alarmas en ellos.
+\item \textbf{Referencia ruidosa.} κ entre personas de 0,37, tres anotadores que son los propios autores, sin experto en fotointerpretación y sin arbitraje.
+\item \textbf{La clase no es específica.} La textura fina aparece en 14 a 20\,\% de los lotes de los controles según las personas, y el modelo añade un 17,6\,\% de falsas alarmas en ellos.
 \item \textbf{Controles presuntos.} Falta confirmar en el censo que los tres municipios de control tienen 0 ha.
-\item \textbf{Pocas regiones y pocos lotes.} 445 lotes de entrenamiento y entre 105 y 414 lotes por región; diferencias de ±0,05 en F1 están dentro del ruido.
-\item \textbf{Prueba sobre lotes con consenso.} Los lotes en que las personas no coincidieron quedaron como «incierto» y fuera de la prueba.
+\item \textbf{Pocas regiones y pocos lotes.} 445 lotes de entrenamiento y entre 62 y 372 lotes con consenso por región; diferencias de ±0,05 en F1 están dentro del ruido.
+\item \textbf{Prueba sobre lotes con consenso.} Los lotes en que las personas no coincidieron quedaron como «incierto» y fuera de la prueba (465 de los 480 «incierto» son empates).
 \item \textbf{Imagen de alta resolución de fecha desconocida.} Puede no corresponder a 2024; solo llega hasta el nivel 18 (≈ 0,6 m).
 \item \textbf{Parámetros sin calibrar.} 79 de 110, incluidos los de la segmentación, que además no se pueden cambiar sin invalidar las etiquetas.
 \item \textbf{Circularidad parcial.} Las clases se definieron mirando la imagen de Esri y los rasgos que más pesan se miden en esa misma imagen.
@@ -201,7 +201,7 @@ Tres resultados del panel no salen de un subcomando sino de \emph{scripts}: \arc
 \item \textbf{Mejorar la referencia antes que el modelo:} sesión de calibración con ejemplos, arbitraje de los lotes discordantes del núcleo común y lectura por una persona experta. Subir κ es lo único que sube el techo.
 \item \textbf{Conseguir una referencia de coca:} polígonos o grilla de SIMCI, o visitas de campo. Sin eso no se puede medir detección.
 \item \textbf{Replantear el producto como ordenamiento binario} (textura fina o no) con un modelo lineal y pocos rasgos estables, que es donde hay señal transferible.
-\item \textbf{Más regiones antes que más lotes:} la curva de aprendizaje es plana dentro de las mismas regiones.
+\item \textbf{Más regiones antes que más lotes:} la curva de aprendizaje sube poco (AUC 0,751 → 0,783) y se aplana dentro de las mismas regiones.
 \item \textbf{Series temporales más densas} (compuestos mensuales o escenas individuales) si se quiere probar de nuevo la fenología frente a un ciclo de 40 a 70 días.
 \item \textbf{Calibrar la segmentación} contra linderos digitalizados a mano, y reetiquetar.
 \end{itemize}
@@ -245,15 +245,15 @@ Treinta preguntas probables con una respuesta corta. Las cifras son las de los c
 \qa{¿Cómo funciona Otsu y qué umbral usaron?}{Elige el umbral que maximiza la varianza entre clases del histograma. Sobre el NDVI se acota a [0,25; 0,50]: en siete de ocho ventanas Otsu dio más de 0,50 y se usó 0,50; en Putumayo A se usó el de Otsu, 0,298.}
 \qa{¿Por qué acotaron Otsu?}{Porque el paisaje es casi todo vegetación: el histograma no es «vegetación frente a suelo» y Otsu parte la vegetación en dos (0,68). El tope de 0,50 evita dejar cultivos fuera de la máscara. No está calibrado.}
 \qa{¿Cómo segmentan los lotes?}{Con una cuenca con marcadores sobre el gradiente multibanda, usando los bordes de Canny como divisorias, y después un grafo de adyacencia que fusiona regiones vecinas espectralmente parecidas (distancia menor que 0,12).}
-\qa{¿Validaron la segmentación?}{No contra linderos reales. Al etiquetar existe la opción «no es lote» para los errores, y 90 de 1.468 lotes quedaron así por consenso. Es un límite declarado.}
+\qa{¿Validaron la segmentación?}{No contra linderos reales. Al etiquetar existe la opción «no es lote» para los errores, y 65 de 1.488 lotes quedaron así por consenso. Es un límite declarado.}
 \end{enumerate}
 
 \subsection*{Rasgos}
 \begin{enumerate}[resume=banco,leftmargin=1.8em]
 \qa{¿Cuántos rasgos tiene cada lote y de qué tipo?}{176: espectrales (6), fenología (2), radar (2), forma (14), GLCM a 10 m (4), contexto (9), embedding AlphaEarth (64) y textura en alta resolución (75).}
 \qa{¿Qué es la GLCM?}{La matriz de coocurrencia: cuántas veces el nivel de gris $i$ aparece junto al $j$ a cierta distancia y dirección. De ella salen contraste, homogeneidad, energía y correlación.}
-\qa{¿Qué es la correspondencia con plantilla que usaron?}{La correlación normalizada entre la imagen de 0,6 m y un «sombrero mexicano» del tamaño de un arbusto. Los máximos por encima de 0,35 se cuentan como copas; las copas por hectárea, por sí solas, dan un AUC de 0,68 para textura fina.}
-\qa{¿Qué rasgos pesan más?}{Los de textura en la imagen de 0,6 m. En la tarea binaria los más estables entre regiones son la desviación del brillo, la densidad de bordes y el contraste. Solo con espectro, radar y fenología el F1 baja a 0,23.}
+\qa{¿Qué es la correspondencia con plantilla que usaron?}{La correlación normalizada entre la imagen de 0,6 m y un «sombrero mexicano» del tamaño de un arbusto. Los máximos por encima de 0,35 se cuentan como copas; las copas por hectárea, por sí solas, dan un AUC de 0,74 para textura fina (sobre 0,5 en siete de las ocho ventanas).}
+\qa{¿Qué rasgos pesan más?}{Los de textura en la imagen de 0,6 m. En la tarea binaria los más estables entre regiones son la densidad de bordes, las manchas oscuras por hectárea, la desviación del brillo y varios patrones LBP. Solo con espectro, radar y fenología el F1 baja a 0,23 (corrida anterior, cuatro ventanas).}
 \end{enumerate}
 
 \subsection*{Modelos}
@@ -266,15 +266,15 @@ Treinta preguntas probables con una respuesta corta. Las cifras son las de los c
 \subsection*{Validación}
 \begin{enumerate}[resume=banco,leftmargin=1.8em]
 \qa{¿Cómo evitan que el modelo se evalúe con datos que ya vio?}{De tres maneras: bloques espaciales de 1 km en la validación cruzada, región fuera, y un modelo congelado que se prueba en cuatro ventanas de otras regiones.}
-\qa{¿Cuál es el resultado principal?}{En las ventanas nuevas, F1 macro 0,422 (IC 95\,\%: 0,370 a 0,470), exactitud 0,566 frente a 0,529 de la trivial y κ 0,264. En ajuste el F1 macro era 0,565.}
-\qa{¿Eso es bueno o malo?}{Es modesto, y hay que decirlo. Dos referencias: la trivial (apenas se supera) y el acuerdo entre personas (κ 0,35), que es el techo. Como lista ordenada es más útil: 0,54 a 0,80 de precisión entre los primeros frente a 0,345.}
-\qa{¿Qué es κ y cuánto dio entre ustedes?}{κ = $(p_o - p_e)/(1 - p_e)$: el acuerdo descontando el que ocurriría por azar. Entre nosotros, 0,35 en 765 pares de lecturas; por pareja, de 0,28 a 0,38.}
+\qa{¿Cuál es el resultado principal?}{En las ventanas nuevas (661 lotes con consenso, 1.824 lecturas), F1 macro 0,432 (IC 95\,\%: 0,383 a 0,480), exactitud 0,584 frente a 0,561 de la trivial y κ 0,284. En ajuste el F1 macro era 0,565.}
+\qa{¿Eso es bueno o malo?}{Es modesto, y hay que decirlo. Dos referencias: la trivial (en el conjunto apenas se supera, y por ventana solo en 2 de 4: Nariño A y control C) y el acuerdo entre personas (κ 0,37), que es el techo. Como lista ordenada es más útil: 0,51 a 0,90 de precisión entre los primeros frente a 0,312.}
+\qa{¿Qué es κ y cuánto dio entre ustedes?}{κ = $(p_o - p_e)/(1 - p_e)$: el acuerdo descontando el que ocurriría por azar. Entre nosotros, 0,37 en 1.584 pares de lecturas; por pareja, de 0,27 a 0,39.}
 \end{enumerate}
 
 \subsection*{Ética y alcance}
 \begin{enumerate}[resume=banco,leftmargin=1.8em]
 \qa{¿Su sistema detecta coca?}{No. Clasifica texturas visuales. «Textura fina» es compatible con coca y también con otros cultivos, aparece en los municipios de control y no hay verdad de terreno. El producto es una lista de lotes para revisión por un experto.}
-\qa{¿Qué riesgos tiene un sistema así y cómo los manejan?}{El riesgo es que un candidato se lea como una acusación. Por eso la salida se llama «candidato a revisión», no se cruza con propietarios, se publican las falsas alarmas en los controles (17,4\,\%) y la imagen de Esri no se redistribuye.}
+\qa{¿Qué riesgos tiene un sistema así y cómo los manejan?}{El riesgo es que un candidato se lea como una acusación. Por eso la salida se llama «candidato a revisión», no se cruza con propietarios, se publican las falsas alarmas en los controles (17,6\,\%) y la imagen de Esri no se redistribuye.}
 \end{enumerate}
 
 % ================================================================== glosario
@@ -285,7 +285,7 @@ Treinta preguntas probables con una respuesta corta. Las cifras son las de los c
 \item[Ajuste / prueba] Datos con los que se entrena y se afina el modelo / datos que el modelo nunca vio y con los que se mide.
 \item[Aliasing] Plegamiento de las frecuencias superiores a la de Nyquist sobre las bajas al muestrear sin filtrar.
 \item[AUC] Área bajo la curva ROC: probabilidad de que un caso positivo reciba mayor puntaje que uno negativo. 0,5 es azar.
-\item[Brecha de generalización] Diferencia entre el desempeño en ajuste y en prueba (aquí, 0,565 − 0,422 = 0,143 en F1 macro).
+\item[Brecha de generalización] Diferencia entre el desempeño en ajuste y en prueba (aquí, 0,565 − 0,432 = 0,133 en F1 macro).
 \item[Cloud Score+] Producto de Google que da, por píxel de cada escena Sentinel-2, qué tan despejada está la observación.
 \item[Compuesto] Imagen formada con la mediana temporal de varias escenas, sin nubes.
 \item[Consenso] Clase única por lote obtenida de las lecturas: mayoría, y certeza alta en caso de empate.

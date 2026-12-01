@@ -74,8 +74,8 @@ Helmut Chaparro Sandoval · Diego Alejandro Molano Bayona · Daniel Andrés Lóp
 \vfill
 \begin{nota}
 \textbf{Documento de uso interno.} No es el artículo que se entrega. Contiene una imagen aérea de Esri que no se puede redistribuir.
-Las cifras se copiaron de los archivos de resultados leídos el 1 de diciembre de 2026 y cada tabla indica su archivo de origen;
-se muestran redondeadas a dos o tres decimales del valor guardado.
+Las cifras de resultados son las de la corrida del 1 de diciembre de 2026 a las 11:47 (2.908 lecturas), leídas de los archivos de resultados; cada tabla indica su archivo de origen
+y se muestran redondeadas a dos o tres decimales del valor guardado. Una versión anterior de esta guía usaba la «corrida anterior» (2.139 lecturas); las pocas cifras que no se recalcularon llevan la marca «(corrida anterior)».
 \end{nota}
 \end{titlepage}
 
@@ -89,7 +89,7 @@ se muestran redondeadas a dos o tres decimales del valor guardado.
 \item \textbf{Para responder sobre un número:} toda tabla dice de qué archivo sale. Si le preguntan por una cifra que no está aquí, la respuesta correcta es «no la tengo verificada».
 \item \textbf{Tres frases que no se deben decir:} «detectamos coca», «el modelo acierta el X\,\% de la coca» y «hectáreas de coca». Las clases son texturas visuales; «textura fina» es un patrón \emph{compatible} con coca y no existe verdad de terreno.
 \item \textbf{Nombres internos.} En el código las cuatro clases se llaman \texttt{bloque}, \texttt{pasto}, \texttt{mixto} y \texttt{coca}. Sus nombres reales son «ordenado y uniforme», «abierto liso», «copas grandes mezcladas» y «textura fina y apretada». En esta guía, «textura fina» siempre se refiere a la clase con identificador \texttt{coca}.
-\item \textbf{Documentos desactualizados.} \arch{ESTADO.md} habla de 21 etapas y de un umbral de «incierto» de 0,50, y \arch{README.md} reporta resultados de un entrenamiento anterior con cuatro ventanas (581 etiquetas, κ entre personas 0,45, 28 pruebas). Lo vigente es el código y \arch{runs/c1/panel_validacion.json}: 22 etapas más la de clasificación, umbral 0,40, ocho ventanas, 2.139 lecturas y κ 0,35.
+\item \textbf{Documentos desactualizados.} \arch{ESTADO.md} habla de 21 etapas y de un umbral de «incierto» de 0,50, y \arch{README.md} reporta resultados de un entrenamiento anterior con cuatro ventanas (581 etiquetas, κ entre personas 0,45, 28 pruebas). Lo vigente es el código y \arch{runs/c1/panel_validacion.json}: 22 etapas más la de clasificación, umbral 0,40, ocho ventanas, 2.908 lecturas y κ 0,37 (la corrida anterior, con 2.139 lecturas, daba κ 0,35).
 \end{itemize}
 
 % ------------------------------------------------------------------ resumen
@@ -100,24 +100,24 @@ se muestran redondeadas a dos o tres decimales del valor guardado.
 
 \textbf{Qué es.} CHROMA procesa ventanas de 5 × 5 km de Sentinel-2 y Sentinel-1 del año 2024 con 22 etapas de procesamiento digital de imágenes, divide la zona agropecuaria en lotes, mide en cada lote 176 rasgos (75 de ellos de textura en una imagen aérea de unos 0,6 m por píxel) y un clasificador le asigna a cada lote una de cuatro texturas visuales, con probabilidad calibrada y una clase «incierto».
 
-\textbf{Con qué se midió.} Tres personas leyeron lotes a ciegas (sin ver el modelo): 2.139 lecturas sobre 1.468 lotes de ocho ventanas. El modelo «v0» se entrenó solo con cuatro ventanas (445 lotes) y se probó en otras cuatro que nunca vio (714 lotes).
+\textbf{Con qué se midió.} Tres personas leyeron lotes a ciegas (sin ver el modelo): 2.908 lecturas sobre 1.488 lotes de ocho ventanas; 943 lotes tienen consenso en una de las cuatro clases (los discordantes quedan «incierto»). El modelo «v0» es el mismo de la corrida anterior: se entrenó solo con cuatro ventanas (445 lotes) y se probó en otras cuatro que nunca vio, ahora con 1.824 lecturas (661 lotes con consenso).
 
 \textbf{Qué salió.}
 \begin{itemize}
-\item En las ventanas nuevas el modelo congelado obtiene F1 macro 0,422 y exactitud 0,566; decir siempre la clase más frecuente da 0,529. Dentro de las ventanas de entrenamiento había dado 0,565: la brecha de generalización es 0,143.
-\item El acuerdo entre personas es κ = 0,35 (entre 0,28 y 0,38 según la pareja). El modelo coincide con el consenso humano con κ = 0,26. Ningún modelo puede acercarse a una referencia más de lo que las personas se acercan entre sí.
-\item Como lista priorizada funciona mejor: entre los 10 lotes de mayor puntaje de «textura fina» de las ventanas nuevas, 8 lo son según las personas (base: 34,5\,\%); entre los 100 primeros, 54.
-\item Como problema de dos clases (textura fina o no), con región fuera, el AUC medio es 0,73 y va de 0,60 (Catatumbo) a 0,82 (Cauca).
+\item En las ventanas nuevas el modelo congelado obtiene F1 macro 0,432 y exactitud 0,584; decir siempre la clase más frecuente da 0,561. Por ventana supera a esa referencia trivial en 2 de 4 (Nariño A y control C). Dentro de las ventanas de entrenamiento había dado 0,565: la brecha de generalización es 0,133.
+\item El acuerdo entre personas es κ = 0,37 (entre 0,27 y 0,39 según la pareja). El modelo coincide con el consenso humano con κ = 0,28. Ningún modelo puede acercarse a una referencia más de lo que las personas se acercan entre sí.
+\item Como lista priorizada funciona mejor: entre los 10 lotes de mayor puntaje de «textura fina» de las ventanas nuevas, 9 lo son según las personas (base: 31,2\,\%); entre los 100 primeros, 51.
+\item Como problema de dos clases (textura fina o no), con región fuera, el AUC medio es 0,81 y va de 0,71 (Catatumbo) a 0,85 (Putumayo). Subió frente a la corrida anterior (0,73) porque la referencia es más limpia, con los mismos rasgos.
 \item Fenología, bandas SWIR, embeddings ResNet-50, normalización por ventana y el detector externo AmazonCRIME se probaron y no mejoraron.
 \end{itemize}
 
 \begin{tcolorbox}[enhanced,colback=fondo,colframe=azul,boxrule=0.6pt,arc=1.5pt,title=Qué decir en 60 segundos,fonttitle=\bfseries]
 «CHROMA es una cadena reproducible de procesamiento de imágenes. Toma una coordenada, descarga Sentinel-2 y Sentinel-1, quita nubes con una mediana temporal, calcula índices, umbraliza con Otsu, detecta bordes con Sobel y Canny, limpia con morfología y segmenta el terreno agropecuario en lotes con una cuenca y un grafo de regiones. Con la transformada de Fourier mostramos que a 10 metros el surco de coca no es resoluble: está veinte veces por encima de la frecuencia de Nyquist. Por eso no reconocemos la planta: describimos cada lote por su forma, su contexto y su textura en una imagen aérea de 0,6 metros.
 
-Tres personas etiquetamos a ciegas 1.468 lotes en cuatro texturas visuales. Entrenamos con cuatro ventanas y probamos en cuatro que el modelo no había visto. El resultado honesto es modesto: F1 macro de 0,42 frente a 0,56 dentro de las ventanas de entrenamiento, y nosotros mismos solo coincidimos con κ de 0,35. Lo que sí funciona es el orden: de los diez lotes que el modelo pone primero, ocho tienen la textura fina según las personas, frente a una base del 34\,\%. El producto es una lista priorizada de lotes candidatos para que un experto los revise. No es una detección de coca: no tenemos verdad de terreno y esa textura también aparece en los municipios de control.»
+Tres personas etiquetamos a ciegas 1.488 lotes en cuatro texturas visuales. Entrenamos con cuatro ventanas y probamos en cuatro que el modelo no había visto. El resultado honesto es modesto: F1 macro de 0,43 frente a 0,56 dentro de las ventanas de entrenamiento, y nosotros mismos solo coincidimos con κ de 0,37. Lo que sí funciona es el orden: de los diez lotes que el modelo pone primero, nueve tienen la textura fina según las personas, frente a una base del 31\,\%. El producto es una lista priorizada de lotes candidatos para que un experto los revise. No es una detección de coca: no tenemos verdad de terreno y esa textura también aparece en los municipios de control.»
 \end{tcolorbox}
 
-\textbf{Cifras que conviene saber de memoria} (de \arch{runs/c1/panel_validacion.json}; el número de lotes segmentados, de los manifiestos): 8 ventanas · 3.559 lotes segmentados · 2.139 lecturas · 1.468 lotes leídos · 1.159 lotes en las cuatro clases · κ entre personas 0,35 · modelo v0 con 445 lotes y 176 rasgos · prueba externa con 714 lotes: F1 macro 0,422, exactitud 0,566, trivial 0,529, κ 0,264 · precisión en los 10 primeros 0,80 frente a 0,345.
+\textbf{Cifras que conviene saber de memoria} (de \arch{runs/c1/panel_validacion.json}; el número de lotes segmentados, de los manifiestos): 8 ventanas · 3.559 lotes segmentados · 2.908 lecturas · 1.488 lotes leídos · 943 lotes en las cuatro clases · κ entre personas 0,37 · modelo v0 con 445 lotes y 176 rasgos · prueba externa con 661 lotes (1.824 lecturas): F1 macro 0,432, exactitud 0,584, trivial 0,561, κ 0,284; supera la trivial en 2 de 4 ventanas · precisión en los 10 primeros 0,90 frente a 0,312 · AUC binario medio 0,807.
 
 \clearpage
 \tableofcontents

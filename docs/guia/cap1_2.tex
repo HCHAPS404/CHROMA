@@ -27,29 +27,29 @@ Consecuencia: el proyecto describe \textbf{lotes} (forma, contexto, textura) y n
 El producto útil es \textbf{una lista de lotes ordenada por puntaje de «textura fina»} para que una persona experta revise primero los de arriba. La tabla \ref{tab:top} muestra cuántos de los $k$ lotes con mayor puntaje tienen esa textura según el consenso humano, en las cuatro ventanas que el modelo no vio.
 
 \begin{table}[H]\centering
-\caption{Precisión entre los $k$ lotes de mayor puntaje de «textura fina» en la prueba externa (714 lotes). «Base» es la proporción de lotes con textura fina en esas ventanas: lo que se obtendría eligiendo al azar. Fuente: \texttt{prueba\_externa.precision\_top} en \texttt{runs/c1/panel\_validacion.json}.}\label{tab:top}
+\caption{Precisión entre los $k$ lotes de mayor puntaje de «textura fina» en la prueba externa (661 lotes). «Base» es la proporción de lotes con textura fina en esas ventanas: lo que se obtendría eligiendo al azar. Fuente: \texttt{prueba\_externa.precision\_top} en \texttt{runs/c1/panel\_validacion.json}.}\label{tab:top}
 \begin{tabular}{@{}rrrr@{}}\toprule
 $k$ & Precisión & Base & Mejora (precisión/base)\\\midrule
-10 & 0,80 & 0,345 & 2,32\\
-25 & 0,56 & 0,345 & 1,63\\
-50 & 0,60 & 0,345 & 1,74\\
-100 & 0,54 & 0,345 & 1,57\\
+10 & 0,90 & 0,312 & 2,89\\
+25 & 0,64 & 0,312 & 2,05\\
+50 & 0,58 & 0,312 & 1,86\\
+100 & 0,51 & 0,312 & 1,64\\
 \bottomrule\end{tabular}\end{table}
 
-Cómo leerla: quien revise los 100 primeros lotes de la lista encuentra 54 con textura fina; quien revise 100 al azar encuentra unos 34. Con $k = 10$ la cifra es 8 de 10, pero con diez lotes un solo lote cambia la precisión en 0,10: es una cifra favorable, no una garantía.
+Cómo leerla: quien revise los 100 primeros lotes de la lista encuentra 51 con textura fina; quien revise 100 al azar encuentra unos 31. Con $k = 10$ la cifra es 9 de 10, pero con diez lotes un solo lote cambia la precisión en 0,10: es una cifra favorable, no una garantía.
 
 \subsection{Qué NO se afirma}
 \begin{itemize}
 \item \textbf{No se detecta coca.} Las clases son texturas visuales definidas por fotointerpretación. «Textura fina y apretada» es compatible con coca, y también con yuca, maíz o rastrojo.
 \item \textbf{No hay verdad de terreno.} Ninguna cifra mide detección de coca; todas miden coincidencia con la lectura visual de tres estudiantes.
-\item \textbf{La clase no es específica de zonas con coca.} En las dos ventanas de control de la prueba, las personas marcaron textura fina en 64 de 327 lotes (\texttt{prueba\_externa.control}).
+\item \textbf{La clase no es específica de zonas con coca.} En las dos ventanas de control de la prueba, las personas marcaron textura fina en 55 de 306 lotes (\texttt{prueba\_externa.control}).
 \item \textbf{No son hectáreas de coca.} Las áreas que muestra la aplicación son áreas de una textura.
 \item \textbf{No se acusa a nadie.} La salida es un candidato a revisión; no se cruza con datos de propietarios.
 \item \textbf{Los municipios de control son «presuntos».} \arch{config/ventanas.yaml} deja pendiente confirmar 0 ha de coca en el censo SIMCI 2024 para Sabana de Torres, Pitalito y Villanueva.
 \end{itemize}
 
 \subsection{Por qué no se compara con la tesis de Albarracín}
-La tesis de Albarracín Barrera (2023, Maestría en Estadística, Universidad Nacional de Colombia) entrena XGBoost sobre Sentinel-2 con polígonos de SIMCI como referencia, clasifica cada píxel en coca o no coca en Putumayo y reporta κ = 0,7512 en prueba. No es comparable con este trabajo por tres razones: (1) su referencia son polígonos oficiales de coca y la nuestra es una lectura visual de texturas; (2) su tarea es binaria por píxel y la nuestra es de cuatro clases por lote; (3) su prueba está en la misma región de entrenamiento y la nuestra, en regiones no vistas. Poner 0,75 al lado de 0,26 sería comparar dos preguntas distintas. De esa tesis se tomó una pista (las bandas SWIR), que se probó y no tuvo efecto (capítulo \ref{sec:alternativas}).
+La tesis de Albarracín Barrera (2023, Maestría en Estadística, Universidad Nacional de Colombia) entrena XGBoost sobre Sentinel-2 con polígonos de SIMCI como referencia, clasifica cada píxel en coca o no coca en Putumayo y reporta κ = 0,7512 en prueba. No es comparable con este trabajo por tres razones: (1) su referencia son polígonos oficiales de coca y la nuestra es una lectura visual de texturas; (2) su tarea es binaria por píxel y la nuestra es de cuatro clases por lote; (3) su prueba está en la misma región de entrenamiento y la nuestra, en regiones no vistas. Poner 0,75 al lado de 0,28 sería comparar dos preguntas distintas. De esa tesis se tomó una pista (las bandas SWIR), que se probó y no tuvo efecto (capítulo \ref{sec:alternativas}).
 
 % ================================================================== 2
 \section{Datos}\label{sec:datos}
