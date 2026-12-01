@@ -3,6 +3,8 @@ import { ArrowLeftRight, ChevronLeft, ChevronRight, Clock, ImageOff } from 'luci
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Comparador } from '../componentes/Comparador'
 import { GuiaDetalle, GuiaPorQue, SeccionDetalle } from '../componentes/GuiaEtapa'
+import { IndicadorTecnica } from '../componentes/IndicadorTecnica'
+import { TECNICA_ETAPA } from '../datos/tecnicas'
 import { Histograma } from '../componentes/Histograma'
 import { Boton, BotonIcono, Chip, EstadoVacio, Tecla, TituloSeccion } from '../componentes/ui'
 import { guiaDeEtapa } from '../datos/guiaEtapas'
@@ -425,6 +427,7 @@ function DetalleEtapa({ etapa, expo }: { etapa: Etapa; expo: boolean }) {
   return (
     <>
       {/* En modo exposición va primero el porqué; parámetros, código e histogramas quedan plegados con el título a la vista */}
+      {TECNICA_ETAPA[etapa.id] && <IndicadorTecnica tecnica={TECNICA_ETAPA[etapa.id]!} />}
       {!expo && descripcion}
       {guia && <GuiaPorQue guia={guia} />}
       {expo && descripcion}

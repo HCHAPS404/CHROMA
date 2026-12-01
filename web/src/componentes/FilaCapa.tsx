@@ -2,6 +2,8 @@ import clsx from 'clsx'
 import { Info } from 'lucide-react'
 import { useTienda, type ClaveCapa } from '../estado/tienda'
 import type { Leyenda as TLeyenda } from '../tipos/manifiesto.gen'
+import { TECNICA_CAPA, TECNICA_VECTOR } from '../datos/tecnicas'
+import { LineaTecnica } from './IndicadorTecnica'
 import { Leyenda } from './Leyenda'
 import { Consejo, Deslizador, Interruptor } from './ui'
 
@@ -19,6 +21,8 @@ export function FilaCapa({ clave, titulo, descripcion, leyenda, opacidadBase, ti
   const visible = useTienda((s) => s.visibles.includes(clave))
   const opacidad = useTienda((s) => s.opacidades[clave] ?? opacidadBase)
   const { alternarCapa, fijarOpacidad } = useTienda.getState()
+  const id = clave.slice(2)
+  const tecnica = tipo === 'raster' ? TECNICA_CAPA[id] : TECNICA_VECTOR[id]
 
   return (
     <li className={clsx('rounded-md border transition-colors', visible ? 'border-borde bg-superficie-2' : 'border-transparent')}>
@@ -40,6 +44,7 @@ export function FilaCapa({ clave, titulo, descripcion, leyenda, opacidadBase, ti
           </Consejo>
         )}
       </div>
+      {tecnica && <LineaTecnica tecnica={tecnica} />}
       {visible && (
         <div className="space-y-2.5 border-t border-borde px-2.5 pt-2 pb-2.5 animate-entrar">
           <div className="flex items-center gap-3">
