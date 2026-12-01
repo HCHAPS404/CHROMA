@@ -351,7 +351,7 @@ function ContenidoModelos({ r }: { r: ResultadoModelos }) {
 }
 
 // ============================================================================ piezas
-function Dato({ titulo, valor, nota, tono }: { titulo: string; valor: ReactNode; nota?: string; tono?: 'aviso' }) {
+export function Dato({ titulo, valor, nota, tono }: { titulo: string; valor: ReactNode; nota?: string; tono?: 'aviso' }) {
   return (
     <div className="rounded-lg border border-borde bg-superficie px-3 py-2.5">
       <div className="truncate text-[11px] text-texto-3">{titulo}</div>

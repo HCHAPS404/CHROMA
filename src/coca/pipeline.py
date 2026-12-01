@@ -1034,6 +1034,8 @@ def _actualizar_indice(runs: Path) -> None:
     modelos = [p.relative_to(runs).as_posix() for p in sorted(runs.glob("*/modelos/resultado.json"))]
     temporales = [p.relative_to(runs).as_posix() for p in sorted(runs.glob("temporal/*/linea.json"))]
     patrones = [p.relative_to(runs).as_posix() for p in sorted(runs.glob("*/patrones/resumen.json"))]
+    validaciones = [p.relative_to(runs).as_posix() for p in sorted(runs.glob("*/panel_validacion.json"))]
     (runs / "index.json").write_text(
-        Indice(corridas=entradas, modelos=modelos, temporales=temporales, patrones=patrones).model_dump_json(indent=1),
+        Indice(corridas=entradas, modelos=modelos, temporales=temporales, patrones=patrones,
+               validaciones=validaciones).model_dump_json(indent=1),
         encoding="utf-8")

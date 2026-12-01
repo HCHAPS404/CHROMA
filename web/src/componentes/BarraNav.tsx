@@ -7,6 +7,7 @@ import {
   Layers,
   LayoutDashboard,
   ScanSearch,
+  ShieldCheck,
   Tags,
   Workflow,
   type LucideIcon,
@@ -33,6 +34,7 @@ export const ITEMS: Item[] = [
   { id: 'etiquetado', titulo: 'Etiquetado', icono: Tags, pestana: 'etiquetado' },
   { id: 'predios', titulo: 'Predios', icono: LandPlot, pestana: 'predios' },
   { id: 'movimiento', titulo: 'Movimiento satelital', icono: History, pestana: 'movimiento' },
+  { id: 'validacion', titulo: 'Validación', icono: ShieldCheck, pestana: 'validacion' },
 ]
 
 /** Índice del primer elemento deshabilitado (para el separador). */

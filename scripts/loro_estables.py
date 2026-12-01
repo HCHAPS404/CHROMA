@@ -91,6 +91,7 @@ print(cuenta.head(12).to_string())
 
 print("\nCurva de aprendizaje (XGB, AUC medio con región fuera) según la fracción de etiquetas de entrenamiento:")
 rng = np.random.default_rng(0)
+curva: dict[float, float] = {}
 for frac in (0.25, 0.5, 0.75, 1.0):
     aucs = []
     for r in regs:
@@ -101,4 +102,18 @@ for frac in (0.25, 0.5, 0.75, 1.0):
                 continue
             m = cl.Modelo("xgb", cols, rep).fit(df.iloc[s].reset_index(drop=True), np.where(y[s], "coca", "otra"))
             aucs.append(roc_auc_score(y[te], m.proba(df[te].reset_index(drop=True))[:, m.clases.index("coca")]))
+    curva[frac] = float(np.mean(aucs))
     print(f"  {int(frac * 100):3d}% de las etiquetas (≈{int(frac * (g != g[0]).sum())} lotes): AUC {np.mean(aucs):.3f}", flush=True)
+
+import json
+
+(__import__("coca.config", fromlist=["ajustes"]).ajustes().runs / "c1").mkdir(parents=True, exist_ok=True)
+salida = {
+    "n_lotes": int(len(df)), "n_rasgos": len(cols), "prevalencia": float(y.mean()),
+    "auc_por_region": {r: {k: next((float(a[1]) for a in res[k] if a[0] == r), None) for k in res} for r in regs},
+    "auc_medio": {k: float(np.mean([a[1] for a in res[k]])) for k in res},
+    "rasgos_estables": {k: int(v) for k, v in cuenta.head(12).items()},
+    "curva_aprendizaje": [{"fraccion": k, "n_lotes": int(k * (g != g[0]).sum()), "auc": v} for k, v in curva.items()],
+}
+(__import__("coca.config", fromlist=["ajustes"]).ajustes().runs / "c1" / "binaria.json").write_text(
+    json.dumps(salida, ensure_ascii=False, indent=1), encoding="utf-8")

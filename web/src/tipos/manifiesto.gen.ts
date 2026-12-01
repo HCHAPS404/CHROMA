@@ -141,6 +141,10 @@ export type Temporales = string[]
  * Rutas (relativas a /data) de resultados de patrones: <ciclo>/patrones/resumen.json
  */
 export type Patrones = string[]
+/**
+ * Rutas (relativas a /data) del panel de validación: <ciclo>/panel_validacion.json
+ */
+export type Validaciones = string[]
 export type Familia = string
 export type Modo = 'sin' | 'solo' | 'todas'
 export type F1Macro = number
@@ -523,6 +527,7 @@ export interface Indice {
   modelos?: Modelos
   temporales?: Temporales
   patrones?: Patrones
+  validaciones?: Validaciones
 }
 /**
  * This interface was referenced by `Manifiesto`'s JSON-Schema

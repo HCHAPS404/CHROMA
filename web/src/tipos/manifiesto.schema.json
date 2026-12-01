@@ -763,6 +763,14 @@
           },
           "title": "Patrones",
           "type": "array"
+        },
+        "validaciones": {
+          "description": "Rutas (relativas a /data) del panel de validación: <ciclo>/panel_validacion.json",
+          "items": {
+            "type": "string"
+          },
+          "title": "Validaciones",
+          "type": "array"
         }
       },
       "required": [

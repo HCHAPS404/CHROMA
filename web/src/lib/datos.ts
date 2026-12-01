@@ -12,7 +12,7 @@ export class ErrorDatos extends Error {
   }
 }
 
-async function json<T>(url: string): Promise<T> {
+export async function json<T>(url: string): Promise<T> {
   let res: Response
   try {
     res = await fetch(url, { cache: 'no-cache' })

@@ -407,6 +407,21 @@ def loro_cmd(
     (destino / ("loro_norm.json" if normalizar else "loro.json")).write_text(_json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
+@app.command("panel-validacion")
+def panel_validacion(
+    ciclo: str = typer.Option("c1"),
+    fuente: str = typer.Option("modal", help="modal | local | ruta .jsonl"),
+):
+    """Reúne prueba externa, región fuera, binaria, acuerdo y alternativas en runs/<ciclo>/panel_validacion.json."""
+    from .config import ajustes
+    from .modelos import panel as PN
+    from .pipeline import _actualizar_indice
+
+    ruta = PN.construir(ciclo, _etiquetas(fuente))
+    _actualizar_indice(ajustes().runs)
+    con.print(f"[green]Panel de validación → {ruta}")
+
+
 @app.command("validar-anidada")
 def validar_anidada(
     ciclo: str = typer.Option("c1", help="Ciclo donde se guarda anidada.json"),

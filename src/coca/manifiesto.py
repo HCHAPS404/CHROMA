@@ -376,3 +376,5 @@ class Indice(BaseModel):
                                   description="Rutas (relativas a /data) de líneas de tiempo: temporal/<id>/linea.json")
     patrones: list[str] = Field(default_factory=list,
                                 description="Rutas (relativas a /data) de resultados de patrones: <ciclo>/patrones/resumen.json")
+    validaciones: list[str] = Field(default_factory=list,
+                                    description="Rutas (relativas a /data) del panel de validación: <ciclo>/panel_validacion.json")

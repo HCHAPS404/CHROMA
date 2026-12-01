@@ -94,3 +94,25 @@ def test_registrar_ventana_de_consulta_fuera_del_repositorio(tmp_path, monkeypat
     assert config.ventana("catatumbo_a").nombre == "catatumbo_a"  # las ventanas del estudio siguen resolviéndose
     with pytest.raises(KeyError):
         config.ventana("no_existe")
+
+
+def test_plantilla_detecta_copas_regulares_y_no_ruido_liso():
+    """Correspondencia con plantilla: una rejilla de puntos claros da más copas y distancia regular que un campo liso."""
+    from coca.pdi import plantilla as PL
+
+    rng = np.random.default_rng(0)
+    img = np.full((120, 120), 90, dtype="uint8")
+    for y in range(8, 120, 12):
+        for x in range(8, 120, 12):
+            img[y - 2:y + 3, x - 2:x + 3] = 190
+    img = np.clip(img + rng.normal(0, 4, img.shape), 0, 255).astype("uint8")
+    liso = np.clip(np.full((120, 120), 140) + rng.normal(0, 2, (120, 120)), 0, 255).astype("uint8")
+    mask = np.ones((120, 120), dtype=bool)
+    rgb = lambda g: np.stack([g, g, g], axis=-1)  # noqa: E731
+    r = PL.rasgos(rgb(img), mask, 0.6)
+    q = PL.rasgos(rgb(liso), mask, 0.6)
+    assert PL.plantilla(2.0).mean() == pytest.approx(0, abs=1e-6)             # media cero: insensible al brillo medio
+    assert r["pl_fuerza_r20"] > q["pl_fuerza_r20"] + 0.08
+    assert r["pl_dens_ha_r20"] > 5 * max(q["pl_dens_ha_r20"], 1.0)
+    assert r["pl_dist_m_r20"] == pytest.approx(12 * 0.6, rel=0.15) and r["pl_cv_dist_r20"] < 0.2  # rejilla de 12 px = 7,2 m
+    assert set(PL.COLUMNAS) <= set(r)

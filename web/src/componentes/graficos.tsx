@@ -51,7 +51,7 @@ export function pct(v: number | null | undefined, d = 1): string {
 }
 
 /** Ancho real del contenedor (px): los gráficos dibujan 1 unidad = 1 píxel y el texto no se escala. */
-function useAncho(predeterminado: number): [RefObject<HTMLDivElement | null>, number] {
+export function useAncho(predeterminado: number): [RefObject<HTMLDivElement | null>, number] {
   const ref = useRef<HTMLDivElement | null>(null)
   const [ancho, setAncho] = useState(predeterminado)
   useEffect(() => {

@@ -2,11 +2,11 @@ import { create } from 'zustand'
 import { useMovimiento } from './movimiento'
 import { usePatrones } from './patrones'
 
-export type Pestana = 'resumen' | 'proceso' | 'capas' | 'zonas' | 'modelos' | 'patrones' | 'etiquetado' | 'predios' | 'movimiento'
+export type Pestana = 'resumen' | 'proceso' | 'capas' | 'zonas' | 'modelos' | 'patrones' | 'etiquetado' | 'predios' | 'movimiento' | 'validacion'
 
 /** Pestañas que ocupan el área principal con su propio visor (el mapa queda oculto). */
 export function mapaOculto(p: Pestana): boolean {
-  return p === 'proceso' || p === 'etiquetado' || p === 'modelos' || p === 'resumen' || p === 'movimiento' || p === 'patrones'
+  return p === 'proceso' || p === 'etiquetado' || p === 'modelos' || p === 'resumen' || p === 'movimiento' || p === 'patrones' || p === 'validacion'
 }
 export type Tema = 'oscuro' | 'claro'
 
@@ -49,7 +49,7 @@ interface Estado {
   alternarBase: () => void
 }
 
-const PESTANAS: Pestana[] = ['resumen', 'proceso', 'capas', 'zonas', 'modelos', 'patrones', 'etiquetado', 'predios', 'movimiento']
+const PESTANAS: Pestana[] = ['resumen', 'proceso', 'capas', 'zonas', 'modelos', 'patrones', 'etiquetado', 'predios', 'movimiento', 'validacion']
 
 function leerUrl() {
   const p = new URLSearchParams(window.location.search)
